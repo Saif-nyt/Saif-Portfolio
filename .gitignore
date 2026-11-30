@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# full-page project capture sources (optimized derivatives are committed in public/projects)
+/projectsphoto

@@ -175,6 +175,11 @@ soon as you send them through the API (`"results": "..."`).
 back to the generated SVG artwork and portrait placeholder, so the site never shows a
 broken image.
 
+**Project screenshots:** optimised 16:10 hero crops live in `public/projects/` and are
+referenced as `/projects/<slug>.png` (the full-page captures in `projectsphoto/` are the
+source material). Set `liveUrl` — and optionally `githubUrl` — on the project; the 2D
+cards/case study and the 3D Vault exhibit all read the same `data/projects.json` entry.
+
 **CV:** no PDF is hosted yet. `src/components/contact/DownloadCv.tsx` shows an honest
 "request it by email" note instead of a dead link. To ship a real CV, drop the file in
 `public/cv/` and swap the button for a plain `<Link href="/cv/…">`.

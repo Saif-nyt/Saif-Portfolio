@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "@/components/animations/Reveal";
 import { Fireflies } from "@/components/ui/Fireflies";
@@ -23,10 +23,26 @@ export function ProjectCard({ project, featured = false, index = 0 }: ProjectCar
             featured ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[16/10]"
           }`}
         >
-          <ProjectVisual project={project} sizes={featured ? "(min-width: 768px) 60vw, 100vw" : "(min-width: 768px) 50vw, 100vw"} />
+          <ProjectVisual
+            project={project}
+            className="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            sizes={featured ? "(min-width: 768px) 60vw, 100vw" : "(min-width: 768px) 50vw, 100vw"}
+          />
           <span className="absolute left-4 top-4 rounded-full border border-linestrong bg-[var(--veil)] px-3 py-1 font-mono text-[0.65rem] tracking-[0.16em] text-accent backdrop-blur-md">
             {PROJECT_KIND_LABELS[project.kind ?? "concept"]}
           </span>
+          {project.liveUrl ? (
+            <a
+              href={project.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Visit ${project.title} live site`}
+              className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-linestrong bg-[var(--veil)] px-3 py-1 font-mono text-[0.62rem] tracking-[0.16em] text-accent uppercase backdrop-blur-md transition hover:bg-accentsoft"
+            >
+              Live site
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </a>
+          ) : null}
         </div>
 
         <div className="flex flex-1 flex-col gap-4 p-6 sm:p-7">
@@ -51,17 +67,30 @@ export function ProjectCard({ project, featured = false, index = 0 }: ProjectCar
             ))}
           </ul>
 
-          <Link
-            href={`/work/${project.slug}`}
-            className="inline-flex items-center gap-2 rounded-full font-display text-sm text-ink transition group-hover:text-accent"
-            aria-label={`View case study: ${project.title}`}
-          >
-            View case study
-            <ArrowRight
-              className="h-4 w-4 transition-transform group-hover:translate-x-1"
-              aria-hidden="true"
-            />
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2">
+            <Link
+              href={`/work/${project.slug}`}
+              className="inline-flex items-center gap-2 rounded-full font-display text-sm text-ink transition group-hover:text-accent"
+              aria-label={`View case study: ${project.title}`}
+            >
+              View case study
+              <ArrowRight
+                className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+            {project.liveUrl ? (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full font-display text-sm text-dim transition hover:text-accent"
+              >
+                Visit live site
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ) : null}
+          </div>
         </div>
       </article>
     </Reveal>

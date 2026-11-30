@@ -11,6 +11,7 @@ import {
   CaseStudySection,
 } from "@/components/projects/CaseStudySections";
 import { ProjectVisual } from "@/components/ui/ProjectVisual";
+import { GithubIcon } from "@/components/ui/GithubIcon";
 import { Scene } from "@/components/environment/Scene";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { Section } from "@/components/ui/Section";
@@ -117,6 +118,33 @@ export default async function ProjectPage({
               </li>
             ))}
           </ul>
+
+          {project.liveUrl || project.githubUrl ? (
+            <div className="flex flex-wrap items-center gap-3">
+              {project.liveUrl ? (
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary"
+                >
+                  Visit live site
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ) : null}
+              {project.githubUrl ? (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ghost"
+                >
+                  <GithubIcon className="h-4 w-4" />
+                  View source
+                </a>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="panel relative aspect-[16/9] overflow-hidden rounded-3xl">
             <ProjectVisual project={project} sizes="(min-width: 1024px) 75vw, 100vw" />

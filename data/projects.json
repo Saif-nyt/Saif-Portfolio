@@ -1,547 +1,581 @@
 [
   {
-    "slug": "premium-ecommerce-storefront",
+    "slug": "patenteguru",
     "index": "01",
-    "title": "Premium E-commerce Storefront",
-    "category": "wordpress",
-    "categoryLabel": "WordPress / E-commerce",
-    "stack": [
-      "WordPress",
-      "WooCommerce",
-      "Elementor",
-      "Performance tuning"
-    ],
-    "summary": "A premium skincare storefront built around strong product presentation, mobile-first layouts and a streamlined path to purchase.",
-    "accent": "cyan",
-    "overview": "How a premium skincare brand translates in-store trust into a WordPress storefront: generous product photography space, clear benefit hierarchy, and a checkout path that never loses the customer's momentum.",
-    "problem": "Beauty and skincare shoppers decide with their eyes first and their questions second. Storefronts that hide benefits behind generic templates lose people on the product page — before price even becomes a factor.",
-    "audience": "Independent skincare and cosmetics brands selling directly to consumers, primarily on mobile devices.",
-    "role": "Lead — information architecture, interface design, WordPress implementation approach and performance plan.",
-    "services": [
-      "WordPress development",
-      "E-commerce page design",
-      "Responsive layout system",
-      "Speed and usability improvements"
-    ],
-    "tools": [
-      "WordPress",
-      "WooCommerce",
-      "Elementor",
-      "Core Web Vitals tooling"
-    ],
-    "designDecisions": [
-      "Benefit-led product pages: outcome first, ingredients second, social proof third.",
-      "A restrained palette so product photography carries the visual weight.",
-      "Sticky add-to-cart bar on mobile, where most of the traffic lands.",
-      "Collection templates designed for scanning — price, size and key claim always visible."
-    ],
-    "implementation": [
-      "Modular Elementor sections with a locked type scale so editors cannot break the hierarchy.",
-      "Lazy-loaded media below the fold and compressed hero imagery to protect LCP.",
-      "Semantic templates for homepage, collection, product and cart to keep crawl paths clean.",
-      "Accessible form controls, focus states and contrast across the purchase flow."
-    ],
-    "sections": [
-      {
-        "label": "Homepage",
-        "body": [
-          "Hero with a single, confident promise and one primary action.",
-          "Ingredient and benefit storytelling broken into short, scannable blocks.",
-          "Best-seller grid that adapts from four columns to a swipeable two-up on mobile."
-        ]
-      },
-      {
-        "label": "Product page",
-        "body": [
-          "Large imagery, benefit bullets above the fold, and an always-reachable purchase panel.",
-          "FAQ and shipping expectations resolved before the customer has to ask."
-        ]
-      },
-      {
-        "label": "Product listing",
-        "body": [
-          "Filterable collection layout with clear price, size and skin-concern signals.",
-          "Consistent card rhythm so the grid stays calm even with heavy imagery."
-        ]
-      },
-      {
-        "label": "Mobile layout",
-        "body": [
-          "Single-column flow, thumb-reachable actions and no horizontal scrolling at any breakpoint."
-        ]
-      },
-      {
-        "label": "Design rationale",
-        "body": [
-          "Every layout choice answers one question: does this help the shopper decide faster?",
-          "The system stays deliberately quiet so photography and copy do the selling."
-        ]
-      }
-    ],
-    "deliverables": [
-      "Homepage, collection and product templates",
-      "Responsive mobile layout",
-      "Editor-safe component library",
-      "Performance and usability checklist"
-    ],
-    "results": null,
-    "lessons": [
-      "Product pages convert on clarity, not on decoration — the design system had to enforce that.",
-      "Editor-friendly modals matter as much as customer-facing ones; a beautiful site that editors break in week two fails."
-    ],
-    "related": [
-      "shopify-commerce-experience",
-      "high-impact-landing-page"
-    ],
-    "kind": "concept"
-  },
-  {
-    "slug": "shopify-commerce-experience",
-    "index": "02",
-    "title": "Shopify Commerce Experience",
-    "category": "shopify",
-    "categoryLabel": "Shopify",
-    "stack": [
-      "Shopify",
-      "Liquid templating",
-      "Responsive design"
-    ],
-    "summary": "An online store with polished collection pages, compelling product presentation and a simplified purchasing journey.",
-    "accent": "turquoise",
-    "overview": "A storefront that explores how Shopify's native strengths — fast checkout, clean collections, reliable merchandising — can be shaped into a distinctive brand experience without fighting the platform.",
-    "problem": "Many Shopify stores look identical because they start from the same theme. The challenge is expressing brand character while keeping the platform's conversion advantages intact.",
-    "audience": "Small and growing product brands that need a storefront that looks custom but stays maintainable.",
-    "role": "Lead — storefront structure, theme customisation approach and merchandising patterns.",
-    "services": [
-      "Store setup and customisation",
-      "Theme customisation",
-      "Product and collection page design",
-      "Mobile shopping experience"
-    ],
-    "tools": [
-      "Shopify",
-      "Liquid",
-      "Shopify theme editor"
-    ],
-    "designDecisions": [
-      "Collection pages designed as editorial spreads rather than plain product grids.",
-      "Product cards carry one clear claim and one clear price — nothing else competes.",
-      "A quiet, high-contrast type system so seasonal campaigns can recolour the store safely."
-    ],
-    "implementation": [
-      "Section-based layout so merchants can rearrange the homepage without a developer.",
-      "Responsive image handling and deferred non-critical scripts to protect load speed.",
-      "Consistent product card component reused across collection, search and related blocks.",
-      "Accessible navigation and form controls throughout the buying journey."
-    ],
-    "sections": [
-      {
-        "label": "Homepage",
-        "body": [
-          "Brand statement, featured collection and a single clear path into shopping."
-        ]
-      },
-      {
-        "label": "Collection page",
-        "body": [
-          "Balanced grid density, sticky filters on mobile and always-visible pricing."
-        ]
-      },
-      {
-        "label": "Product details",
-        "body": [
-          "Imagery-first layout with sizing, shipping and returns answers close to the buy button."
-        ]
-      },
-      {
-        "label": "Responsive layouts",
-        "body": [
-          "Design reviewed at 360px, 768px and 1440px before any feature is considered finished."
-        ]
-      }
-    ],
-    "deliverables": [
-      "Customised Shopify theme",
-      "Homepage and collection templates",
-      "Product detail template",
-      "Responsive QA pass"
-    ],
-    "results": null,
-    "lessons": [
-      "Working with a platform's grain beats working against it — most customisation value came from layout and content systems, not from rewriting core behaviour."
-    ],
-    "related": [
-      "premium-ecommerce-storefront",
-      "high-impact-landing-page"
-    ],
-    "kind": "concept"
-  },
-  {
-    "slug": "conversion-tracking-architecture",
-    "index": "03",
-    "title": "Conversion Tracking Architecture",
-    "category": "tracking",
-    "categoryLabel": "Analytics / Tracking",
-    "stack": [
-      "Meta Pixel",
-      "Facebook Conversion API",
-      "GA4",
-      "Server-side events",
-      "Event deduplication"
-    ],
-    "summary": "A walkthrough of how browser events, server events and deduplication work together into one trustworthy measurement layer.",
-    "accent": "mist",
-    "overview": "A reference build documenting an end-to-end measurement architecture: what fires in the browser, what fires on the server, how the two are matched, and how an analyst confirms everything is healthy.",
-    "problem": "Browser-only tracking degrades as privacy controls tighten. When Pixel events and server events are wired separately — or wired twice — reporting becomes either incomplete or double-counted.",
-    "audience": "Marketing teams and business owners running paid social who need measurement they can defend in a reporting meeting.",
-    "role": "Tracking architect — event taxonomy, browser and server wiring plan, validation workflow.",
-    "services": [
-      "Meta Pixel integration",
-      "Facebook Conversion API setup",
-      "Browser/server event deduplication",
-      "Event validation and diagnostics",
-      "GA4 integration"
-    ],
-    "tools": [
-      "Meta Events Manager",
-      "Facebook Conversion API",
-      "GA4",
-      "Tag management"
-    ],
-    "designDecisions": [
-      "One event taxonomy used by browser, server and dashboards — names and parameters never drift.",
-      "Event IDs generated once and shared by both channels so deduplication is deterministic.",
-      "A validation checklist treated as part of the deliverable, not an afterthought."
-    ],
-    "implementation": [
-      "Browser Pixel fires page view and engagement events with stable event IDs.",
-      "Server-side Conversions API sends the same events with matching IDs and hashed customer parameters.",
-      "Deduplication confirmed in Events Manager by checking event count parity.",
-      "GA4 receives a parallel, privacy-conscious event stream for analytics reporting."
-    ],
-    "sections": [
-      {
-        "label": "Tracking architecture",
-        "body": [
-          "Diagram of sources: site events → browser Pixel and server CAPI → Meta event deduplication → reporting."
-        ]
-      },
-      {
-        "label": "Event flow",
-        "body": [
-          "Purchase, lead, add-to-cart and key micro-conversions mapped end to end."
-        ]
-      },
-      {
-        "label": "Deduplication diagram",
-        "body": [
-          "event_id and event_source_url shown as the matching keys between browser and server."
-        ]
-      },
-      {
-        "label": "Event validation checklist",
-        "body": [
-          "Each event verified for presence, parameters, deduplication and alert configuration."
-        ]
-      },
-      {
-        "label": "Example dashboard",
-        "body": [
-          "Illustrative dashboard layout showing how event health is reported after launch."
-        ]
-      }
-    ],
-    "deliverables": [
-      "Event taxonomy document",
-      "Pixel + Conversion API configuration",
-      "Deduplication verification",
-      "Validation checklist and diagnostics notes"
-    ],
-    "results": null,
-    "lessons": [
-      "Most tracking problems are naming and identity problems — fixing the taxonomy resolves a surprising share of broken reports.",
-      "Measurement should be documented for the person who inherits it, not just configured for the person who built it."
-    ],
-    "related": [
-      "full-stack-business-dashboard",
-      "premium-ecommerce-storefront"
-    ],
-    "kind": "concept"
-  },
-  {
-    "slug": "full-stack-business-dashboard",
-    "index": "04",
-    "title": "Full-Stack Business Dashboard",
+    "title": "PatenteGuru",
     "category": "web-development",
-    "categoryLabel": "Full-Stack Development",
+    "categoryLabel": "Web Application / EdTech",
+    "kind": "actual",
     "stack": [
-      "Next.js",
-      "TypeScript",
       "React",
-      "REST API integration"
+      "TypeScript",
+      "Vite",
+      "Firebase",
+      "Google Analytics"
     ],
-    "summary": "An application dashboard for managing business information, products and operational data — including the states most demos skip.",
-    "accent": "cyan",
-    "overview": "An operations dashboard focused on the unglamorous parts that decide whether a tool gets used: readable tables, fast filters, honest loading states and errors that explain themselves.",
-    "problem": "Internal tools are usually demoed on happy paths with perfect data. Real usage means empty tables, slow responses, partial failures and people in a hurry.",
-    "audience": "Small business teams managing catalogues, orders or operational records day to day.",
-    "role": "Full-stack engineer — data model, API integration, interface system and state handling.",
+    "summary": "An Italian driving-theory study platform with a 7,000+ question bank, timed mock exams, error review and bilingual explanations.",
+    "image": "/projects/patenteguru.png",
+    "liveUrl": "https://www.patenteguru.it/",
+    "githubUrl": null,
+    "accent": "turquoise",
+    "overview": "PatenteGuru is a study companion for the Italian Patente B theory exam. It combines a large question bank, timed exam simulation, progress statistics and clear explanations so learners can practise in short sessions and walk into the test prepared.",
+    "problem": "The Italian driving-theory exam is dense, and multilingual learners often struggle to find practice material that explains mistakes instead of only scoring them. Passing depends on repetition, timing and understanding the exact wording of official questions.",
+    "audience": "Learners preparing for the Italian Patente B theory exam, especially Bengali-speaking users who need explanations alongside the official Italian question wording.",
+    "role": "Design and full-stack build — information architecture, interface design, question-bank structure, exam flow and progress tracking.",
     "services": [
-      "Frontend development",
-      "Backend and API integration",
-      "Responsive interfaces",
-      "Loading, error and empty state design"
+      "Web application development",
+      "Interface design",
+      "Exam simulation flow",
+      "Progress and error tracking",
+      "Bilingual study content structure"
     ],
     "tools": [
-      "Next.js",
-      "TypeScript",
       "React",
-      "Tailwind CSS"
+      "TypeScript",
+      "Vite",
+      "Firebase",
+      "Google Analytics"
     ],
     "designDecisions": [
-      "Tables are the product: dense, keyboard-navigable, with predictable column alignment.",
-      "Filters live in the URL so a view can be shared or refreshed without losing state.",
-      "Every async surface ships four states — loading, empty, error and success — designed together."
+      "Dashboard-first layout puts the next practice action, exam simulator and readiness signal above the fold.",
+      "Official question wording stays visible while explanations support it, so study never drifts from the real exam.",
+      "Error review is treated as a first-class mode rather than a footnote, because mistakes are where the learning happens.",
+      "Warm orange accents and a light surface keep long study sessions readable without glare."
     ],
     "implementation": [
-      "Server Components for data-heavy views, Client Components only where interaction demands it.",
-      "Optimistic UI for lightweight edits with rollback on failure.",
-      "Accessible dialogs, toasts and focus management across keyboard and screen reader flows.",
-      "Responsive table strategy: horizontal scroll with frozen key columns on small screens."
+      "Question bank and exam rounds organised as structured data so new ministerial questions can be added without redesigning the interface.",
+      "Timed exam simulator mirrors the official 30-question / 20-minute format.",
+      "Progress statistics track solved questions, completed rounds, error review and study streak.",
+      "Firebase-backed accounts and saved progress keep a learner history available across sessions."
     ],
     "sections": [
       {
         "label": "Dashboard",
         "body": [
-          "Summary metrics and recent activity without vanity charts."
+          "Readiness indicator, next action and exam shortcuts in one overview.",
+          "Quick links to practice, the official exam simulator, the community group and payment."
         ]
       },
       {
-        "label": "Data tables",
+        "label": "Practice rounds",
         "body": [
-          "Sortable, filterable and paginated records with clear bulk actions."
+          "Structured question sets with immediate scoring.",
+          "Explanations and error capture after each round."
         ]
       },
       {
-        "label": "Filters",
+        "label": "Official exam simulator",
         "body": [
-          "Composable filters reflected in the URL for shareable views."
+          "30 questions in 20 minutes, matching the real test format.",
+          "Results feed back into the error-review queue."
         ]
       },
       {
-        "label": "API integration",
+        "label": "Error review",
         "body": [
-          "Typed fetch layer with explicit error boundaries per resource."
+          "A dedicated pass over previously missed questions.",
+          "Keeps weak topics visible instead of burying them in a score."
         ]
       },
       {
-        "label": "States",
+        "label": "Progress tracking",
         "body": [
-          "Loading skeletons, actionable error messages and empty states that teach the next step."
+          "Solved-question count, completed rounds and study streak.",
+          "A readiness percentage gives a simple sense of exam preparation."
         ]
       }
     ],
     "deliverables": [
-      "Responsive dashboard UI",
-      "Typed API integration layer",
-      "Reusable table and filter components",
-      "State handling patterns documented"
+      "Responsive study dashboard",
+      "Practice and exam-simulator flows",
+      "Error-review system",
+      "Progress and streak tracking",
+      "Firebase authentication and saved state"
     ],
     "results": null,
     "lessons": [
-      "Designing the error state first changes the architecture — it surfaces which failures actually matter."
+      "A large question bank is only useful if the interface makes the next 15-minute session obvious.",
+      "Explaining a wrong answer is more valuable than showing a score — the review loop became the core of the product."
     ],
     "related": [
-      "conversion-tracking-architecture",
-      "immersive-creative-portfolio"
-    ],
-    "kind": "concept"
+      "lifevault",
+      "fitlog"
+    ]
   },
   {
-    "slug": "high-impact-landing-page",
-    "index": "05",
-    "title": "High-Impact Landing Page",
+    "slug": "lifevault",
+    "index": "02",
+    "title": "LifeVault",
     "category": "web-development",
-    "alsoIn": [
-      "marketing"
-    ],
-    "categoryLabel": "Web Development / Marketing",
+    "categoryLabel": "Web Application / Personal Knowledge",
+    "kind": "actual",
     "stack": [
       "Next.js",
-      "Tailwind CSS",
-      "Meta Ads",
-      "GA4"
-    ],
-    "summary": "A conversion-focused landing page for a digital product or e-commerce offer — message match from ad to CTA.",
-    "accent": "turquoise",
-    "overview": "A landing page built for paid traffic: one audience, one promise, one primary action, and every section answering the next objection in order.",
-    "problem": "Most landing pages fail because they mirror the homepage. Visitors arriving from an ad expect the promise they clicked — not a company overview.",
-    "audience": "Campaign traffic from Meta Ads arriving cold on a single offer.",
-    "role": "Designer and developer — message architecture, page build, and measurement wiring.",
-    "services": [
-      "Conversion-focused landing page build",
-      "Campaign structure alignment",
-      "Pixel and event configuration",
-      "Creative testing support"
-    ],
-    "tools": [
-      "Next.js",
-      "Tailwind CSS",
-      "Meta Pixel",
-      "GA4"
-    ],
-    "designDecisions": [
-      "Headline reuses the ad's exact promise so message match is immediate.",
-      "Single primary CTA repeated at natural decision points — never competing buttons.",
-      "FAQ placed just before the final CTA to resolve the objections that stall conversions.",
-      "Fast first paint by design: no heavy hero media, no blocking scripts above the fold."
-    ],
-    "implementation": [
-      "Static-first rendering with interactivity layered on top.",
-      "Form and CTA events pushed to Pixel and GA4 with consistent event names.",
-      "Mobile-first layout reviewed at 360px before desktop polish.",
-      "Accessible contrast, focus order and label associations across every control."
-    ],
-    "sections": [
-      {
-        "label": "Hero",
-        "body": [
-          "Promise, proof element and the primary action visible without scrolling."
-        ]
-      },
-      {
-        "label": "Value proposition",
-        "body": [
-          "What it is, who it is for, and what changes after buying."
-        ]
-      },
-      {
-        "label": "Benefits",
-        "body": [
-          "Outcome-led blocks instead of feature dumps."
-        ]
-      },
-      {
-        "label": "Offer structure",
-        "body": [
-          "Price, what is included, and risk reversal in one clear block."
-        ]
-      },
-      {
-        "label": "FAQs",
-        "body": [
-          "Real objections answered plainly, structured with semantic markup."
-        ]
-      },
-      {
-        "label": "Primary CTA",
-        "body": [
-          "A final action block with contact alternatives for higher-consideration buyers."
-        ]
-      }
-    ],
-    "deliverables": [
-      "Responsive landing page",
-      "Ad-to-page message map",
-      "Event tracking configuration",
-      "Pre-launch validation checklist"
-    ],
-    "results": null,
-    "lessons": [
-      "Cutting sections is the highest-leverage design decision on a landing page.",
-      "Tracking belongs in the launch checklist — retrofitting events after a campaign starts loses data."
-    ],
-    "related": [
-      "shopify-commerce-experience",
-      "conversion-tracking-architecture"
-    ],
-    "kind": "concept"
-  },
-  {
-    "slug": "immersive-creative-portfolio",
-    "index": "06",
-    "title": "Immersive Creative Portfolio",
-    "category": "web-development",
-    "categoryLabel": "Creative Development",
-    "stack": [
-      "Next.js",
-      "Motion for React",
-      "Tailwind CSS",
-      "TypeScript"
-    ],
-    "summary": "The portfolio you are looking at — cinematic art direction, layered environmental storytelling and modern web animation, built to stay fast and accessible.",
-    "accent": "mist",
-    "overview": "This site itself: a Pandora-inspired digital ecosystem where every section is a different region of one world, built as a real Next.js application rather than a video.",
-    "problem": "Developer portfolios tend to look interchangeable. The challenge was to create something memorable that still loads fast, reads clearly, and converts a visitor into an enquiry.",
-    "audience": "Businesses evaluating web developers who want evidence of both engineering discipline and design taste.",
-    "role": "Designer and engineer — art direction, component system, animation architecture, performance and accessibility.",
-    "services": [
-      "Design system",
-      "Frontend development",
-      "Motion design",
-      "Performance optimisation",
-      "Accessibility implementation"
-    ],
-    "tools": [
-      "Next.js",
+      "React",
       "TypeScript",
       "Tailwind CSS",
-      "Motion for React",
-      "Lucide React"
+      "Vercel"
+    ],
+    "summary": "A private personal archive for knowledge, memories, ideas, documents and important moments — organised into one searchable vault.",
+    "image": "/projects/lifevault.png",
+    "liveUrl": "https://lifevault-virid.vercel.app/",
+    "githubUrl": null,
+    "accent": "mist",
+    "overview": "LifeVault is a personal knowledge and memory archive. Instead of scattering notes, links, photos and documents across apps, it brings every kind of record into one calm, private space with a universal search and category-based structure.",
+    "problem": "Personal information is fragmented across notes apps, bookmarks, photo libraries and documents. The result is a lot of saved material that is hard to find again and easy to forget.",
+    "audience": "Individuals who want one private place for the knowledge, memories and references they want to keep.",
+    "role": "Product design and front-end build — information architecture, category system, search experience and responsive interface.",
+    "services": [
+      "Web application design",
+      "Front-end development",
+      "Information architecture",
+      "Search experience",
+      "Responsive UI"
+    ],
+    "tools": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Vercel"
     ],
     "designDecisions": [
-      "Environments are drawn with layered SVG and gradients — original artwork, no borrowed film assets.",
-      "Motion budget set per element: ambient drift for the world, quick reveals for content.",
-      "Bright cyan reserved for interaction; large surfaces stay deep and calm for contrast and taste.",
-      "Reduced-motion and mobile paths simplify particles, parallax and blur instead of shipping them everywhere."
+      "Ten content categories give every capture a natural home without forcing a rigid folder tree.",
+      "Universal search sits beside the hero so retrieving something is as prominent as saving it.",
+      "A dark, low-contrast surface keeps long reading and browsing sessions comfortable.",
+      "Quick-capture actions for notes, links, memories, ideas, books and movies reduce the friction of saving."
     ],
     "implementation": [
-      "Server Components by default; Client Components only for menus, filters, theme and animation triggers.",
-      "Parallax driven by transform and opacity through Motion, gated by reduced-motion and viewport width.",
-      "Ambient particles are static markup animated in CSS — no canvas loop, no continuous JS.",
-      "Semantic structure, skip link, focus management and WCAG-conscious contrast throughout."
+      "Category-driven content model keeps the archive consistent as it grows.",
+      "Universal search across titles, notes, tags and links.",
+      "Quick-capture entry points for the most common record types.",
+      "Responsive layout that keeps search, categories and recent items usable on mobile."
     ],
     "sections": [
       {
-        "label": "Hero environment",
+        "label": "Home and search",
         "body": [
-          "Layered forest, floating mountains, mist and a controlled headline reveal."
+          "A single promise — everything worth remembering in one place.",
+          "Universal search and a direct path into the vault."
         ]
       },
       {
-        "label": "Scroll transitions",
+        "label": "Categories",
         "body": [
-          "Each section shifts lighting and depth while staying one continuous world."
+          "Knowledge, memories, ideas, entertainment, documents and important moments.",
+          "Each category maps to a form that understands what it is storing."
         ]
       },
       {
-        "label": "Interactive components",
+        "label": "Quick capture",
         "body": [
-          "Skill ecosystem, project filters and theme toggle — all keyboard-operable."
+          "Notes, links, memories, ideas, books and movies saved from one panel.",
+          "Designed for capture without page-hopping."
+        ]
+      },
+      {
+        "label": "Preview cards",
+        "body": [
+          "Recent records shown as compact cards with category and date.",
+          "A quick sense of what the archive contains."
+        ]
+      }
+    ],
+    "deliverables": [
+      "Responsive vault homepage",
+      "Ten-category content structure",
+      "Universal search experience",
+      "Quick-capture flows",
+      "Reusable preview card system"
+    ],
+    "results": null,
+    "lessons": [
+      "The hardest part of a personal archive is capture friction, not storage — quick actions mattered more than advanced organisation.",
+      "A small, predictable category set made search and browsing feel faster than a deep folder hierarchy."
+    ],
+    "related": [
+      "patenteguru",
+      "salonbook"
+    ]
+  },
+  {
+    "slug": "salonbook",
+    "index": "03",
+    "title": "SalonBook",
+    "category": "web-development",
+    "categoryLabel": "Web Application / Booking",
+    "kind": "actual",
+    "stack": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Vercel"
+    ],
+    "summary": "A salon appointment-booking experience with an editorial service catalogue, clear pricing and a calm, considered booking flow.",
+    "image": "/projects/salonbook.png",
+    "liveUrl": "https://salonbook-three.vercel.app/",
+    "githubUrl": null,
+    "accent": "turquoise",
+    "overview": "SalonBook is a booking-focused salon site that treats the appointment as the product. Editorial photography, a clear service catalogue and a restrained booking flow make it easy to choose a treatment, understand the price and reserve a time.",
+    "problem": "Salon websites often bury services and pricing behind generic templates, which makes booking feel uncertain. Clients want to know what a treatment includes, what it costs and how long it takes before they commit.",
+    "audience": "Salon and beauty clients booking hair, nails, skin, massage, makeup or barber appointments online.",
+    "role": "Design and front-end build — art direction, service catalogue, booking flow and responsive layouts.",
+    "services": [
+      "Booking experience design",
+      "Service catalogue",
+      "Responsive front-end build",
+      "Appointment flow",
+      "Editorial art direction"
+    ],
+    "tools": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Vercel"
+    ],
+    "designDecisions": [
+      "An editorial hero sets a calm, premium tone instead of leading with a discount banner.",
+      "Services are grouped by treatment type with duration and price visible before booking.",
+      "The primary booking action stays consistent across the page so the next step is never ambiguous.",
+      "Warm cream and deep red keep the brand distinctive without overpowering the photography."
+    ],
+    "implementation": [
+      "Service and treatment data modelled separately from presentation so the catalogue is easy to extend.",
+      "Booking flow with clear selection, confirmation and status states.",
+      "Responsive layouts reviewed across mobile, tablet and desktop.",
+      "Accessible controls and focus states throughout the appointment journey."
+    ],
+    "sections": [
+      {
+        "label": "Homepage",
+        "body": [
+          "Editorial hero with the salon promise and a direct booking action.",
+          "Treatment categories and a considered service preview."
+        ]
+      },
+      {
+        "label": "Services",
+        "body": [
+          "Treatments grouped by hair, nails, skin, massage, makeup and barber.",
+          "Duration and pricing visible before the booking step."
+        ]
+      },
+      {
+        "label": "Booking",
+        "body": [
+          "Choose a treatment, a time and confirm the appointment.",
+          "Clear confirmation and status feedback."
+        ]
+      },
+      {
+        "label": "Responsive experience",
+        "body": [
+          "Mobile-first booking controls and readable service cards.",
+          "Photography and type scale adjusted for smaller screens."
+        ]
+      }
+    ],
+    "deliverables": [
+      "Responsive salon website",
+      "Service catalogue",
+      "Appointment booking flow",
+      "Editorial homepage",
+      "Mobile booking experience"
+    ],
+    "results": null,
+    "lessons": [
+      "In a booking product, clarity beats decoration — showing duration and price early removed most of the hesitation.",
+      "A strong editorial tone and a frictionless booking flow can coexist when the primary action is repeated consistently."
+    ],
+    "related": [
+      "patenteguru",
+      "lifevault"
+    ]
+  },
+  {
+    "slug": "fitlog",
+    "index": "04",
+    "title": "FitLog",
+    "category": "web-development",
+    "categoryLabel": "Web Application / Fitness",
+    "kind": "actual",
+    "stack": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Vercel"
+    ],
+    "summary": "A dark, no-nonsense workout library and training planner — browse lifts, build a plan and track sets, reps and effort.",
+    "image": "/projects/fitlog.png",
+    "liveUrl": "https://fitlog-saif-nyt.vercel.app/",
+    "githubUrl": null,
+    "accent": "cyan",
+    "overview": "FitLog is a training companion built around a focused workout library. Each lift is documented with clear muscles worked, and the plan view turns a browsing session into a repeatable training week without spreadsheet clutter.",
+    "problem": "Training logs are either too sparse to be useful or too complex to keep up with. Most people need a small set of lifts, a simple way to plan them and a record of what they actually did.",
+    "audience": "Gym-goers and home lifters who want a straightforward way to browse exercises and log training.",
+    "role": "Design and front-end build — workout library structure, plan flow, interface system and responsive behaviour.",
+    "services": [
+      "Web application design",
+      "Front-end development",
+      "Workout library",
+      "Training plan flow",
+      "Responsive UI"
+    ],
+    "tools": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Vercel"
+    ],
+    "designDecisions": [
+      "A dark, high-contrast interface keeps the focus on the training content.",
+      "Muscle-group tags and clear lift names make the library scannable at a glance.",
+      "The plan view is intentionally simple: pick a lift, set the work, move on.",
+      "Lime accents mark the next action without turning the whole interface into a highlight."
+    ],
+    "implementation": [
+      "Workout library with structured lift metadata and muscle-group classification.",
+      "Plan builder that turns selected lifts into an ordered training session.",
+      "Set, rep and effort logging designed for quick entry between sets.",
+      "Responsive layout that keeps controls reachable on a phone in the gym."
+    ],
+    "sections": [
+      {
+        "label": "Workout library",
+        "body": [
+          "Twelve lifts covering every major muscle group.",
+          "Cards show the movement, target muscles and a quick add action."
+        ]
+      },
+      {
+        "label": "Plan",
+        "body": [
+          "Selected lifts arranged into an ordered session.",
+          "Sets, reps and effort captured without leaving the plan."
+        ]
+      },
+      {
+        "label": "Exercise detail",
+        "body": [
+          "Focused guidance for each lift.",
+          "Clear muscle-group tags and logging controls."
         ]
       },
       {
         "label": "Responsive behaviour",
         "body": [
-          "Parallax and particle counts reduced on small screens and low-powered devices."
+          "Large touch targets and compact cards on mobile.",
+          "Readable high-contrast type in low-light gym settings."
         ]
       }
     ],
     "deliverables": [
-      "Full multi-route portfolio application",
-      "Design system and animation kit",
-      "Dark and light themes",
-      "Performance and accessibility pass"
+      "Responsive workout library",
+      "Training plan builder",
+      "Set and effort logging",
+      "Reusable exercise card system",
+      "Mobile-first interface"
     ],
     "results": null,
     "lessons": [
-      "Cinematic does not have to mean heavy — most of the atmosphere comes from layering and timing, not from expensive effects.",
-      "A strong theme system forces better token discipline than hard-coding colours ever does."
+      "A training tool earns trust by getting out of the way between sets — speed of entry mattered more than feature count.",
+      "A tight library with clear metadata is easier to use than an exhaustive catalogue."
     ],
     "related": [
-      "full-stack-business-dashboard",
-      "high-impact-landing-page"
+      "patenteguru",
+      "lifevault"
+    ]
+  },
+  {
+    "slug": "studio-space-spot",
+    "index": "05",
+    "title": "Studio Space Spot",
+    "category": "web-development",
+    "categoryLabel": "Web Application / Marketplace",
+    "kind": "actual",
+    "stack": [
+      "Base44",
+      "React",
+      "Tailwind CSS"
     ],
-    "kind": "concept"
+    "summary": "A dark, editorial marketplace for booking photography studios, podcast lounges and film stages by the hour.",
+    "image": "/projects/studio-space-spot.png",
+    "liveUrl": "https://studio-space-spot.base44.app/",
+    "githubUrl": null,
+    "accent": "mist",
+    "overview": "Studio Space Spot is a studio-rental marketplace for creators. It presents photo studios, podcast lounges and film stages as bookable spaces, with hourly pricing, location context and a clear path from browsing to reserving a room.",
+    "problem": "Independent creators need professional space for a shoot or recording, but studio rental is often arranged through scattered listings, messages and inconsistent pricing. Finding the right room and understanding what is included takes longer than the work itself.",
+    "audience": "Photographers, podcasters, filmmakers and creative teams looking for short-term studio space in Brooklyn and nearby.",
+    "role": "Design and build — marketplace structure, listing presentation, space categories, booking flow and responsive interface.",
+    "services": [
+      "Marketplace web app",
+      "Listing and search experience",
+      "Booking flow",
+      "Space category system",
+      "Responsive interface"
+    ],
+    "tools": [
+      "Base44",
+      "React",
+      "Tailwind CSS"
+    ],
+    "designDecisions": [
+      "Dark, cinematic art direction lets the space photography set the tone instead of a generic marketplace template.",
+      "Spaces are grouped by use case — photo studios, podcast lounges, film stages — so visitors can start from the work they need to do.",
+      "Hourly pricing, location and space type appear on the listing card, before the detail page.",
+      "A host path sits alongside the guest path so supply and demand are both first-class."
+    ],
+    "implementation": [
+      "Listing cards with imagery, space type, location and hourly rate.",
+      "Featured and freshly listed sections for discovery.",
+      "A four-step booking narrative from idea to call time.",
+      "Host onboarding and protection information integrated into the same marketplace."
+    ],
+    "sections": [
+      {
+        "label": "Home and discovery",
+        "body": [
+          "Cinematic hero with a direct explore action and host alternative.",
+          "Featured spaces and a freshly listed rail."
+        ]
+      },
+      {
+        "label": "Listings",
+        "body": [
+          "Space cards with photo, category, location and hourly price.",
+          "Clear path from the card to the full listing."
+        ]
+      },
+      {
+        "label": "How it works",
+        "body": [
+          "Four steps from finding a space to call time.",
+          "Short, scannable copy instead of a long FAQ."
+        ]
+      },
+      {
+        "label": "Hosting and protection",
+        "body": [
+          "A dedicated host path for listing a space.",
+          "Protection information for the room and the people using it."
+        ]
+      }
+    ],
+    "deliverables": [
+      "Responsive marketplace homepage",
+      "Space listing catalogue",
+      "Booking flow",
+      "Host onboarding section",
+      "Reusable listing cards"
+    ],
+    "results": null,
+    "lessons": [
+      "In a marketplace, the listing card has to answer location, use case and price at a glance — detail pages cannot carry that alone.",
+      "Giving the supply side a visible path made the product feel complete rather than one-sided."
+    ],
+    "related": [
+      "bazar-dor",
+      "salonbook"
+    ]
+  },
+  {
+    "slug": "bazar-dor",
+    "index": "06",
+    "title": "Bazar Dor",
+    "category": "web-development",
+    "categoryLabel": "Web Application / Commerce",
+    "kind": "actual",
+    "stack": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Vercel"
+    ],
+    "summary": "A Bengali daily-market price tracker that presents today's grocery rates by category, with price movement and a fast scanning layout.",
+    "image": "/projects/bazar-dor.png",
+    "liveUrl": "https://bazar-dor-two-mu.vercel.app/",
+    "githubUrl": null,
+    "accent": "cyan",
+    "overview": "Bazar Dor is a daily market-price reference for Bengali households. It organizes staples such as rice, lentils, vegetables, fish and meat into categories and shows today's price alongside the change, so a shopper can scan the market before leaving home.",
+    "problem": "Grocery prices change frequently and are usually learned by asking around or walking the market. There is no quick, consistent way to see today’s rates across staples and compare movement over time.",
+    "audience": "Bengali-speaking households and everyday shoppers who want a quick daily reference for common grocery prices.",
+    "role": "Design and front-end build — category structure, price presentation, responsive layout and Bengali-first interface.",
+    "services": [
+      "Web application design",
+      "Front-end development",
+      "Category and price structure",
+      "Responsive interface",
+      "Bengali-first UI"
+    ],
+    "tools": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Vercel"
+    ],
+    "designDecisions": [
+      "Bengali-first typography and labels keep the product immediately readable for its audience.",
+      "Categories are shown as a compact horizontal index, so switching between staples is one tap.",
+      "Each item card leads with the current price and pairs it with a clear up or down change indicator.",
+      "A light, high-contrast palette keeps a dense price list scannable on a phone."
+    ],
+    "implementation": [
+      "Category tabs for staples, vegetables, fish, meat and more.",
+      "Price cards with item name, unit, today's rate and percentage change.",
+      "Grouped sections for rising prices and the full market list.",
+      "Responsive grid that collapses cleanly on mobile."
+    ],
+    "sections": [
+      {
+        "label": "Market overview",
+        "body": [
+          "Date, headline and a direct path into the full list.",
+          "A short explanation of what the page tracks."
+        ]
+      },
+      {
+        "label": "Category index",
+        "body": [
+          "Horizontal category tabs with daily movement.",
+          "One-tap switching between staples, vegetables, fish and meat."
+        ]
+      },
+      {
+        "label": "Rising prices",
+        "body": [
+          "A focused list of items that increased today.",
+          "Clear percentage change beside each item."
+        ]
+      },
+      {
+        "label": "Full market list",
+        "body": [
+          "All tracked items grouped by category.",
+          "Unit, current price and change on every card."
+        ]
+      }
+    ],
+    "deliverables": [
+      "Responsive market dashboard",
+      "Category navigation",
+      "Daily price cards",
+      "Price-movement indicators",
+      "Bengali-first interface"
+    ],
+    "results": null,
+    "lessons": [
+      "A daily reference lives or dies on scan speed — price and change had to be readable before anything else.",
+      "Designing in the audience's language changed the hierarchy, not just the copy."
+    ],
+    "related": [
+      "studio-space-spot",
+      "fitlog"
+    ]
   }
 ]

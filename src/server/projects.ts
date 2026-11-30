@@ -30,6 +30,20 @@ export const projectCreateSchema = z.object({
   stack: stringList(80, 20),
   summary: nonEmpty(400),
   image: z.string().min(1).max(500).nullable().default(null),
+  liveUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^https?:\/\//i, "Live URL must start with http:// or https://")
+    .nullable()
+    .default(null),
+  githubUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^https?:\/\//i, "GitHub URL must start with http:// or https://")
+    .nullable()
+    .default(null),
   accent: z.enum(ACCENTS),
   overview: nonEmpty(2000),
   problem: nonEmpty(2000),

@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { useTexture } from "@react-three/drei";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SceneCanvas } from "@/components/world/SceneCanvas";
@@ -25,6 +27,9 @@ import { requestWorldFrame } from "@/lib/world/render-loop";
 import { PROJECT_KIND_LABELS } from "@/data/projects";
 
 const ACCENT = "#6bffd0";
+const EXHIBIT_ASPECT = 16 / 10;
+const SCREEN_WIDTH = 1.66;
+const SCREEN_HEIGHT = SCREEN_WIDTH / EXHIBIT_ASPECT;
 const GROWTH_POSITIONS: Array<[number, number]> = [
   [-7, -4],
   [-4, 5],
@@ -155,6 +160,200 @@ function Artifact({
   );
 }
 
+/**
+ * A floating holographic display for a project screenshot. The image is printed
+ * onto a glowing panel above the pedestal — an exhibit, not a flat portfolio
+ * card — and brightens through the same damped hover mix the crystals use.
+ */
+function HoloScreen({
+  image,
+  accent,
+  index,
+  hoveredRef,
+}: {
+  image: string;
+  accent: string;
+  index: number;
+  hoveredRef: { current: number };
+}) {
+  const sourceTexture = useTexture(image);
+  // Clone the cached loader texture so the sRGB colour space and anisotropy can
+  // be applied without mutating a hook-returned object (React Compiler rule).
+  // Cloning also keeps the text legible at the oblique angles of the arc.
+  const texture = useMemo(() => {
+    const next = sourceTexture.clone();
+    next.colorSpace = THREE.SRGBColorSpace;
+    next.anisotropy = 4;
+    next.needsUpdate = true;
+    return next;
+  }, [sourceTexture]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  const palette = useSceneTheme();
+  const glow = palette.accent(accent);
+  const reduced = usePrefersReducedMotion();
+  const hoverMix = useRef(0);
+
+  const frameGlow = useMemo(
+    () =>
+      createRimGlowMaterial({
+        color: glow,
+        emissive: glow,
+        emissiveIntensity: 0.35,
+        rimStrength: 0.4,
+        rimPower: 2.8,
+        roughness: 0.4,
+        metalness: 0.1,
+      }),
+    [glow],
+  );
+  useEffect(() => () => frameGlow.material.dispose(), [frameGlow]);
+
+  useFrame(({ clock }, delta) => {
+    const target = hoveredRef.current === index ? 1 : 0;
+    hoverMix.current = reduced ? target : glowDamp(hoverMix.current, target, delta, 11);
+    const mix = hoverMix.current;
+    const t = clock.elapsedTime;
+    frameGlow.setGlow(
+      (0.35 + mix * 0.5 + (reduced ? 0 : Math.sin(t * 1.3 + index) * 0.04)) * palette.glow,
+      (0.4 + mix * 0.4) * palette.glow,
+    );
+    if (Math.abs(target - mix) > 1e-3) requestWorldFrame();
+  });
+
+  return (
+    <group position={[0, 1.32, 0]} rotation={[-0.05, 0, 0]}>
+      {/* Additive halo so the panel reads as light, not a pasted rectangle. */}
+      <mesh position={[0, 0, -0.05]}>
+        <planeGeometry args={[SCREEN_WIDTH * 1.16, SCREEN_HEIGHT * 1.22]} />
+        <meshBasicMaterial
+          color={glow}
+          transparent
+          opacity={0.1}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+        />
+      </mesh>
+      {/* Glowing frame behind the screenshot. */}
+      <mesh position={[0, 0, -0.02]}>
+        <planeGeometry args={[SCREEN_WIDTH * 1.045, SCREEN_HEIGHT * 1.07]} />
+        <meshBasicMaterial color={glow} transparent opacity={0.62} toneMapped={false} />
+      </mesh>
+      {/* The project screenshot itself. */}
+      <mesh>
+        <planeGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      {/* Signal strip + a small crystal tethering the panel to the plinth. */}
+      <mesh position={[0, SCREEN_HEIGHT / 2 + 0.075, 0]}>
+        <planeGeometry args={[SCREEN_WIDTH * 0.6, 0.012]} />
+        <meshBasicMaterial color={glow} transparent opacity={0.8} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, -SCREEN_HEIGHT / 2 - 0.12, 0]} material={frameGlow.material}>
+        <octahedronGeometry args={[0.1, 0]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Faint panel while the screenshot texture loads — no scene-wide blanking. */
+function ExhibitPlaceholder({ accent }: { accent: string }) {
+  const palette = useSceneTheme();
+  const glow = palette.accent(accent);
+  return (
+    <group position={[0, 1.32, 0]} rotation={[-0.05, 0, 0]}>
+      <mesh>
+        <planeGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT]} />
+        <meshBasicMaterial color={glow} transparent opacity={0.12} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Stone plinth shared by screenshot exhibits; the band glows on hover. */
+function ExhibitPedestal({
+  accent,
+  index,
+  hoveredRef,
+}: {
+  accent: string;
+  index: number;
+  hoveredRef: { current: number };
+}) {
+  const palette = useSceneTheme();
+  const glow = palette.accent(accent);
+  const reduced = usePrefersReducedMotion();
+  const hoverMix = useRef(0);
+  const bandGlow = useMemo(
+    () =>
+      createRimGlowMaterial({
+        color: glow,
+        emissive: glow,
+        emissiveIntensity: 0.45,
+        rimStrength: 0.3,
+        rimPower: 2.6,
+        roughness: 0.4,
+        metalness: 0.1,
+      }),
+    [glow],
+  );
+  useEffect(() => () => bandGlow.material.dispose(), [bandGlow]);
+
+  useFrame((_, delta) => {
+    const target = hoveredRef.current === index ? 1 : 0;
+    hoverMix.current = reduced ? target : glowDamp(hoverMix.current, target, delta, 12);
+    const mix = hoverMix.current;
+    bandGlow.setGlow((0.4 + mix * 0.5) * palette.glow, (0.25 + mix * 0.3) * palette.glow);
+    if (Math.abs(target - mix) > 1e-3) requestWorldFrame();
+  });
+
+  return (
+    <>
+      <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.62, 0.78, 0.24, 8]} />
+        <meshStandardMaterial color={palette.plinth} roughness={0.9} flatShading />
+      </mesh>
+      <mesh position={[0, 0.3, 0]} castShadow>
+        <cylinderGeometry args={[0.46, 0.58, 0.16, 8]} />
+        <meshStandardMaterial color={palette.stone} roughness={0.85} flatShading />
+      </mesh>
+      <mesh position={[0, 0.4, 0]} material={bandGlow.material}>
+        <torusGeometry args={[0.42, 0.03, 6, 16]} />
+      </mesh>
+    </>
+  );
+}
+
+function ScreenshotExhibit({
+  position,
+  image,
+  index,
+  accent,
+  hoveredRef,
+}: {
+  position: [number, number, number];
+  image: string;
+  index: number;
+  accent: string;
+  hoveredRef: { current: number };
+}) {
+  return (
+    <group position={position}>
+      <ExhibitPedestal accent={accent} index={index} hoveredRef={hoveredRef} />
+      <Suspense fallback={<ExhibitPlaceholder accent={accent} />}>
+        <Floater amplitude={0.05} speed={0.65} phase={index * 1.3}>
+          <HoloScreen
+            image={image}
+            accent={accent}
+            index={index}
+            hoveredRef={hoveredRef}
+          />
+        </Floater>
+      </Suspense>
+    </group>
+  );
+}
+
 function kindLabel(project: ProjectSummary): string {
   const kind = project.kind as keyof typeof PROJECT_KIND_LABELS | undefined;
   return (kind ? PROJECT_KIND_LABELS[kind] : undefined) ?? "Case Study";
@@ -180,6 +379,11 @@ function artifactDetails(project: ProjectSummary, i: number) {
   }
   if (project.tools && project.tools.length > 0) {
     bullets.push(`Engines · ${project.tools.slice(0, 5).join(", ")}`);
+  }
+  if (project.liveUrl) {
+    bullets.push(
+      `Live · ${project.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}`,
+    );
   }
   bullets.push(
     project.results
@@ -283,6 +487,9 @@ export function VaultScene() {
         return {
           ...artifactDetails(project, index),
           actions: [
+            ...(project.liveUrl
+              ? [{ label: "Visit live site", href: project.liveUrl, external: true }]
+              : []),
             ...(progress.collected.includes(project.slug)
               ? []
               : [
@@ -360,21 +567,32 @@ export function VaultScene() {
           const accent = artifact.accent;
           const collected = progress.collected.includes(artifact.id);
           const pos = positions[i];
+          const image = project.image;
           return (
             <group key={project.slug}>
-              <Artifact
-                position={pos}
-                accent={accent}
-                index={i}
-                collected={collected}
-                shape={artifact.rarity}
-                hoveredRef={hoveredArtifact}
-              />
+              {image ? (
+                <ScreenshotExhibit
+                  position={pos}
+                  image={image}
+                  index={i}
+                  accent={accent}
+                  hoveredRef={hoveredArtifact}
+                />
+              ) : (
+                <Artifact
+                  position={pos}
+                  accent={accent}
+                  index={i}
+                  collected={collected}
+                  shape={artifact.rarity}
+                  hoveredRef={hoveredArtifact}
+                />
+              )}
               <Hotspot3D
-                position={[pos[0], 1.3, pos[2]]}
-                // Fingers are less precise than a cursor; portrait framing also
-                // puts the pedestals further from the camera.
-                radius={portrait ? 1.05 : 0.8}
+                position={[pos[0], image ? 1.35 : 1.3, pos[2]]}
+                // Screens are wider than the crystals, and fingers are less
+                // precise than a cursor; portrait framing sits further back.
+                radius={image ? (portrait ? 1.2 : 0.95) : portrait ? 1.05 : 0.8}
                 accent={accent}
                 object={caseFiles[i]}
                 showIndicator={false}

@@ -19,6 +19,9 @@ export interface ProjectSummary {
   categoryLabel?: string;
   stack?: string[];
   summary: string;
+  image?: string | null;
+  liveUrl?: string | null;
+  githubUrl?: string | null;
   kind?: string;
   accent?: string;
   tools?: string[];

@@ -36,8 +36,12 @@ export interface Project {
   kind?: ProjectKind;
   stack: string[];
   summary: string;
-  /** Optional cover image URL (served from /media/) — falls back to generated artwork. */
+  /** Optional cover image URL (served from /media/ or /projects/) — falls back to generated artwork. */
   image?: string | null;
+  /** Live deployment URL for real project work. */
+  liveUrl?: string | null;
+  /** Optional public source repository URL. */
+  githubUrl?: string | null;
   accent: "cyan" | "turquoise" | "mist";
   overview: string;
   problem: string;
