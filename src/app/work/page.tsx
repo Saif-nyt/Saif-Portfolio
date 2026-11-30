@@ -23,6 +23,7 @@ async function ProjectExplorerSection() {
     <Section
       id="project-explorer"
       ariaLabelledBy="project-explorer-title"
+      tone="cool"
       className="py-16 md:py-24"
     >
       <div className="shell flex flex-col gap-10">

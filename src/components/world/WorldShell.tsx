@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -101,8 +102,9 @@ function WorldHint({ accent }: { accent: string }) {
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.3 }}
       className="pointer-events-none absolute bottom-36 left-3 z-40 flex max-w-[min(20rem,calc(100vw-6rem))] items-start gap-2.5 rounded-2xl border border-line bg-bgdeep/95 px-3.5 py-3 backdrop-blur sm:bottom-24 sm:left-4"
+      style={{ "--world-accent": accent } as CSSProperties}
     >
-      <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
+      <Info className="mt-0.5 h-4 w-4 shrink-0 world-accent" aria-hidden="true" />
       <p className="text-xs leading-relaxed text-dim">
         Select the artifacts to explore. Use the world map to travel between locations.
       </p>
@@ -244,11 +246,14 @@ export function WorldShell({
           location pill and world controls never land on top of the brand,
           nav links, theme toggle or contact CTA. */}
       {homeNavigationVisible ? (
-        <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex items-start justify-between gap-3 p-3 md:top-[4.5rem] sm:p-4">
+        <div
+          className="pointer-events-none fixed inset-x-0 top-16 z-50 flex items-start justify-between gap-3 p-3 md:top-[4.5rem] sm:p-4"
+          style={{ "--world-accent": accent } as CSSProperties}
+        >
         <div className="pointer-events-auto flex flex-col gap-1">
           <p className="panel max-w-[42vw] truncate rounded-full px-3.5 py-1.5 font-mono text-[0.58rem] tracking-[0.26em] text-dim uppercase">
             {location.number}{" "}
-            <span style={{ color: accent }}>· {location.title}</span>
+            <span className="world-accent">· {location.title}</span>
           </p>
         </div>
         <div className="pointer-events-auto flex flex-wrap justify-end gap-2">
@@ -260,8 +265,8 @@ export function WorldShell({
             title="Collection"
             className="panel flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 font-mono text-[0.58rem] tracking-[0.2em] text-dim uppercase transition hover:border-linestrong hover:text-accent"
           >
-            <Package className="h-3.5 w-3.5" style={{ color: accent }} aria-hidden="true" />
-            <span className="tabular-nums" style={{ color: accent }}>
+            <Package className="h-3.5 w-3.5 world-accent" aria-hidden="true" />
+            <span className="tabular-nums world-accent">
               LV {level}
             </span>
           </button>

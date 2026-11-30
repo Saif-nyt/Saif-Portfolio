@@ -48,6 +48,15 @@
   --shadow-card: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
   --veil: rgba(7, 17, 15, 0.72);
   --selection: rgba(99, 245, 231, 0.28);
+
+  /* Section atmosphere */
+  --surface-deep: #050c0b;
+  --surface-cool: color-mix(in srgb, var(--forest-teal) 17%, var(--bg));
+  --surface-warm: color-mix(in srgb, var(--gold) 5%, var(--bg));
+  --surface-raised: color-mix(in srgb, var(--panel-solid) 62%, var(--bg));
+  --surface-grid: rgba(163, 217, 214, 0.055);
+  --panel-highlight: rgba(255, 255, 255, 0.045);
+  --grain-opacity: 0.05;
 }
 
 /* ------------------------------------------------------------------
@@ -74,6 +83,15 @@
   --shadow-card: 0 24px 50px -34px rgba(16, 36, 31, 0.45);
   --veil: rgba(244, 243, 236, 0.78);
   --selection: rgba(12, 124, 112, 0.2);
+
+  /* Section atmosphere */
+  --surface-deep: #ecebe2;
+  --surface-cool: #eef2e9;
+  --surface-warm: #faf3e5;
+  --surface-raised: #fbfaf4;
+  --surface-grid: rgba(16, 36, 31, 0.045);
+  --panel-highlight: rgba(255, 255, 255, 0.7);
+  --grain-opacity: 0.035;
 }
 
 @theme inline {
@@ -135,17 +153,38 @@
     z-index: -1;
     pointer-events: none;
     background-image:
-      radial-gradient(1100px 640px at 82% -10%, rgba(99, 245, 231, 0.09), transparent 62%),
-      radial-gradient(900px 620px at 4% 26%, rgba(22, 70, 63, 0.55), transparent 66%),
-      radial-gradient(1200px 900px at 55% 112%, rgba(16, 44, 40, 0.7), transparent 72%);
+      radial-gradient(1200px 720px at 78% -12%, rgba(99, 245, 231, 0.1), transparent 60%),
+      radial-gradient(900px 700px at 6% 16%, rgba(22, 70, 63, 0.55), transparent 66%),
+      radial-gradient(820px 620px at 92% 44%, rgba(55, 214, 197, 0.05), transparent 70%),
+      radial-gradient(1100px 900px at 50% 116%, rgba(16, 44, 40, 0.72), transparent 72%),
+      linear-gradient(180deg, #050c0b 0%, #07110f 42%, #06100e 100%);
+  }
+
+  /* Very fine film grain. Static, behind content, and low enough to read as
+     texture rather than noise. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    mix-blend-mode: soft-light;
   }
 
   [data-theme="light"] body::before {
     background-image:
-      radial-gradient(760px 520px at 86% -8%, rgba(255, 206, 140, 0.4), transparent 64%),
-      radial-gradient(1000px 600px at 84% -8%, rgba(12, 124, 112, 0.1), transparent 60%),
-      radial-gradient(900px 620px at 6% 24%, rgba(228, 236, 224, 0.9), transparent 66%),
-      radial-gradient(1200px 900px at 50% 112%, rgba(214, 226, 214, 0.75), transparent 72%);
+      radial-gradient(820px 520px at 88% -8%, rgba(255, 206, 140, 0.42), transparent 64%),
+      radial-gradient(1050px 620px at 84% -10%, rgba(12, 124, 112, 0.1), transparent 62%),
+      radial-gradient(900px 620px at 4% 20%, rgba(228, 236, 224, 0.9), transparent 68%),
+      radial-gradient(1000px 760px at 52% 108%, rgba(214, 226, 214, 0.75), transparent 72%),
+      linear-gradient(180deg, #f7f5ed 0%, #f4f3ec 48%, #efece2 100%);
+  }
+
+  [data-theme="light"] body::after {
+    mix-blend-mode: multiply;
   }
 
   ::selection {
@@ -190,10 +229,239 @@
 
   .panel {
     background-color: var(--panel);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel-solid) 34%, transparent),
+      transparent 58%
+    );
     border: 1px solid var(--line);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-card), inset 0 1px 0 var(--panel-highlight);
+  }
+
+  /* ------------------------------------------------------------------
+     Section atmosphere
+     A small set of surfaces keeps consecutive sections from reading as one
+     flat colour. Each tone paints its own base, a soft radial light and
+     (for the deepest tone) a faint engineering grid. Nothing animates and
+     every layer sits behind the section content.
+  ------------------------------------------------------------------- */
+  .section-surface {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .section-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    /* Fade the ambient light layer at the section's own edges so neighbouring
+       tones meet on the page background instead of showing a clipped glow. */
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 7%,
+      #000 93%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 7%,
+      #000 93%,
+      transparent 100%
+    );
+  }
+
+  .section-solid::before {
+    background-image: radial-gradient(
+      960px 540px at 50% -14%,
+      color-mix(in srgb, var(--accent) 5%, transparent),
+      transparent 70%
+    );
+  }
+
+  .section-deep {
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--surface-deep) 7%,
+      color-mix(in srgb, var(--surface-cool) 52%, var(--surface-deep)) 52%,
+      var(--surface-deep) 93%,
+      transparent 100%
+    );
+  }
+
+  .section-deep::before {
+    background-image:
+      radial-gradient(
+        720px 520px at 10% 0%,
+        color-mix(in srgb, var(--accent) 8%, transparent),
+        transparent 66%
+      ),
+      radial-gradient(
+        900px 640px at 92% 100%,
+        color-mix(in srgb, var(--forest-teal) 30%, transparent),
+        transparent 72%
+      );
+  }
+
+  .section-deep::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(var(--surface-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--surface-grid) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(75% 65% at 50% 42%, black 18%, transparent 78%);
+    -webkit-mask-image: radial-gradient(75% 65% at 50% 42%, black 18%, transparent 78%);
+    opacity: 0.7;
+  }
+
+  .section-cool {
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--surface-cool) 9%,
+      color-mix(in srgb, var(--surface-cool) 30%, transparent) 60%,
+      transparent 100%
+    );
+  }
+
+  .section-cool::before {
+    background-image:
+      radial-gradient(
+        820px 560px at 88% 0%,
+        color-mix(in srgb, var(--accent) 6%, transparent),
+        transparent 68%
+      ),
+      radial-gradient(
+        700px 480px at 0% 100%,
+        color-mix(in srgb, var(--forest-teal) 18%, transparent),
+        transparent 70%
+      );
+  }
+
+  .section-warm {
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--surface-warm) 9%,
+      color-mix(in srgb, var(--surface-warm) 30%, transparent) 60%,
+      transparent 100%
+    );
+  }
+
+  .section-warm::before {
+    background-image:
+      radial-gradient(
+        760px 520px at 82% 0%,
+        color-mix(in srgb, var(--gold) 7%, transparent),
+        transparent 68%
+      ),
+      radial-gradient(
+        700px 480px at 4% 100%,
+        color-mix(in srgb, var(--accent) 4%, transparent),
+        transparent 72%
+      );
+  }
+
+  .section-panel {
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--surface-raised) 9%,
+      color-mix(in srgb, var(--surface-raised) 70%, transparent) 64%,
+      transparent 100%
+    );
+  }
+
+  .section-panel::before {
+    background-image: radial-gradient(
+      700px 420px at 50% 0%,
+      color-mix(in srgb, var(--accent) 5%, transparent),
+      transparent 70%
+    );
+  }
+
+  .section-scene::before {
+    background-image: radial-gradient(
+      760px 500px at 50% 8%,
+      color-mix(in srgb, var(--accent) 4%, transparent),
+      transparent 72%
+    );
+  }
+
+  .footer-surface {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--surface-deep) 62%, transparent) 9%,
+      var(--surface-deep) 30%,
+      color-mix(in srgb, var(--surface-cool) 42%, var(--surface-deep)) 100%
+    );
+  }
+
+  .footer-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(
+        760px 380px at 50% 0%,
+        color-mix(in srgb, var(--accent) 7%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        500px 300px at 90% 120%,
+        color-mix(in srgb, var(--gold) 5%, transparent),
+        transparent 72%
+      );
+  }
+
+  /* ------------------------------------------------------------------
+     Living alien backdrop (2D / quick mode)
+     When the WebGL environment is mounted it replaces the static CSS scene,
+     and section surfaces turn into translucent tints so one continuous world
+     reads behind every section without sacrificing contrast.
+  ------------------------------------------------------------------- */
+  :root[data-alien-backdrop="on"] .scene-decor {
+    opacity: 0;
+    transition: opacity 450ms ease;
+  }
+
+  :root[data-alien-backdrop="on"] {
+    --surface-deep: rgba(5, 12, 11, 0.7);
+    --surface-cool: rgba(18, 66, 59, 0.34);
+    --surface-warm: rgba(96, 78, 42, 0.14);
+    --surface-raised: rgba(18, 32, 28, 0.6);
+  }
+
+  :root[data-theme="light"][data-alien-backdrop="on"] {
+    --surface-deep: rgba(236, 235, 226, 0.74);
+    --surface-cool: rgba(239, 243, 234, 0.7);
+    --surface-warm: rgba(250, 243, 229, 0.66);
+    --surface-raised: rgba(251, 250, 244, 0.76);
+  }
+
+  /* Location accent text. Accents are tuned for the dark world; in light mode
+     they are mixed toward a dark teal so the HUD pills stay legible. */
+  .world-accent {
+    color: var(--world-accent);
+  }
+
+  [data-theme="light"] .world-accent {
+    color: color-mix(in srgb, var(--world-accent) 52%, #08201c);
   }
 
   .hairline {
@@ -1288,6 +1556,13 @@ body.in-world > footer {
   border: none !important;
   background: transparent !important;
   overflow: visible !important;
+}
+
+/* Section atmosphere is a page-level device; the codex should read as one
+   continuous archive surface instead. */
+.codex-body .section-surface::before,
+.codex-body .section-surface::after {
+  display: none;
 }
 
 .codex-body > * + * {

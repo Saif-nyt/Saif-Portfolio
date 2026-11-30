@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Newsreader, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ScrollProgress } from "@/components/animations/ScrollProgress";
+import { AlienBackdropMount } from "@/components/environment/AlienBackdropMount";
 import { AchievementToast } from "@/components/game/AchievementToast";
 import { CursorWisp } from "@/components/game/CursorWisp";
 import { SparkBurst } from "@/components/game/SparkBurst";
@@ -127,6 +128,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <AlienBackdropMount />
         <ScrollProgress />
         <a href="#main-content" className="skip-link">
           Skip to main content

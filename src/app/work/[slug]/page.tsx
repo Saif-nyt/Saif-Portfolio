@@ -152,7 +152,7 @@ export default async function ProjectPage({
         </div>
       </section>
 
-      <Section ariaLabelledBy="case-study-title" className="py-16 md:py-24">
+      <Section ariaLabelledBy="case-study-title" tone="cool" className="py-16 md:py-24">
         <div className="shell flex flex-col gap-16">
           <div className="flex flex-col gap-5">
             <p className="eyebrow">Case study</p>

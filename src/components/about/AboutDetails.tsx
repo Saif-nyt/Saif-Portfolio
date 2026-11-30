@@ -20,7 +20,7 @@ export async function AboutDetails() {
   const { aboutCapabilities, avatar } = await getCachedSettings();
   return (
     <>
-      <Section id="about-introduction" ariaLabelledBy="about-introduction-title" tone="panel">
+      <Section id="about-introduction" ariaLabelledBy="about-introduction-title" tone="cool">
         <div className="shell grid gap-12 py-20 md:py-28 lg:grid-cols-2 lg:items-start lg:gap-16">
           <div className="flex flex-col gap-8">
             <Reveal>
@@ -142,7 +142,7 @@ export async function AboutDetails() {
         </div>
       </Section>
 
-      <Section id="about-explore" ariaLabelledBy="about-explore-title">
+      <Section id="about-explore" ariaLabelledBy="about-explore-title" tone="warm">
         <div className="shell flex flex-col gap-6 py-16 md:py-20">
           <Reveal>
             <p className="eyebrow">Explore the ecosystem</p>

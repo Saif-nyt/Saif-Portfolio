@@ -20,7 +20,7 @@ export function Hero() {
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(75% 70% at 26% 52%, color-mix(in srgb, var(--bg) 82%, transparent), transparent 78%)",
+            "radial-gradient(78% 72% at 24% 50%, color-mix(in srgb, var(--bg) 86%, transparent), transparent 78%), radial-gradient(52% 44% at 84% 10%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 72%)",
         }}
       />
 

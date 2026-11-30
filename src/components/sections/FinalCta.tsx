@@ -9,6 +9,12 @@ export function FinalCta() {
   return (
     <section aria-labelledby="final-cta-title" className="relative overflow-hidden">
       <Scene variant="gateway" />
+      {/* Soft pool of page background behind the copy so the closing lines stay
+          readable over leaf light and the moving backdrop. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(58%_46%_at_50%_46%,var(--bg)_0%,color-mix(in_srgb,var(--bg)_62%,transparent)_46%,transparent_76%)] opacity-80"
+      />
 
       <div className="shell relative z-10 flex flex-col items-center gap-7 py-28 text-center md:py-36">
         <Reveal>

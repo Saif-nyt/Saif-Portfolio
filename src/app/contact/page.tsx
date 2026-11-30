@@ -133,7 +133,7 @@ export default function ContactPage() {
             lead="Tell me what you're building, what you want to improve, or where you're looking to grow. Let's explore the next step."
           />
 
-          <Section id="channels" ariaLabelledBy="contact-channels-title" tone="panel">
+          <Section id="channels" ariaLabelledBy="contact-channels-title" tone="cool">
             <div className="shell grid gap-12 py-20 md:py-28 lg:grid-cols-2 lg:items-start lg:gap-16">
               <div className="flex flex-col gap-8">
                 <Reveal>
@@ -216,7 +216,7 @@ export default function ContactPage() {
             </div>
           </Section>
 
-          <Section id="contact-alternatives" ariaLabelledBy="contact-alternatives-title">
+          <Section id="contact-alternatives" ariaLabelledBy="contact-alternatives-title" tone="warm">
             <div className="shell flex flex-col gap-5 py-16 md:py-20">
               <p className="eyebrow">Other ways to start</p>
               <h2

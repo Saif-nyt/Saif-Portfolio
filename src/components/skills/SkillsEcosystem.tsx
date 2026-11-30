@@ -21,7 +21,7 @@ export function SkillsEcosystem({ groups }: { groups: SkillGroup[] }) {
     <section
       id="skills"
       aria-labelledby="skills-title"
-      className="relative overflow-hidden border-y border-line bg-bgdeep py-24 md:py-32"
+      className="section-surface section-deep relative overflow-hidden py-24 md:py-32"
     >
       <div className="shell relative z-10">
         <SectionHeading

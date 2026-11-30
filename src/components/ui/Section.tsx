@@ -6,10 +6,12 @@ interface SectionProps {
   className?: string;
   ariaLabelledBy?: string;
   /**
-   * "solid" keeps the flat page background, "scene" adds the cinematic
-   * vertical veil so neighbouring environments blend into one world.
+   * Surface atmosphere. "solid" keeps the page light, "scene" adds the
+   * cinematic vertical veil, and the remaining tones alternate deep, cool,
+   * warm and raised surfaces so consecutive sections never read as one flat
+   * colour.
    */
-  tone?: "solid" | "scene" | "panel";
+  tone?: "solid" | "scene" | "panel" | "deep" | "warm" | "cool";
   as?: "section" | "div" | "article";
 }
 
@@ -22,7 +24,17 @@ export function Section({
   as: Tag = "section",
 }: SectionProps) {
   const toneClass =
-    tone === "scene" ? "relative scene-veil" : tone === "panel" ? "relative bg-bgdeep" : "relative";
+    tone === "scene"
+      ? "relative section-surface section-scene scene-veil"
+      : tone === "panel"
+        ? "relative section-surface section-panel"
+        : tone === "deep"
+          ? "relative section-surface section-deep"
+          : tone === "warm"
+            ? "relative section-surface section-warm"
+            : tone === "cool"
+              ? "relative section-surface section-cool"
+              : "relative section-surface section-solid";
 
   return (
     <Tag

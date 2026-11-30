@@ -24,7 +24,7 @@ async function ServicesBody() {
 
   return (
     <>
-      <Section id="services-list" ariaLabelledBy="services-list-title">
+      <Section id="services-list" ariaLabelledBy="services-list-title" tone="warm">
         <div className="shell flex flex-col gap-10 py-20 md:py-28">
           <Reveal>
             <SectionHeading
@@ -58,7 +58,7 @@ export default function ServicesPage() {
       codex={
         <Suspense
           fallback={
-            <Section id="services-list" ariaLabelledBy="services-list-title">
+            <Section id="services-list" ariaLabelledBy="services-list-title" tone="warm">
               <div className="shell py-20 md:py-28">
                 <p className="text-dim">Loading services…</p>
               </div>
@@ -78,7 +78,7 @@ export default function ServicesPage() {
           />
           <Suspense
             fallback={
-              <Section id="services-list" ariaLabelledBy="services-list-title">
+              <Section id="services-list" ariaLabelledBy="services-list-title" tone="warm">
                 <div className="shell py-20 md:py-28">
                   <p className="text-dim">Loading services…</p>
                 </div>

@@ -4,7 +4,7 @@ import type { ProcessStep } from "@/types";
 
 export function ServiceProcess({ steps }: { steps: ProcessStep[] }) {
   return (
-    <Section id="service-process" ariaLabelledBy="service-process-title" tone="panel">
+    <Section id="service-process" ariaLabelledBy="service-process-title" tone="cool">
       <div className="shell flex flex-col gap-12 py-20 md:py-28">
         <Reveal>
           <SectionHeading

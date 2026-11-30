@@ -51,7 +51,7 @@ export default async function HomePage() {
           <section
             id="services"
             aria-labelledby="services-title"
-            className="relative overflow-hidden py-24 md:py-32"
+            className="section-surface section-warm relative overflow-hidden py-24 md:py-32"
           >
             <div className="shell relative z-10 flex flex-col gap-12">
               <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -92,7 +92,7 @@ export default async function HomePage() {
           <section
             id="work"
             aria-labelledby="work-title"
-            className="relative overflow-hidden border-y border-line bg-bgdeep py-24 md:py-32"
+            className="section-surface section-cool relative overflow-hidden py-24 md:py-32"
           >
             <div className="shell relative z-10 flex flex-col gap-12">
               <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -133,7 +133,7 @@ export default async function HomePage() {
           <section
             id="insights"
             aria-labelledby="insights-title"
-            className="relative overflow-hidden py-24 md:py-32"
+            className="section-surface section-warm relative overflow-hidden py-24 md:py-32"
           >
             <div className="shell relative z-10 flex flex-col gap-12">
               <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

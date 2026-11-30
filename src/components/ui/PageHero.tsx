@@ -15,6 +15,13 @@ export function PageHero({ eyebrow, title, lead, scene = "quiet", children }: Pa
   return (
     <section className="relative overflow-hidden border-b border-line">
       <Scene variant={scene} />
+      {/* Left-to-right pool of page background: interior copy runs down the
+          left, so it keeps full contrast while the scene stays open on the
+          right. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 bg-[linear-gradient(100deg,var(--bg)_0%,color-mix(in_srgb,var(--bg)_84%,transparent)_36%,transparent_64%)] opacity-85"
+      />
       <div className="shell relative z-10 flex flex-col gap-6 pb-16 pt-32 md:pb-20 md:pt-44">
         <Reveal>
           <p className="eyebrow">{eyebrow}</p>

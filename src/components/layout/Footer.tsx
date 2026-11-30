@@ -12,7 +12,7 @@ export async function Footer() {
   const year = await getCopyrightYear();
 
   return (
-    <footer className="relative border-t border-line bg-bgdeep">
+    <footer className="footer-surface relative">
       <div className="shell grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1.2fr] md:py-16">
         <div className="flex flex-col gap-4">
           <p className="font-display text-lg font-semibold">{SITE.name}</p>
