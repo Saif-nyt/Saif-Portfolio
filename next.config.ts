@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Pin the agent upgrade policy that resolved the security advisory.
+    agentUpgrade: "security",
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
