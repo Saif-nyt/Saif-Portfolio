@@ -147,7 +147,7 @@ export default async function ProjectPage({
           ) : null}
 
           <div className="panel relative aspect-[16/9] overflow-hidden rounded-3xl">
-            <ProjectVisual project={project} sizes="(min-width: 1024px) 75vw, 100vw" />
+            <ProjectVisual project={project} sizes="(min-width: 1024px) 75vw, 100vw" priority />
           </div>
         </div>
       </section>

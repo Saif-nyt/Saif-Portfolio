@@ -38,6 +38,7 @@ export function CountUp({ value, className = "" }: { value: string; className?: 
     if (!element || !("IntersectionObserver" in window)) return;
 
     let frame = 0;
+    let settle = 0;
     let started = false;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -47,6 +48,10 @@ export function CountUp({ value, className = "" }: { value: string; className?: 
 
         const duration = 1300;
         const begin = performance.now();
+        // rAF stops when the tab is hidden or throttled, which would leave the
+        // stat frozen on a partial number. This timer guarantees the final
+        // value even if the frame loop never finishes.
+        settle = window.setTimeout(() => setDisplay(value), duration + 400);
         const tick = (now: number) => {
           const t = Math.min(1, (now - begin) / duration);
           const eased = 1 - Math.pow(1 - t, 3);
@@ -63,6 +68,7 @@ export function CountUp({ value, className = "" }: { value: string; className?: 
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
     };
   }, [value, reduceMotion]);
 

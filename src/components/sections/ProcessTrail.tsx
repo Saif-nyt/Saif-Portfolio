@@ -20,7 +20,7 @@ export function ProcessTrail({ steps }: { steps: ProcessStep[] }) {
     <section
       id="process"
       aria-labelledby="process-title"
-      className="relative overflow-hidden border-y border-line bg-bgdeep py-24 md:py-32"
+      className="section-surface section-deep relative overflow-hidden py-24 md:py-32"
     >
       <div className="shell relative z-10">
         <SectionHeading
@@ -41,7 +41,14 @@ export function ProcessTrail({ steps }: { steps: ProcessStep[] }) {
               className="absolute bottom-4 left-7 top-4 w-px origin-top bg-gradient-to-b from-accent via-accentstrong to-transparent shadow-[0_0_16px_rgba(99,245,231,0.7)] md:left-1/2"
               style={{ scaleY }}
             />
-          ) : null}
+          ) : (
+            // Kept in the tree (rather than omitted) so the server HTML and the
+            // first client render agree for reduced-motion visitors.
+            <div
+              aria-hidden="true"
+              className="absolute bottom-4 left-7 top-4 w-px origin-top bg-gradient-to-b from-accent via-accentstrong to-transparent opacity-40 md:left-1/2"
+            />
+          )}
 
           <ol className="flex flex-col gap-10">
             {steps.map((step, index) => (

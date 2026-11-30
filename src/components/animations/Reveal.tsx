@@ -13,8 +13,13 @@ interface RevealProps {
 
 /**
  * Scroll-triggered entrance with a springy, game-menu pop. Content is always
- * in the DOM — motion only adjusts opacity/transform, and is skipped entirely
- * under reduced motion.
+ * in the DOM — motion only adjusts opacity/transform.
+ *
+ * Reduced motion is handled by turning the *animation* off rather than by
+ * swapping the element type: `useReducedMotion()` resolves during the first
+ * client render, so branching the markup would make the server HTML (animated
+ * wrapper) and the client tree (plain wrapper) disagree and trigger a
+ * hydration error for anyone who has reduced motion enabled.
  */
 export function Reveal({
   children,
@@ -25,15 +30,11 @@ export function Reveal({
 }: RevealProps) {
   const reduceMotion = useReducedMotion();
 
-  if (reduceMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduceMotion ? false : { opacity: 0, y }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once, margin: "-72px" }}
       transition={{ type: "spring", stiffness: 250, damping: 23, mass: 0.75, delay }}
     >
@@ -52,15 +53,11 @@ interface StaggerProps {
 export function Stagger({ children, className = "", stagger = 0.09, startDelay = 0 }: StaggerProps) {
   const reduceMotion = useReducedMotion();
 
-  if (reduceMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
     <motion.div
       className={className}
-      initial="hidden"
-      whileInView="show"
+      initial={reduceMotion ? false : "hidden"}
+      whileInView={reduceMotion ? undefined : "show"}
       viewport={{ once: true, margin: "-72px" }}
       variants={{
         hidden: {},
@@ -79,12 +76,6 @@ export function StaggerItem({
   children: ReactNode;
   className?: string;
 }) {
-  const reduceMotion = useReducedMotion();
-
-  if (reduceMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
     <motion.div
       className={className}
