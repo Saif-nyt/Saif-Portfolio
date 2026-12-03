@@ -58,7 +58,7 @@ export default function WorkPage() {
             eyebrow="ARTIFACT VAULT · PROJECTS"
             title="Explore the Projects"
             lead="Websites, storefronts, dashboards and measurement systems — filter by discipline and open any project for the full breakdown."
-            scene="quiet"
+
           />
           <Suspense
             fallback={
@@ -75,7 +75,7 @@ export default function WorkPage() {
             <div className="shell flex flex-col items-start gap-6 py-16 md:flex-row md:items-center md:justify-between md:py-20">
               <div className="flex max-w-2xl flex-col gap-4">
                 <p className="eyebrow">Working together</p>
-                <h2 className="text-3xl leading-[1.08] sm:text-4xl">
+                <h2 className="type-section">
                   Like what you see? Let&apos;s talk about your project.
                 </h2>
               </div>

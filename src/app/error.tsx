@@ -13,7 +13,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
     <div className="shell flex min-h-[70svh] flex-col items-center justify-center gap-6 py-24 text-center">
       <AlertTriangle className="h-10 w-10 text-accent" aria-hidden="true" />
       <p className="eyebrow">Signal lost</p>
-      <h1 className="max-w-xl text-3xl tracking-tight sm:text-4xl">
+      <h1 className="type-section max-w-xl">
         Something interrupted the transmission.
       </h1>
       <p className="max-w-md text-base leading-relaxed text-dim">

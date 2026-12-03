@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useGameMode, setStoredMode } from "@/lib/mode";
 import { NAV_LINKS } from "@/lib/site";
 import { useWorldState } from "@/lib/world/store";
 import { ThemeToggle } from "./ThemeToggle";
@@ -17,7 +18,9 @@ function subscribeToScroll(callback: () => void) {
 export function Navbar({ avatar = null }: { avatar?: string | null }) {
   const pathname = usePathname();
   const { worldEntry } = useWorldState();
-  const showSiteNavigation = pathname !== "/" || worldEntry === "inside";
+  const [mode] = useGameMode();
+  const showSiteNavigation =
+    mode === "quick" || pathname !== "/" || worldEntry === "inside";
   const [menuOpen, setMenuOpen] = useState(false);
   const open = menuOpen && showSiteNavigation;
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -81,8 +84,8 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
     <header
       className={`fixed inset-x-0 top-0 z-[70] transition-all duration-300 ${
         scrolled || open
-          ? "border-b border-line bg-[var(--veil)] backdrop-blur-md"
-          : "border-b border-transparent bg-transparent"
+          ? "border-b border-line bg-bgdeep/95"
+          : "border-b border-line/40 bg-bgdeep/80"
       }`}
     >
       <div className="shell flex h-16 items-center justify-between gap-4 md:h-[4.5rem]">
@@ -109,7 +112,7 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
               "SI"
             )}
           </span>
-          <span className="hidden font-display text-sm font-medium tracking-wide text-ink sm:block">
+          <span className="hidden whitespace-nowrap font-display text-sm font-medium tracking-wide text-ink lg:block">
             T. M. Saiful Islam
           </span>
         </Link>
@@ -125,7 +128,7 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
                       href={link.href}
                       onClick={closeMenu}
                       aria-current={active ? "page" : undefined}
-                      className={`relative inline-flex min-h-11 items-center rounded-full px-4 font-display text-sm transition ${
+                      className={`relative inline-flex min-h-11 items-center rounded-full px-3 font-display text-sm transition lg:px-4 ${
                         active
                           ? "text-accent"
                           : "text-dim hover:text-ink"
@@ -134,7 +137,7 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
                       {link.label}
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-x-4 bottom-1 h-px origin-left transition-transform duration-300 ${
+                        className={`absolute inset-x-3 bottom-1 h-px origin-left transition-transform duration-300 lg:inset-x-4 ${
                           active ? "scale-x-100 bg-accent shadow-[0_0_10px_rgba(99,245,231,0.9)]" : "scale-x-0 bg-transparent"
                         }`}
                       />
@@ -146,21 +149,34 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
           ) : null}
           <div className="ml-2 flex items-center gap-2">
             {showSiteNavigation ? (
-              <Link
-                href="/"
-                onClick={closeMenu}
-                aria-label="Return to Arrival Valley"
-                title="Arrival Valley"
-                className="grid h-10 w-10 place-items-center rounded-full border border-line text-dim transition hover:border-linestrong hover:text-accent focus-visible:outline-2"
-              >
-                <Compass className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              mode === "quick" ? (
+                <button
+                  type="button"
+                  onClick={() => setStoredMode("immersive")}
+                  aria-label="Enter the 3D world"
+                  title="Enter the 3D world"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-3 font-mono text-[0.6rem] tracking-[0.14em] text-dim uppercase transition hover:border-linestrong hover:text-accent focus-visible:outline-2"
+                >
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                  <span>3D</span>
+                </button>
+              ) : (
+                <Link
+                  href="/"
+                  onClick={closeMenu}
+                  aria-label="Return to Arrival Valley"
+                  title="Arrival Valley"
+                  className="grid h-10 w-10 place-items-center rounded-full border border-line text-dim transition hover:border-linestrong hover:text-accent focus-visible:outline-2"
+                >
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              )
             ) : null}
             <ThemeToggle />
             {showSiteNavigation ? (
               <Link
                 href="/contact"
-                className="btn-primary hidden !min-h-[2.5rem] !px-5 text-sm lg:inline-flex"
+                className="btn-primary hidden whitespace-nowrap !min-h-[2.5rem] !px-5 text-sm xl:inline-flex"
               >
                 Start a Project
               </Link>
@@ -170,15 +186,28 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
 
         <div className="flex items-center gap-2 md:hidden">
           {showSiteNavigation ? (
-            <Link
-              href="/"
-              onClick={closeMenu}
-              aria-label="Return to Arrival Valley"
-              title="Arrival Valley"
-              className="grid h-11 w-11 place-items-center rounded-full border border-line text-dim transition hover:border-linestrong hover:text-accent"
-            >
-              <Compass className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            mode === "quick" ? (
+              <button
+                type="button"
+                onClick={() => setStoredMode("immersive")}
+                aria-label="Enter the 3D world"
+                title="Enter the 3D world"
+                className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-3 font-mono text-[0.58rem] tracking-[0.14em] text-dim uppercase transition hover:border-linestrong hover:text-accent"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span>3D</span>
+              </button>
+            ) : (
+              <Link
+                href="/"
+                onClick={closeMenu}
+                aria-label="Return to Arrival Valley"
+                title="Arrival Valley"
+                className="grid h-11 w-11 place-items-center rounded-full border border-line text-dim transition hover:border-linestrong hover:text-accent"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )
           ) : null}
           <ThemeToggle />
           {showSiteNavigation ? (
@@ -205,7 +234,7 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
         id="mobile-menu"
         ref={menuRef}
         hidden={!open || !showSiteNavigation}
-        className="border-t border-line bg-[var(--veil)] backdrop-blur-md md:hidden"
+        className="border-t border-line bg-bgdeep/95 md:hidden"
       >
         <nav aria-label="Mobile" className="shell py-6">
           <ul className="flex flex-col gap-1">

@@ -1,36 +1,47 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Newsreader, Space_Grotesk } from "next/font/google";
+import { Michroma, Plus_Jakarta_Sans, Sora } from "next/font/google";
 import "./globals.css";
+import "./living-ecosystem.css";
+import "./entry.css";
 import { ScrollProgress } from "@/components/animations/ScrollProgress";
-import { AlienBackdropMount } from "@/components/environment/AlienBackdropMount";
+import { QuickEcosystem } from "@/components/environment/quick/QuickEcosystem";
 import { AchievementToast } from "@/components/game/AchievementToast";
 import { CursorWisp } from "@/components/game/CursorWisp";
 import { SparkBurst } from "@/components/game/SparkBurst";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { WhatsAppWidget } from "@/components/layout/WhatsAppWidget";
+import { AssetCache } from "@/components/system/AssetCache";
+import { WorldBoot } from "@/components/system/WorldBoot";
 import { getCachedSettings } from "@/server/content-cache";
 import { SITE, SITE_URL } from "@/lib/site";
 
-const display = Space_Grotesk({
+/**
+ * Type system.
+ *
+ * Sora        — display: headings, hero, brand voice.
+ * Plus Jakarta— interface: body copy, nav, buttons, forms.
+ * Michroma   — technical accents only: eyebrows and small metadata labels.
+ *               Geometric and wide, so it never carries running text.
+ */
+const display = Sora({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-space",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sora",
   display: "swap",
 });
 
-const sans = Inter({
+const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
   display: "swap",
 });
 
-const editorial = Newsreader({
+const tech = Michroma({
   subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-  variable: "--font-editorial",
+  weight: "400",
+  variable: "--font-michroma",
   display: "swap",
 });
 
@@ -87,6 +98,8 @@ export const viewport: Viewport = {
 
 const themeInitScript = `(function(){try{var s=window.localStorage.getItem("theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
+const modeInitScript = `(function(){try{var raw=window.localStorage.getItem("nebula:mode");var mode=raw?JSON.parse(raw):null;document.documentElement.dataset.mode=(mode==="quick"||mode==="immersive")?mode:"new";if(mode==="quick"){var mobile=window.matchMedia("(max-width: 767px)").matches;var link=document.createElement("link");link.rel="preload";link.as="image";link.type="image/avif";link.href=mobile?"/environment/quick/rainforest-mobile.avif":"/environment/quick/rainforest-desktop.avif";link.setAttribute("fetchpriority","high");document.head.appendChild(link);}}catch(e){document.documentElement.dataset.mode="new";}})();`;
+
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -117,18 +130,33 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${display.variable} ${sans.variable} ${editorial.variable} h-full antialiased`}
+      data-mode="new"
+      className={`${display.variable} ${sans.variable} ${tech.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: modeInitScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <AlienBackdropMount />
+        <div id="world-boot" className="world-boot" role="status" aria-live="polite">
+          <div className="world-boot-inner">
+            <span className="world-boot-mark" aria-hidden="true" />
+            <p className="world-boot-word">NEBULA</p>
+            <p className="world-boot-status">Entering the world</p>
+            <span className="world-boot-line" aria-hidden="true" />
+          </div>
+        </div>
+        <noscript>
+          <style>{`#world-boot { display: none !important; }`}</style>
+        </noscript>
+        <QuickEcosystem />
+        <WorldBoot />
+        <AssetCache />
         <ScrollProgress />
         <a href="#main-content" className="skip-link">
           Skip to main content

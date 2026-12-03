@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Reveal } from "@/components/animations/Reveal";
 import { ArticleBody } from "@/components/insights/ArticleBody";
 import { ArticleCard } from "@/components/insights/ArticleCard";
-import { Scene } from "@/components/environment/Scene";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { getAllArticles } from "@/server/articles";
 import { getCachedArticle } from "@/server/content-cache";
@@ -72,7 +71,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   return (
     <>
       <header className="relative overflow-hidden border-b border-line">
-        <Scene variant="quiet" />
         <div className="shell relative z-10 flex flex-col gap-5 pb-14 pt-32 md:pb-16 md:pt-40">
           <Reveal>
             <span className="inline-flex rounded-full border border-linestrong bg-accentsoft px-3 py-1 text-[0.7rem] tracking-[0.18em] text-accent uppercase">
@@ -100,7 +98,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           </Reveal>
 
           <Reveal delay={0.24}>
-            <p className="max-w-2xl text-base leading-relaxed text-dim sm:text-lg">
+            <p className="max-w-2xl type-lead">
               {article.summary}
             </p>
           </Reveal>
@@ -129,7 +127,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             <p className="eyebrow">Keep reading</p>
             <h2
               id="related-title"
-              className="mt-4 text-3xl leading-[1.08] sm:text-4xl"
+              className="type-section mt-4"
             >
               Related Articles
             </h2>

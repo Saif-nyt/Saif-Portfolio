@@ -186,7 +186,7 @@ function ContactFormPanel({ autoFocus, onSendAnother, presetService }: ContactFo
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <p className="eyebrow">Project inquiry</p>
-        <h2 id="contact-form-heading" tabIndex={-1} className="text-2xl leading-[1.1] sm:text-3xl">
+        <h2 id="contact-form-heading" tabIndex={-1} className="type-card">
           Send a Message
         </h2>
         <p className="text-sm leading-relaxed text-dim sm:text-base">

@@ -28,7 +28,7 @@ export async function AboutDetails() {
                 <p className="eyebrow">Professional introduction</p>
                 <h2
                   id="about-introduction-title"
-                  className="text-3xl leading-[1.08] sm:text-4xl md:text-5xl"
+                  className="type-section"
                 >
                   Working Across Code, Commerce, and Measurement
                 </h2>
@@ -36,7 +36,7 @@ export async function AboutDetails() {
             </Reveal>
 
             <Reveal delay={0.06}>
-              <div className="flex flex-col gap-4 text-base leading-relaxed text-dim sm:text-lg">
+              <div className="flex flex-col gap-4 type-lead">
                 <p>{introduction}</p>
                 <p>{focus}</p>
               </div>
@@ -150,7 +150,7 @@ export async function AboutDetails() {
           <Reveal delay={0.06}>
             <h2
               id="about-explore-title"
-              className="max-w-2xl text-2xl leading-[1.15] sm:text-3xl"
+              className="type-card max-w-2xl"
             >
               See Where the Work Fits Together
             </h2>

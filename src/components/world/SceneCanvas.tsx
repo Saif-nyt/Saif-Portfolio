@@ -211,7 +211,9 @@ export function SceneCanvas({
       <Canvas
         dpr={dpr}
         performance={{
-          min: quality === "high" ? 0.75 : 0.6,
+          // Gesture-time downsampling is especially useful while orbiting the
+          // dense Arrival overview; the original ratio is restored at rest.
+          min: quality === "high" ? 0.6 : 0.5,
           max: 1,
           debounce: 400,
         }}

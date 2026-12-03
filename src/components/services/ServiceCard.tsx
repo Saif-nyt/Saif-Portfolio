@@ -45,7 +45,7 @@ export function ServiceCard({ service, detailed = false, index = 0 }: ServiceCar
         </div>
 
         <div className="flex flex-col gap-2">
-          <h3 className="text-xl sm:text-2xl">{service.title}</h3>
+          <h3 className="type-card">{service.title}</h3>
           <p className="text-sm text-dim">{service.short}</p>
         </div>
 

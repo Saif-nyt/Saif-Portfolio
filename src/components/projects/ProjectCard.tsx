@@ -28,7 +28,7 @@ export function ProjectCard({ project, featured = false, index = 0 }: ProjectCar
             className="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
             sizes={featured ? "(min-width: 768px) 60vw, 100vw" : "(min-width: 768px) 50vw, 100vw"}
           />
-          <span className="absolute left-4 top-4 rounded-full border border-linestrong bg-[var(--veil)] px-3 py-1 font-mono text-[0.65rem] tracking-[0.16em] text-accent backdrop-blur-md">
+          <span className="absolute left-4 top-4 rounded-full border border-linestrong bg-[var(--veil)] px-3 py-1 font-mono text-[0.65rem] tracking-[0.16em] text-accent">
             {PROJECT_KIND_LABELS[project.kind ?? "concept"]}
           </span>
           {project.liveUrl ? (
@@ -37,7 +37,7 @@ export function ProjectCard({ project, featured = false, index = 0 }: ProjectCar
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Visit ${project.title} live site`}
-              className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-linestrong bg-[var(--veil)] px-3 py-1 font-mono text-[0.62rem] tracking-[0.16em] text-accent uppercase backdrop-blur-md transition hover:bg-accentsoft"
+              className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-linestrong bg-[var(--veil)] px-3 py-1 font-mono text-[0.62rem] tracking-[0.16em] text-accent uppercase transition hover:bg-accentsoft"
             >
               Live site
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -53,7 +53,7 @@ export function ProjectCard({ project, featured = false, index = 0 }: ProjectCar
             </span>
           </div>
 
-          <h3 className="text-xl sm:text-2xl">{project.title}</h3>
+          <h3 className="type-card">{project.title}</h3>
           <p className="text-sm leading-relaxed text-dim">{project.summary}</p>
 
           <ul className="mt-auto flex flex-wrap gap-2 pt-2">

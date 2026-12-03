@@ -132,7 +132,7 @@ export function WorldCollection({ open, accent = "#63f5e7" }: WorldCollectionPro
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
   const progress = useProgress();
-  const { data: projects, status } = useProjectsResource();
+  const { data: projects, status } = useProjectsResource(open);
 
   const catalog = useMemo(() => artifactCatalog(projects, 6), [projects]);
 

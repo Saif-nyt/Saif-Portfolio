@@ -47,7 +47,7 @@ export default function SkillsPage() {
             eyebrow="HOLOGRAPHIC OBSERVATORY · SKILLS"
             title="The Capability Constellation"
             lead="Technologies I work with every day — from Next.js and TypeScript on the frontend to APIs, databases and measurement on the backend."
-            scene="quiet"
+
           />
           <Suspense
             fallback={

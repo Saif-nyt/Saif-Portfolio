@@ -21,7 +21,7 @@ export function CaseStudySection({
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={`flex flex-col gap-5 ${className}`}>
       {kicker ? <p className="eyebrow">{kicker}</p> : null}
-      <h2 id={`${id}-title`} className="text-2xl leading-[1.1] sm:text-3xl">
+      <h2 id={`${id}-title`} className="type-card">
         {title}
       </h2>
       {lead ? <p className="max-w-3xl text-base leading-relaxed text-dim">{lead}</p> : null}

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Reveal, Stagger, StaggerItem } from "@/components/animations/Reveal";
-import { Scene } from "@/components/environment/Scene";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { CountUp } from "@/components/ui/CountUp";
 import { SectionHeading } from "@/components/ui/Section";
@@ -17,8 +16,6 @@ export async function AboutPreview() {
   const { aboutCapabilities } = await getCachedSettings();
   return (
     <section id="about" aria-labelledby="about-title" className="relative overflow-hidden py-24 md:py-32">
-      <Scene variant="quiet" />
-
       <div className="shell relative z-10 grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
         <div className="flex flex-col gap-7">
           <SectionHeading
@@ -28,7 +25,7 @@ export async function AboutPreview() {
           />
 
           <Reveal delay={0.1}>
-            <div className="flex flex-col gap-4 text-base leading-relaxed text-dim sm:text-lg">
+            <div className="flex flex-col gap-4 type-lead">
               <p>
                 I&apos;m T. M. Saiful Islam, a web developer and digital growth specialist working
                 across web development, e-commerce, performance marketing, and conversion tracking.

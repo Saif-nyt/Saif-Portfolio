@@ -12,7 +12,6 @@ import {
 } from "@/components/projects/CaseStudySections";
 import { ProjectVisual } from "@/components/ui/ProjectVisual";
 import { GithubIcon } from "@/components/ui/GithubIcon";
-import { Scene } from "@/components/environment/Scene";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { Section } from "@/components/ui/Section";
 import { PROJECT_KIND_LABELS } from "@/data/projects";
@@ -83,7 +82,6 @@ export default async function ProjectPage({
   return (
     <>
       <section className="relative overflow-hidden border-b border-line">
-        <Scene variant="quiet" />
         <div className="shell relative z-10 flex flex-col gap-8 pb-16 pt-32 md:pb-20 md:pt-44">
           <Link
             href="/work"
@@ -103,11 +101,11 @@ export default async function ProjectPage({
             </span>
           </div>
 
-          <h1 className="max-w-4xl text-4xl leading-[1.05] sm:text-5xl md:text-6xl">
+          <h1 className="type-page max-w-4xl">
             {project.title}
           </h1>
 
-          <p className="max-w-2xl text-base leading-relaxed text-dim sm:text-lg">
+          <p className="max-w-2xl type-lead">
             {project.summary}
           </p>
 
@@ -156,7 +154,7 @@ export default async function ProjectPage({
         <div className="shell flex flex-col gap-16">
           <div className="flex flex-col gap-5">
             <p className="eyebrow">Case study</p>
-            <h2 id="case-study-title" className="max-w-3xl text-3xl leading-[1.08] sm:text-4xl">
+            <h2 id="case-study-title" className="type-section max-w-3xl">
               How the project was put together
             </h2>
           </div>
@@ -252,7 +250,7 @@ export default async function ProjectPage({
           <div className="panel flex flex-col gap-6 rounded-3xl p-7 sm:p-9">
             <div className="flex flex-col gap-4">
               <p className="eyebrow">Next step</p>
-              <h2 className="text-3xl leading-[1.08] sm:text-4xl">
+              <h2 className="type-section">
                 Have a project like this in mind?
               </h2>
               <p className="max-w-2xl text-base leading-relaxed text-dim">

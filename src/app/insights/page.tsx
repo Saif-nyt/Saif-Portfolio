@@ -27,7 +27,7 @@ async function ArticleListSection() {
       <div className="shell py-16 md:py-24">
         <div className="flex flex-col gap-4">
           <p className="eyebrow">The archive</p>
-          <h2 id="insights-list-title" className="text-3xl leading-[1.08] sm:text-4xl">
+          <h2 id="insights-list-title" className="type-section">
             All Published Notes
           </h2>
         </div>
@@ -62,7 +62,7 @@ export default function InsightsPage() {
             <section className="shell py-16 md:py-24" aria-labelledby="insights-list-title">
               <div className="flex flex-col gap-4">
                 <p className="eyebrow">The archive</p>
-                <h2 id="insights-list-title" className="text-3xl leading-[1.08] sm:text-4xl">
+                <h2 id="insights-list-title" className="type-section">
                   All Published Notes
                 </h2>
               </div>
@@ -85,7 +85,7 @@ export default function InsightsPage() {
               <section className="shell py-16 md:py-24" aria-labelledby="insights-list-title">
                 <div className="flex flex-col gap-4">
                   <p className="eyebrow">The archive</p>
-                  <h2 id="insights-list-title" className="text-3xl leading-[1.08] sm:text-4xl">
+                  <h2 id="insights-list-title" className="type-section">
                     All Published Notes
                   </h2>
                 </div>

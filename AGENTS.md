@@ -21,9 +21,10 @@ Cinematic portfolio (Next.js 16 App Router) for T. M. Saiful Islam. Every route 
 
 ## The dual-render rule (easy to get wrong)
 - Each route renders `<WorldShell>` (`src/components/world/WorldShell.tsx`) with `fallbackContent` (server-rendered portfolio) plus a client-only scene (`next/dynamic`, `ssr:false`). The server sends the **fallback only** — it carries the `<h1>`/SEO/no-JS/no-WebGL content and is what "Quick portfolio" mode shows. New content must ship in the fallback, not only in the 3D scene.
-- Mode lives in `localStorage` (`src/lib/mode.ts`): explore unless the visitor explicitly picked "quick". World UI state is an external store (`src/lib/world/store.ts`) read via `useSyncExternalStore`; drive it with `worldActions.*`, never React state.
+- Mode lives in `localStorage` (`src/lib/mode.ts`): a first visit defaults to the gamified Explore world so the landing **is** the world; a saved `"quick"` choice keeps returning visitors on the 2D portfolio. The first visit does not persist a mode until the visitor explicitly chooses one. World UI state is an external store (`src/lib/world/store.ts`) read via `useSyncExternalStore`; drive it with `worldActions.*`, never React state.
+- The old first-visit gate has been retired. A static server-rendered boot veil (`#world-boot` / `src/components/system/WorldBoot.tsx`) covers the server fallback until the Three.js canvas or the Quick SVG environment has painted, and reveals the fallback when WebGL is unavailable. Keep it opaque and static: no full-screen opacity transitions or mix-blend modes.
 - Route ↔ location mapping is centralized in `src/lib/world/registry.ts` (`LOCATIONS`, `locationByPathname`). New pages/hotspots usually touch it too.
-- Non-world pages (e.g. `/work/[slug]`) instead use the CSS/SVG `Scene` from `src/components/environment/`; both stacks coexist.
+- Quick mode instead sits on the hand-authored SVG ecosystem in `src/components/environment/quick/` (variant chosen by path); it coexists with the Three.js Explore world, but the two never mount together.
 
 ## Next.js 16 constraints (differs from training data)
 - `cacheComponents: true` and React Compiler are on. Read `node_modules/next/dist/docs/` before writing framework code.

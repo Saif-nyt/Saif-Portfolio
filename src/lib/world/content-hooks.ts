@@ -60,6 +60,55 @@ function pickList<T>(data: unknown, key: string): T[] {
 }
 
 /**
+ * Module-level cache for the world's content endpoints. Several overlays and
+ * scenes can mount at the same moment (the Vault exhibit and the collection
+ * drawer both need projects, for example), and the quick portfolio never needs
+ * a fetch at all. Sharing the promise and a short-lived cache means one request
+ * per endpoint instead of one per consumer.
+ */
+const RESOURCE_TTL_MS = 30_000;
+type ResourceRegistry = {
+  cache: Map<string, { payload: unknown; at: number }>;
+  inFlight: Map<string, Promise<unknown>>;
+};
+
+// A global registry (rather than module-local maps) survives Turbopack
+// splitting the hook across chunks, so two scenes mounting together still
+// share one request instead of racing each other.
+const globalScope = globalThis as typeof globalThis & {
+  __nebulaResourceRegistry?: ResourceRegistry;
+};
+const registry = (globalScope.__nebulaResourceRegistry ??= {
+  cache: new Map(),
+  inFlight: new Map(),
+});
+
+function fetchJson(url: string, bust = false): Promise<unknown> {
+  if (bust) registry.cache.delete(url);
+
+  const cached = registry.cache.get(url);
+  if (cached && Date.now() - cached.at < RESOURCE_TTL_MS) {
+    return Promise.resolve(cached.payload);
+  }
+
+  const existing = registry.inFlight.get(url);
+  if (existing) return existing;
+
+  const request = fetch(url)
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+    .then((payload: unknown) => {
+      registry.cache.set(url, { payload, at: Date.now() });
+      return payload;
+    })
+    .finally(() => {
+      registry.inFlight.delete(url);
+    });
+
+  registry.inFlight.set(url, request);
+  return request;
+}
+
+/**
  * Shared client fetch with an explicit lifecycle so scenes can distinguish
  * "still loading", "loaded but empty" and "failed" instead of silently
  * rendering an empty room. `key` is the legacy collection key some endpoints
@@ -67,32 +116,41 @@ function pickList<T>(data: unknown, key: string): T[] {
  * request until an overlay or scene actually needs the data.
  */
 function useResource<T>(url: string, key: string, enabled = true): Resource<T> {
-  const [data, setData] = useState<T[]>([]);
-  const [status, setStatus] = useState<ResourceStatus>(enabled ? "loading" : "ready");
   const [nonce, setNonce] = useState(0);
+  const [result, setResult] = useState<{
+    requestKey: string;
+    data: T[];
+    status: "ready" | "error";
+  } | null>(null);
+
+  const requestKey = `${url}::${key}::${nonce}`;
+  // Derived state: a changed request key is "loading" without writing state
+  // during an effect. Closing a drawer (enabled=false) never leaves a spinner
+  // behind because it immediately reports ready.
+  const status: ResourceStatus = !enabled
+    ? "ready"
+    : result?.requestKey === requestKey
+      ? result.status
+      : "loading";
+  const data = result?.requestKey === requestKey ? result.data : [];
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetch(url)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((payload: unknown) => {
+    fetchJson(url, nonce > 0)
+      .then((payload) => {
         if (cancelled) return;
-        setData(pickList<T>(payload, key));
-        setStatus("ready");
+        setResult({ requestKey, data: pickList<T>(payload, key), status: "ready" });
       })
       .catch(() => {
-        if (!cancelled) setStatus("error");
+        if (!cancelled) setResult({ requestKey, data: [], status: "error" });
       });
     return () => {
       cancelled = true;
     };
-  }, [url, key, nonce, enabled]);
+  }, [url, key, nonce, enabled, requestKey]);
 
-  // Status flips back to "loading" from here (an event), never synchronously
-  // inside the effect body — that would cascade renders.
   const reload = useCallback(() => {
-    setStatus("loading");
     setNonce((value) => value + 1);
   }, []);
 

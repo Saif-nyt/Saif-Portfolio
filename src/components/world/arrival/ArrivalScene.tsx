@@ -531,7 +531,7 @@ export function ArrivalScene() {
       />
 
       {worldEntry === "inside" ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-20 flex justify-center px-4 sm:bottom-24">
+        <div className="pointer-events-none absolute inset-x-0 bottom-28 z-20 flex justify-center px-4 sm:bottom-32">
           <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-line bg-[var(--veil)] p-1 backdrop-blur-md">
             <button
               type="button"

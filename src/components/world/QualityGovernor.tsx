@@ -4,8 +4,8 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useWorldState, worldActions } from "@/lib/world/store";
 
-const WINDOW_SECONDS = 4;
-const MIN_FPS = 42;
+const WINDOW_SECONDS = 2;
+const MIN_FPS = 48;
 const BAD_WINDOWS_BEFORE_DROP = 2;
 /** Ignore the first seconds of shader compilation and route-entry hitching. */
 const WARMUP_SECONDS = 2.5;

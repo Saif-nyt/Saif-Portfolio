@@ -59,14 +59,14 @@ export default async function DashboardPage() {
         eyebrow="OPERATIONS"
         title="Content Dashboard"
         lead="A behind-the-scenes view of the JSON content store that powers this site — live counts, recent entries, the public API map and a sample-catalog proxy demo."
-        scene="quiet"
+
       />
 
       <Section id="store-stats" ariaLabelledBy="store-stats-title" className="py-16 md:py-20">
         <div className="shell flex flex-col gap-10">
           <div className="flex flex-col gap-4">
             <p className="eyebrow">Content store</p>
-            <h2 id="store-stats-title" className="max-w-2xl text-3xl leading-[1.08] sm:text-4xl">
+            <h2 id="store-stats-title" className="type-section max-w-2xl">
               Everything on the site reads from <code className="text-accent">data/*.json</code>
             </h2>
             <p className="max-w-2xl text-base leading-relaxed text-dim">
@@ -152,7 +152,7 @@ export default async function DashboardPage() {
         <div className="shell flex flex-col gap-10">
           <div className="flex flex-col gap-4">
             <p className="eyebrow">Proxy demo</p>
-            <h2 id="sample-catalog-title" className="max-w-2xl text-3xl leading-[1.08] sm:text-4xl">
+            <h2 id="sample-catalog-title" className="type-section max-w-2xl">
               Sample catalog with loading &amp; error states
             </h2>
           </div>
@@ -164,7 +164,7 @@ export default async function DashboardPage() {
         <div className="shell flex flex-col items-start gap-6 py-16 md:flex-row md:items-center md:justify-between md:py-20">
           <div className="flex max-w-2xl flex-col gap-4">
             <p className="eyebrow">Test harness</p>
-            <h2 className="text-3xl leading-[1.08] sm:text-4xl">
+            <h2 className="type-section">
               Meta CAPI dry-run, when you need it
             </h2>
             <p className="text-base leading-relaxed text-dim">

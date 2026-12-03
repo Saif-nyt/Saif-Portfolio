@@ -1,0 +1,771 @@
+/* ------------------------------------------------------------------
+   First-visit entry gate
+   A threshold, not a menu: both paths are visible, equal in weight of
+   respect, and clearly distinct in temperature.
+------------------------------------------------------------------- */
+
+.entry-gate {
+  position: fixed;
+  outline: none;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--ink);
+  background: #020806;
+  opacity: 1;
+}
+
+html[data-entry="returning"] .entry-gate {
+  display: none !important;
+}
+
+[data-theme="light"] .entry-gate {
+  background: #eef2e2;
+}
+
+.entry-gate.is-leaving {
+  pointer-events: none;
+  will-change: clip-path;
+  animation: entry-gate-out 820ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+/* Freeze the threshold's ambience while the wipe runs. The destination is
+   paused too; this keeps the exposed edge from repainting dozens of moving
+   particles and makes the hand-off pose match exactly. */
+.entry-gate.is-leaving .entry-art .quick-ecosystem * {
+  animation-play-state: paused !important;
+}
+
+@keyframes entry-gate-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A pure wipe, not a fade: the destination is fully painted underneath
+   (its stage is forced visible during the hand-off), so the gate can stay
+   opaque the whole way. The seam below marks the moving edge. */
+@keyframes entry-gate-out {
+  0% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 100% 0); visibility: hidden; }
+}
+
+/* A soft, glowing edge that travels with the clip. Without it the boundary
+   cuts through two headlines at once and reads as a glitch rather than a
+   deliberate hand-off. Fixed so it sits above the clipped gate. */
+.entry-wipe-seam {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 130;
+  height: clamp(54px, 9vh, 96px);
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(2, 8, 6, 0) 0%,
+    rgba(2, 8, 6, 0.55) 52%,
+    rgba(2, 8, 6, 0.96) 100%
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  box-shadow: 0 16px 48px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.entry-wipe-seam.is-active {
+  animation: entry-seam 820ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+@keyframes entry-seam {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  4% { opacity: 1; }
+  100% { opacity: 1; transform: translate3d(0, -100vh, 0); }
+}
+
+/* ------------------------------------------------ the world underneath */
+.entry-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #020806;
+}
+
+[data-theme="light"] .entry-art { background: #eef2e2; }
+
+/* In daylight the art is intentionally soft, so the two choices need a
+   little more surface separation to stay obviously actionable. */
+[data-theme="light"] .entry-action {
+  background: color-mix(in srgb, var(--panel-solid) 75%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+[data-theme="light"] .entry-action-primary {
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 56%),
+    color-mix(in srgb, var(--panel-solid) 86%, transparent);
+}
+
+[data-theme="light"] .entry-action-secondary {
+  background: color-mix(in srgb, var(--panel-solid) 88%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+  box-shadow: 0 18px 40px -32px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.entry-art .entry-ecosystem {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+  transform: scale(1.035);
+  transform-origin: 62% 48%;
+  transition: transform 1200ms cubic-bezier(0.22, 0.75, 0.2, 1);
+}
+
+/* No extra push on exit: the old scene has to hand over to the portfolio
+   scene without a visible scale snap at the end of the wipe. */
+.entry-gate.is-leaving .entry-art .entry-ecosystem {
+  transform: scale(1.035);
+}
+
+/* The destination Quick scene sits under the wipe. Freeze it while the gate
+   owns the screen so 1,500+ duplicate animations do not fight for the GPU.
+   The stage itself must stay fully painted: pausing its entrance would leave
+   the layer at opacity 0 and the wipe would reveal black. */
+html[data-entry-transition] .quick-ecosystem-portfolio *,
+html[data-entry-transition] .quick-ecosystem-portfolio {
+  animation-play-state: paused !important;
+}
+
+html[data-entry-transition] .quick-ecosystem-portfolio .quick-ecosystem-stage {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+html[data-entered="quick"] .quick-ecosystem-portfolio .quick-ecosystem-stage {
+  animation: none;
+  opacity: 1;
+}
+
+.entry-art .quick-ecosystem-scrim {
+  opacity: 0.84;
+}
+
+/* The threshold appears as a complete, already-lit place. Animating the
+   whole gate or its stage from opacity 0 made the page behind it flash
+   through on large displays; only the copy rises now. */
+.entry-art .quick-ecosystem-stage {
+  animation: none;
+  opacity: 1;
+}
+
+.entry-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(2, 8, 6, 0.97) 0%, rgba(2, 8, 6, 0.87) 30%, rgba(2, 8, 6, 0.48) 56%, rgba(2, 8, 6, 0.12) 78%, rgba(2, 8, 6, 0.06) 100%),
+    linear-gradient(180deg, rgba(2, 8, 6, 0.78) 0%, rgba(2, 8, 6, 0.12) 23%, rgba(2, 8, 6, 0.04) 56%, rgba(2, 8, 6, 0.8) 100%),
+    radial-gradient(80% 60% at 31% 52%, rgba(2, 8, 6, 0.58), transparent 68%);
+}
+
+[data-theme="light"] .entry-scrim {
+  background:
+    linear-gradient(90deg, rgba(232, 237, 217, 0.98) 0%, rgba(232, 237, 217, 0.9) 31%, rgba(232, 237, 217, 0.5) 58%, rgba(232, 237, 217, 0.08) 79%, rgba(232, 237, 217, 0.04) 100%),
+    linear-gradient(180deg, rgba(232, 237, 217, 0.8) 0%, rgba(232, 237, 217, 0.12) 24%, rgba(232, 237, 217, 0.04) 58%, rgba(232, 237, 217, 0.78) 100%),
+    radial-gradient(80% 60% at 31% 52%, rgba(232, 237, 217, 0.58), transparent 68%);
+}
+
+.entry-light {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 38% at 23% 43%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 72%),
+    radial-gradient(36% 30% at 78% 26%, color-mix(in srgb, var(--gold) 5%, transparent), transparent 76%);
+  opacity: 0.46;
+}
+
+[data-theme="light"] .entry-light {
+  opacity: 0.24;
+}
+
+.entry-shell {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 96rem);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(1.05rem, 2.4vw, 2.15rem) clamp(1.15rem, 4vw, 4.4rem) clamp(1rem, 2.2vw, 1.75rem);
+}
+
+.entry-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  animation: entry-rise 900ms 80ms cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+
+.entry-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.entry-seal {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-family: var(--font-sora);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.entry-identity-text {
+  display: grid;
+  gap: 0.18rem;
+}
+
+.entry-identity-text strong {
+  font-family: var(--font-sora);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.entry-identity-text span,
+.entry-coordinate,
+.entry-foot {
+  color: var(--ink-faint);
+  font-family: var(--font-michroma);
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.entry-coordinate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+
+.entry-coordinate::before {
+  content: "";
+  width: 1.9rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ------------------------------------------------------------ the copy */
+.entry-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(2rem, 6vw, 7rem);
+  padding: clamp(1.5rem, 4vh, 3.4rem) 0;
+}
+
+.entry-copy {
+  width: min(100%, 43rem);
+  min-width: 0;
+}
+
+.entry-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 clamp(0.9rem, 1.8vh, 1.4rem);
+  color: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  font-family: var(--font-michroma);
+  font-size: clamp(0.5rem, 0.47rem + 0.1vw, 0.58rem);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: entry-rise 800ms 160ms cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+
+.entry-pulse {
+  position: relative;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.entry-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: inherit;
+  animation: entry-pulse-ring 2.8s ease-out infinite;
+}
+
+@keyframes entry-pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.8; }
+  70%, 100% { transform: scale(1.6); opacity: 0; }
+}
+
+.entry-title {
+  margin: 0;
+  max-width: 12ch;
+  color: var(--ink);
+  font-family: var(--font-sora);
+  font-size: clamp(2.7rem, 5.6vw, 5.5rem);
+  font-weight: 500;
+  line-height: 0.99;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  animation: entry-rise 950ms 230ms cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+
+.entry-title em {
+  display: inline;
+  color: var(--accent);
+  font-style: normal;
+  text-shadow: 0 0 34px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.entry-description {
+  max-width: 35rem;
+  margin: clamp(1rem, 2vh, 1.4rem) 0 0;
+  color: var(--ink-dim);
+  font-size: clamp(0.92rem, 0.88rem + 0.16vw, 1.02rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+  animation: entry-rise 900ms 310ms cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+
+.entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: min(100%, 35rem);
+  margin-top: clamp(1.35rem, 3vh, 2.15rem);
+  animation: entry-rise 950ms 390ms cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+
+.entry-action {
+  position: relative;
+  display: grid;
+  width: 100%;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel-solid) 40%, transparent);
+  backdrop-filter: blur(14px);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 300ms cubic-bezier(0.22, 0.75, 0.2, 1),
+    border-color 300ms ease,
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.entry-action:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, color-mix(in srgb, var(--panel-solid) 55%, transparent));
+  box-shadow: 0 20px 42px -28px color-mix(in srgb, var(--accent) 55%, black);
+}
+
+.entry-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.entry-action-primary {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 1.1rem 1.2rem 1.1rem 1.1rem;
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent 56%),
+    color-mix(in srgb, var(--panel-solid) 66%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 8%, transparent) inset,
+    0 22px 55px -34px color-mix(in srgb, var(--accent) 60%, black);
+}
+
+.entry-action-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--accent) 12%, transparent) 48%, transparent 78%);
+  opacity: 0;
+  transform: translateX(-20%);
+  transition: opacity 350ms ease, transform 600ms cubic-bezier(0.22, 0.75, 0.2, 1);
+  pointer-events: none;
+}
+
+.entry-action-primary:hover::after {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.entry-action-icon {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 50%;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.entry-action-copy {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.entry-action-kicker {
+  color: color-mix(in srgb, var(--accent) 76%, var(--ink-faint));
+  font-family: var(--font-michroma);
+  font-size: 0.48rem;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+}
+
+.entry-action-copy strong {
+  font-family: var(--font-sora);
+  font-size: clamp(1.02rem, 0.96rem + 0.25vw, 1.2rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.entry-action-note {
+  color: var(--ink-dim);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.entry-action-arrow {
+  flex: none;
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  transition: transform 300ms cubic-bezier(0.22, 0.75, 0.2, 1);
+}
+
+.entry-action:hover .entry-action-arrow {
+  transform: translate(2px, -2px);
+}
+
+.entry-action-secondary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 0.92rem 1.15rem;
+  border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+  background: color-mix(in srgb, var(--panel-solid) 38%, transparent);
+}
+
+.entry-action-secondary .entry-action-copy strong {
+  font-size: clamp(0.94rem, 0.9rem + 0.2vw, 1.06rem);
+  color: var(--ink);
+}
+
+.entry-action-secondary .entry-action-kicker {
+  color: var(--ink-faint);
+}
+
+.entry-action-secondary:hover .entry-action-arrow {
+  transform: translateX(3px);
+}
+
+.entry-reassurance {
+  margin: 1rem 0 0;
+  color: var(--ink-faint);
+  font-family: var(--font-michroma);
+  font-size: 0.46rem;
+  letter-spacing: 0.08em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  animation: entry-rise 900ms 470ms cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+
+.entry-aside {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  align-self: flex-end;
+  padding-bottom: 4.2rem;
+  animation: entry-fade 1200ms 650ms ease both;
+}
+
+.entry-aside-line {
+  width: 4.4rem;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+}
+
+.entry-aside p {
+  margin: 0;
+  color: var(--ink-faint);
+  font-family: var(--font-michroma);
+  font-size: 0.47rem;
+  letter-spacing: 0.13em;
+  line-height: 1.8;
+  text-transform: uppercase;
+}
+
+.entry-aside p span {
+  display: block;
+  color: color-mix(in srgb, var(--ink-dim) 76%, transparent);
+  font-family: var(--font-jakarta);
+  font-size: 0.64rem;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  text-transform: none;
+}
+
+.entry-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: clamp(0.8rem, 1.6vh, 1.15rem);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  animation: entry-rise 900ms 540ms cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+
+.entry-foot-hint {
+  color: color-mix(in srgb, var(--accent) 60%, var(--ink-faint));
+}
+
+@keyframes entry-rise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes entry-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.entry-gate.is-leaving .entry-shell {
+  animation: entry-shell-out 820ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+/* A small lift while the wipe passes, not a fade. The clip removes the copy
+   from the bottom up, so nothing floats over the destination. */
+@keyframes entry-shell-out {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -14px, 0); }
+}
+
+.entry-exit-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 34%, color-mix(in srgb, var(--accent) 16%, transparent) 50%, transparent 66%);
+  opacity: 0;
+  transform: translateX(-100%);
+}
+
+.entry-gate.is-leaving .entry-exit-wipe {
+  animation: entry-wipe 820ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+@keyframes entry-wipe {
+  0% { opacity: 0; transform: translateX(-100%); }
+  28% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateX(100%); }
+}
+
+/* --------------------------------------------------------------- layout */
+@media (max-width: 1180px) {
+  .entry-aside { display: none; }
+  .entry-copy { width: min(100%, 45rem); }
+}
+
+@media (max-width: 900px) {
+  .entry-shell {
+    padding: 1.1rem clamp(1rem, 4.5vw, 2rem) 1rem;
+  }
+
+  .entry-main {
+    align-items: flex-start;
+    padding: clamp(1.2rem, 4vh, 2.2rem) 0 clamp(0.8rem, 2vh, 1.5rem);
+  }
+
+  .entry-title {
+    max-width: 13ch;
+    font-size: clamp(2.65rem, 8.8vw, 4rem);
+  }
+
+  .entry-description {
+    max-width: 31rem;
+  }
+
+  .entry-actions {
+    width: 100%;
+  }
+
+  .entry-foot {
+    padding-top: 0.8rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .entry-shell { padding-inline: 1rem; }
+
+  /* On a phone the left-to-right scrim covers the whole width and buries the
+     living scene. Keep the copy legible up top, then let the forest breathe
+     through the lower half instead of leaving an empty black gap. */
+  .entry-scrim {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(2, 8, 6, 0.92) 0%,
+        rgba(2, 8, 6, 0.76) 38%,
+        rgba(2, 8, 6, 0.54) 58%,
+        rgba(2, 8, 6, 0.24) 78%,
+        rgba(2, 8, 6, 0.58) 100%
+      ),
+      radial-gradient(72% 44% at 28% 34%, rgba(2, 8, 6, 0.56), transparent 72%);
+  }
+
+  [data-theme="light"] .entry-scrim {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(238, 242, 226, 0.94) 0%,
+        rgba(238, 242, 226, 0.8) 38%,
+        rgba(238, 242, 226, 0.56) 58%,
+        rgba(238, 242, 226, 0.2) 78%,
+        rgba(238, 242, 226, 0.64) 100%
+      ),
+      radial-gradient(72% 44% at 28% 34%, rgba(238, 242, 226, 0.52), transparent 72%);
+  }
+
+  .entry-art .quick-ecosystem-scrim { opacity: 0.48; }
+
+  .entry-identity-text span {
+    display: none;
+  }
+
+  .entry-identity-text strong {
+    font-size: 0.58rem;
+  }
+
+  .entry-coordinate {
+    font-size: 0.44rem;
+    letter-spacing: 0.1em;
+  }
+
+  .entry-coordinate::before { width: 1rem; }
+
+  .entry-title {
+    max-width: 12ch;
+    font-size: clamp(2.45rem, 10.8vw, 3.2rem);
+    letter-spacing: -0.045em;
+  }
+
+  .entry-description {
+    margin-top: 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .entry-actions {
+    margin-top: 1.25rem;
+    gap: 0.58rem;
+  }
+
+  .entry-action {
+    border-radius: 0.85rem;
+  }
+
+  .entry-action-primary {
+    gap: 0.72rem;
+    padding: 0.9rem;
+  }
+
+  .entry-action-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .entry-action-copy strong { font-size: 1rem; }
+  .entry-action-note { font-size: 0.69rem; }
+  .entry-action-secondary { padding: 0.82rem 0.9rem; }
+
+  .entry-reassurance {
+    margin-top: 0.8rem;
+    font-size: 0.46rem;
+    line-height: 1.6;
+    letter-spacing: 0.06em;
+  }
+
+  .entry-foot {
+    font-size: 0.5rem;
+    letter-spacing: 0.08em;
+  }
+
+  .entry-foot-hint { display: none; }
+}
+
+@media (max-width: 390px) {
+  .entry-title { font-size: 2.36rem; }
+  .entry-description { font-size: 0.9rem; }
+  .entry-action-note { font-size: 0.69rem; }
+  .entry-reassurance { font-size: 0.44rem; }
+  .entry-shell { padding-top: 0.9rem; }
+}
+
+@media (max-height: 780px) and (min-width: 621px) {
+  .entry-main { padding-block: 1rem; }
+  .entry-title { font-size: clamp(2.5rem, 4.8vw, 4.2rem); }
+  .entry-description { margin-top: 0.8rem; }
+  .entry-actions { margin-top: 1.1rem; }
+  .entry-action { padding-block: 0.85rem; }
+  .entry-aside { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-gate,
+  .entry-top,
+  .entry-eyebrow,
+  .entry-title,
+  .entry-description,
+  .entry-actions,
+  .entry-reassurance,
+  .entry-aside,
+  .entry-foot,
+  .entry-pulse::after,
+  .entry-exit-wipe,
+  .entry-wipe-seam,
+  .entry-shell,
+  .entry-art .entry-ecosystem {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .entry-wipe-seam { display: none; }
+
+  .entry-gate.is-leaving {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

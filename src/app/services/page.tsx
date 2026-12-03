@@ -74,7 +74,7 @@ export default function ServicesPage() {
             eyebrow="TECHNOLOGY FORGE · SERVICES"
             title="What I Build"
             lead="Websites, storefronts, applications, campaigns and the measurement underneath them — scoped clearly, built in reviewable stages, and validated before launch."
-            scene="arrival"
+
           />
           <Suspense
             fallback={

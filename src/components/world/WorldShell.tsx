@@ -61,7 +61,12 @@ function subscribeModeChange(callback: () => void) {
   return () => window.removeEventListener(MODE_CHANGE_EVENT, callback);
 }
 
-/** Explore mode = anything except an explicit "quick" choice. */
+/**
+ * Fresh visitors land in the gamified world. Quick is an explicit saved
+ * choice, so a returning visitor who picked 2D stays there until they choose
+ * the 3D world again. The server snapshot still renders the fallback first;
+ * the boot veil covers that frame until the scene exists.
+ */
 function readExploreMode(): boolean {
   return readStoredMode() !== "quick";
 }
@@ -149,7 +154,7 @@ export function WorldShell({
     () => null,
   );
   const webglOk = webglState === true;
-  const exploreMode = useSyncExternalStore(subscribeModeChange, readExploreMode, () => true);
+  const exploreMode = useSyncExternalStore(subscribeModeChange, readExploreMode, () => false);
 
   // Record the visit for progression (first-time visits award XP + feed quests).
   useEffect(() => {
@@ -199,7 +204,7 @@ export function WorldShell({
     !exploreMode;
 
   useEffect(() => {
-    if (locationId === "arrival" && (webglState === false || !exploreMode)) {
+    if (locationId === "arrival" && webglState !== null && (webglState === false || !exploreMode)) {
       worldActions.completeWorldEntry();
     }
   }, [locationId, webglState, exploreMode]);
@@ -245,15 +250,23 @@ export function WorldShell({
           Sits directly *below* the site navbar (h-16 / md:h-[4.5rem]) so the
           location pill and world controls never land on top of the brand,
           nav links, theme toggle or contact CTA. */}
-      {homeNavigationVisible ? (
+      {homeNavigationVisible && exploreMode && webglOk ? (
         <div
           className="pointer-events-none fixed inset-x-0 top-16 z-50 flex items-start justify-between gap-3 p-3 md:top-[4.5rem] sm:p-4"
           style={{ "--world-accent": accent } as CSSProperties}
         >
         <div className="pointer-events-auto flex flex-col gap-1">
-          <p className="panel max-w-[42vw] truncate rounded-full px-3.5 py-1.5 font-mono text-[0.58rem] tracking-[0.26em] text-dim uppercase">
-            {location.number}{" "}
-            <span className="world-accent">· {location.title}</span>
+          <p
+            aria-label={`${location.number} · ${location.title}`}
+            className="panel max-w-[52vw] rounded-full px-3.5 py-1.5 font-mono text-[0.55rem] tracking-[0.18em] text-dim uppercase sm:max-w-none sm:text-[0.58rem] sm:tracking-[0.26em]"
+          >
+            <span aria-hidden="true" className="sm:hidden">
+              {location.number} · {location.title.split(" ")[0]}
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              {location.number}{" "}
+              <span className="world-accent">· {location.title}</span>
+            </span>
           </p>
         </div>
         <div className="pointer-events-auto flex flex-wrap justify-end gap-2">
@@ -361,7 +374,7 @@ export function WorldShell({
           initial={{ opacity: 0.9 }}
           animate={{ opacity: 0 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="pointer-events-none fixed inset-0 z-[70]"
+          className="world-transition-veil pointer-events-none fixed inset-0 z-[70]"
           style={{
             background: `radial-gradient(circle at 50% 55%, ${accent}22, color-mix(in srgb, var(--bg) 92%, transparent) 70%)`,
           }}

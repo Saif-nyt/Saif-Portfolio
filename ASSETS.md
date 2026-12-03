@@ -1,15 +1,29 @@
 # NEBULA — Asset Inventory
 
-As of the world rebuild, every interactive location is built from **procedural
-Three.js geometry** — no external GLB/HDR/texture files are loaded at runtime.
-This keeps the initial asset payload at ~0 MB beyond the JavaScript bundle and
-removes all third-party asset hosting concerns.
+The **Explore** world is built from **procedural Three.js geometry** — no
+external GLB/HDR/texture files are loaded at runtime. The **Quick** portfolio
+uses a small, locally stored photographic environment instead.
 
-## Current assets
+## Explore assets
 
 | Asset | Source | License | Notes |
 | --- | --- | --- | --- |
 | _(none)_ | — | — | All scenes use in-code primitives: boxes, cylinders, spheres, tori, cones, octahedra and planes, tinted and emissive-shaded at runtime. |
+
+## Quick environment assets
+
+All files live under `public/environment/quick/` and are served locally.
+The photographs were resized and converted to AVIF/WebP; the cut-outs keep
+their alpha and are shipped as WebP.
+
+| Asset | Source | Author / license | Used for |
+| --- | --- | --- | --- |
+| `rainforest-desktop.avif`, `rainforest-desktop.webp` (2880×1620), `rainforest-mobile.avif`, `rainforest-mobile.webp` (1200×2133) | [PxHere photo 645274](https://pxhere.com/en/photo/645274) | PxHere contributors, CC0 | Photographic night-forest foundation |
+| `branch-near.webp`, `branch-lit.webp`, `fern-near.webp`, `vine-near.webp` | [paramecij's vegetation base texture pack](https://opengameart.org/content/paramecijs-vegetation-base-texture-pack) | paramecij, CC0 | Foreground framing plates |
+| `fungus-b.webp` | [Trametes versicolor cutout](https://specimen.gallery/taxa/95) | Specimen Gallery, CC0 | Bioluminescent turkey-tail bracket fungus accent |
+
+The remaining Quick effects — haze, selective light shafts, scrims, spores and
+the flying silhouettes — are CSS/canvas, not downloaded media.
 
 ## Design rationale
 

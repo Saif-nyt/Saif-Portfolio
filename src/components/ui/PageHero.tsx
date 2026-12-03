@@ -1,20 +1,17 @@
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/animations/Reveal";
-import { Scene, type SceneVariant } from "@/components/environment/Scene";
 
 interface PageHeroProps {
   eyebrow: string;
   title: ReactNode;
   lead?: string;
-  scene?: SceneVariant;
   children?: ReactNode;
 }
 
 /** Shared cinematic intro for interior routes. */
-export function PageHero({ eyebrow, title, lead, scene = "quiet", children }: PageHeroProps) {
+export function PageHero({ eyebrow, title, lead, children }: PageHeroProps) {
   return (
     <section className="relative overflow-hidden border-b border-line">
-      <Scene variant={scene} />
       {/* Left-to-right pool of page background: interior copy runs down the
           left, so it keeps full contrast while the scene stays open on the
           right. */}
@@ -27,11 +24,11 @@ export function PageHero({ eyebrow, title, lead, scene = "quiet", children }: Pa
           <p className="eyebrow">{eyebrow}</p>
         </Reveal>
         <Reveal delay={0.08}>
-          <h1 className="max-w-4xl text-4xl leading-[1.05] sm:text-5xl md:text-6xl">{title}</h1>
+          <h1 className="type-page max-w-4xl">{title}</h1>
         </Reveal>
         {lead ? (
           <Reveal delay={0.16}>
-            <p className="max-w-2xl text-base leading-relaxed text-dim sm:text-lg">{lead}</p>
+            <p className="max-w-2xl type-lead">{lead}</p>
           </Reveal>
         ) : null}
         {children}

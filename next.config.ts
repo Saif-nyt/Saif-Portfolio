@@ -26,6 +26,20 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Public project artwork is safe to keep in the browser cache. Revalidate
+      // after a day so replacing an image at the same URL is eventually visible.
+      {
+        source: "/projects/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/environment/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
       {
         source: "/media/:path*",
         headers: [

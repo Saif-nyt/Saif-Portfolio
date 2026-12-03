@@ -351,6 +351,7 @@ export function CameraDirector({
   onPoseComplete?: (pose: string) => void;
 }) {
   const { camera, size } = useThree();
+  const regressPerformance = useThree((state) => state.performance.regress);
   const prefersReduced = usePrefersReducedMotion();
   const isMobile = useIsMobile();
   const isReduced = reduced || prefersReduced;
@@ -386,6 +387,11 @@ export function CameraDirector({
     // Sample the invisible joystick, then ease it so movement ramps in under
     // the finger and glides to a stop when it lifts (frame-rate independent).
     const input = getMoveInput();
+    if (allowSteering && Math.abs(input.x) + Math.abs(input.y) > 0.005) {
+      // Drop pixel ratio during active orbit gestures, then let AdaptiveDpr
+      // restore it after the interaction settles.
+      regressPerformance();
+    }
     const ease = 1 - Math.exp(-INPUT_EASE * dt);
     s.ix += ((allowSteering ? input.x : 0) - s.ix) * ease;
     s.iy += ((allowSteering ? input.y : 0) - s.iy) * ease;

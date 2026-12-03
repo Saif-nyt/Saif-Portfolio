@@ -17,10 +17,36 @@
   --body-ink: #a8b9b2;
   --hairline: rgba(163, 217, 214, 0.16);
 
-  --font-space: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-editorial: "Newsreader", ui-serif, Georgia, serif;
+  --font-sora: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-michroma: "Michroma", ui-sans-serif, system-ui, sans-serif;
+
+  /* ----------------------------------------------------------------
+     Fluid type scale (modular, restrained).
+     Sized so the smallest step still holds a comfortable mobile measure
+     and the largest never overruns an 82rem shell. vw only feeds the middle.
+  ---------------------------------------------------------------- */
+  /* Sized so the narrow end still breaks into whole-word lines rather than
+     a stack of single-word orphans (measured at 360-430px). */
+  --fs-hero: clamp(2.1rem, 1.28rem + 3.75vw, 4.7rem);
+  --fs-page: clamp(2.1rem, 1.55rem + 2.3vw, 3.55rem);
+  --fs-h2: clamp(1.8rem, 1.5rem + 1.7vw, 3rem);
+  --fs-h3: clamp(1.35rem, 1.22rem + 0.6vw, 1.75rem);
+  --fs-lead: clamp(1rem, 0.96rem + 0.2vw, 1.14rem);
+  --fs-body: clamp(0.975rem, 0.95rem + 0.1vw, 1.05rem);
+  --fs-label: clamp(0.62rem, 0.6rem + 0.08vw, 0.7rem);
+
+  --lh-hero: 1.02;
+  --lh-h2: 1.08;
+  --lh-h3: 1.2;
+  --lh-body: 1.7;
+
+  --tr-hero: -0.035em;
+  --tr-h2: -0.025em;
+  --tr-h3: -0.015em;
+  --tr-body: -0.006em;
 }
+
 
 /* ------------------------------------------------------------------
    Semantic tokens — DARK (primary)
@@ -74,8 +100,8 @@
   --ink-faint: rgba(71, 96, 90, 0.85);
   --line: rgba(16, 36, 31, 0.14);
   --line-strong: rgba(12, 124, 112, 0.45);
-  --accent: #0c7c70;
-  --accent-strong: #0a655c;
+  --accent: #0a6f64;
+  --accent-strong: #085e55;
   --accent-ink: #f4f3ec;
   --accent-soft: rgba(12, 124, 112, 0.1);
   --glow-ring: 0 0 0 1px rgba(12, 124, 112, 0.35), 0 18px 40px -28px rgba(12, 124, 112, 0.5);
@@ -120,9 +146,11 @@
   --color-accentink: var(--accent-ink);
   --color-accentsoft: var(--accent-soft);
 
-  --font-display: var(--font-space);
-  --font-sans: var(--font-inter);
-  --font-editorial: var(--font-editorial);
+  --font-display: var(--font-sora);
+  --font-sans: var(--font-jakarta);
+  --font-tech: var(--font-michroma);
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
 }
 
 @layer base {
@@ -135,10 +163,19 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Quick mode pins the nav + location HUD over the page; anchor jumps need
+     to clear both or the destination heading lands underneath them. */
+  html[data-quick-ecosystem="on"] section[id] {
+    scroll-margin-top: 8rem;
+  }
+
   body {
     background-color: var(--bg);
     color: var(--ink);
-    font-family: var(--font-inter);
+    font-family: var(--font-jakarta);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    letter-spacing: var(--tr-body);
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
@@ -187,6 +224,112 @@
     mix-blend-mode: multiply;
   }
 
+  /* Server-rendered entry veil. First visits now boot directly into the
+     gamified world, so this covers the server fallback until the live scene
+     exists. It is intentionally static: no opacity ramp, no blur loop. */
+  .world-boot {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    background:
+      radial-gradient(52% 48% at 50% 38%, rgba(10, 44, 37, 0.82), transparent 72%),
+      radial-gradient(70% 70% at 50% 120%, rgba(7, 29, 24, 0.9), transparent 70%),
+      #020806;
+    color: #e9fff9;
+  }
+
+  html[data-world-ready="true"] .world-boot,
+  html[data-mode="quick"] .world-boot {
+    display: none;
+  }
+
+  /* Saved Quick visitors are held on a navy veil until the photograph has
+   decoded, instead of falling through to the server fallback's green page.
+   This later rule intentionally re-shows the veil that the legacy Quick
+   selector above hides. */
+html[data-theme="light"][data-mode="quick"]:not([data-world-ready="true"]) .world-boot {
+  background: #f4f3ec;
+  color: #16342f;
+}
+
+html[data-mode="quick"]:not([data-world-ready="true"]) .world-boot {
+  display: grid;
+  background:
+    radial-gradient(52% 48% at 50% 38%, rgba(13, 46, 58, 0.72), transparent 72%),
+    radial-gradient(70% 70% at 50% 120%, rgba(5, 24, 36, 0.88), transparent 70%),
+    #02060e;
+}
+
+/* Later and explicit: once the scene has painted, no environment may keep
+   the veil on screen. */
+html[data-world-ready="true"] .world-boot {
+  display: none !important;
+}
+
+html[data-mode="quick"] {
+  scrollbar-gutter: stable;
+}
+
+.world-boot-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.05rem;
+    text-align: center;
+  }
+
+  .world-boot-mark {
+    width: 2.65rem;
+    height: 2.65rem;
+    border: 1px solid rgba(99, 245, 231, 0.55);
+    border-radius: 999px;
+    box-shadow:
+      0 0 0 0.5rem rgba(99, 245, 231, 0.04),
+      0 0 34px -12px rgba(99, 245, 231, 0.8);
+    position: relative;
+  }
+
+  .world-boot-mark::after {
+    content: "";
+    position: absolute;
+    inset: 0.72rem;
+    border-radius: inherit;
+    background: #63f5e7;
+    box-shadow: 0 0 18px rgba(99, 245, 231, 0.65);
+  }
+
+  .world-boot-word {
+    font-family: var(--font-michroma);
+    font-size: 0.72rem;
+    letter-spacing: 0.42em;
+    text-indent: 0.42em;
+    color: #f1fffb;
+  }
+
+  .world-boot-status {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(180, 214, 203, 0.72);
+  }
+
+  .world-boot-line {
+    width: 6.5rem;
+    height: 1px;
+    margin-top: 0.25rem;
+    background: linear-gradient(90deg, transparent, rgba(99, 245, 231, 0.72), transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .world-boot-mark::after {
+      box-shadow: none;
+    }
+  }
+
   ::selection {
     background-color: var(--selection);
     color: var(--ink);
@@ -202,10 +345,18 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-space);
+    font-family: var(--font-sora);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tr-h3);
     text-wrap: balance;
+  }
+
+  h1 {
+    letter-spacing: var(--tr-hero);
+  }
+
+  h2 {
+    letter-spacing: var(--tr-h2);
   }
 
   p {
@@ -216,7 +367,7 @@
 @layer components {
   .shell {
     width: 100%;
-    max-width: 76rem;
+    max-width: 82rem;
     margin-inline: auto;
     padding-inline: 1.25rem;
   }
@@ -228,15 +379,16 @@
   }
 
   .panel {
-    background-color: var(--panel);
+    /* No backdrop blur: cards sit on a moving forest and blurring every
+       panel forced a repaint each scroll frame. A near-opaque tint keeps
+       contrast while still letting a trace of the valley through. */
+    background-color: color-mix(in srgb, var(--panel-solid) 90%, transparent);
     background-image: linear-gradient(
       180deg,
-      color-mix(in srgb, var(--panel-solid) 34%, transparent),
+      color-mix(in srgb, var(--panel-solid) 26%, transparent),
       transparent 58%
     );
     border: 1px solid var(--line);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     box-shadow: var(--shadow-card), inset 0 1px 0 var(--panel-highlight);
   }
 
@@ -430,28 +582,30 @@
   }
 
   /* ------------------------------------------------------------------
-     Living alien backdrop (2D / quick mode)
-     When the WebGL environment is mounted it replaces the static CSS scene,
-     and section surfaces turn into translucent tints so one continuous world
-     reads behind every section without sacrificing contrast.
+     Quick mode: one continuous bioluminescent ecosystem.
+     Surfaces become translucent tints so the single fixed SVG world reads
+     behind every section. Opaque-enough panels and scrims keep text legible.
   ------------------------------------------------------------------- */
-  :root[data-alien-backdrop="on"] .scene-decor {
-    opacity: 0;
-    transition: opacity 450ms ease;
+  :root[data-quick-ecosystem="on"] {
+    --bg: #020810;
+ --bg-deep: #01050c;
+ --panel-solid: #071420;
+ --veil: rgba(2, 8, 16, 0.7);
+ --surface-deep: rgba(2, 8, 16, 0.7);
+    --surface-cool: rgba(7, 34, 43, 0.36);
+    --surface-warm: rgba(58, 64, 44, 0.12);
+    --surface-raised: rgba(4, 16, 25, 0.62);
   }
 
-  :root[data-alien-backdrop="on"] {
-    --surface-deep: rgba(5, 12, 11, 0.7);
-    --surface-cool: rgba(18, 66, 59, 0.34);
-    --surface-warm: rgba(96, 78, 42, 0.14);
-    --surface-raised: rgba(18, 32, 28, 0.6);
-  }
-
-  :root[data-theme="light"][data-alien-backdrop="on"] {
-    --surface-deep: rgba(236, 235, 226, 0.74);
-    --surface-cool: rgba(239, 243, 234, 0.7);
-    --surface-warm: rgba(250, 243, 229, 0.66);
-    --surface-raised: rgba(251, 250, 244, 0.76);
+  :root[data-theme="light"][data-quick-ecosystem="on"] {
+    --bg: #f4f3ec;
+ --bg-deep: #ecebe2;
+ --panel-solid: #fbfaf4;
+ --veil: rgba(244, 243, 236, 0.78);
+ --surface-deep: rgba(232, 236, 226, 0.72);
+    --surface-cool: rgba(232, 240, 231, 0.54);
+    --surface-warm: rgba(249, 241, 226, 0.58);
+    --surface-raised: rgba(250, 249, 242, 0.7);
   }
 
   /* Location accent text. Accents are tuned for the dark world; in light mode
@@ -490,11 +644,63 @@
     background-image: linear-gradient(100deg, var(--ink) 0%, #0e8f81 52%, #0a655c 100%);
   }
 
+  /* ------------------------------------------------------------------
+     Typographic hierarchy
+     One fluid ramp drives the whole site — hero → page → section → card —
+     plus a single lead size. Display sizes are only ever expressed through
+     these, so desktop and mobile come out as two compositions of the same
+     scale rather than a shrunk desktop.
+  ------------------------------------------------------------------- */
+  .type-hero {
+    font-family: var(--font-sora);
+    font-size: var(--fs-hero);
+    line-height: var(--lh-hero);
+    letter-spacing: var(--tr-hero);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .type-page {
+    font-family: var(--font-sora);
+    font-size: var(--fs-page);
+    line-height: 1.05;
+    letter-spacing: -0.028em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .type-section {
+    font-family: var(--font-sora);
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+    letter-spacing: var(--tr-h2);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .type-card {
+    font-family: var(--font-sora);
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+    letter-spacing: var(--tr-h3);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .type-lead {
+    font-family: var(--font-jakarta);
+    font-size: var(--fs-lead);
+    line-height: 1.66;
+    letter-spacing: -0.006em;
+    color: var(--ink-dim);
+  }
+
   .eyebrow {
-    font-family: var(--font-space);
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.24em;
+    font-family: var(--font-michroma);
+    font-size: var(--fs-label);
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    line-height: 1.6;
     text-transform: uppercase;
     color: var(--accent);
   }
@@ -506,11 +712,13 @@
     justify-content: center;
     gap: 0.55rem;
     min-height: 3rem;
+    white-space: nowrap;
     padding-inline: 1.6rem;
     border-radius: 999px;
-    font-family: var(--font-space);
-    font-size: 0.95rem;
-    font-weight: 500;
+    font-family: var(--font-jakarta);
+    font-size: 0.94rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     transition:
       transform 0.25s ease,
       box-shadow 0.3s ease,
@@ -607,8 +815,6 @@
     height: 3px;
     z-index: 75;
     background: linear-gradient(90deg, var(--accent-strong), var(--cyan), var(--turquoise));
-    background-size: 200% 100%;
-    animation: gradient-shimmer 6s ease-in-out infinite alternate;
     transform-origin: 0% 50%;
     box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
   }
@@ -978,7 +1184,15 @@
   }
 }
 
-/* Click sparks — small light shards flying off interactive targets. */
+/* Click sparks — React-managed decorative layer above the page. */
+.spark-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .spark {
   position: fixed;
   width: var(--s, 6px);
@@ -989,7 +1203,7 @@
     0 0 8px var(--c, var(--cyan)),
     0 0 2px #fff inset;
   pointer-events: none;
-  z-index: 90;
+  z-index: 1;
   animation: spark-fly var(--sd, 0.55s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
@@ -1001,14 +1215,14 @@
   letter-spacing: 0.02em;
   line-height: 1.5;
   color: var(--ink-dim);
-  background: var(--veil);
+  /* No backdrop blur: this box re-renders as the line types, and re-blurring
+     the forest behind it on every keystroke was visible while scrolling. */
+  background: color-mix(in srgb, var(--panel-solid) 90%, transparent);
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent),
     var(--glow-soft);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   padding: 0.65rem 0.95rem;
   min-height: 2.6rem;
 }
@@ -1041,14 +1255,14 @@
   animation: toast-out 0.4s ease forwards;
 }
 
-.achievement-toast .toast-kicker {
-  font-family: var(--font-space);
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--toast-gold);
-}
+  .achievement-toast .toast-kicker {
+    font-family: var(--font-michroma);
+    font-size: 0.58rem;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--toast-gold);
+  }
 
 /* Trailing glow orb that follows a fine pointer. */
 .cursor-wisp {
@@ -1518,6 +1732,95 @@ svg .anim-pulse-live {
   }
 }
 
+/* Entrances are plain CSS and begin at first paint. No viewport observer,
+   no hydration gate, no possibility of content sitting at opacity:0 below
+   the fold until something scrolls. */
+[data-reveal] {
+  animation: reveal-rise 520ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--reveal-y, 18px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Progress line and reading hairline use CSS scroll timelines; neither adds
+   a JavaScript scroll listener. */
+.process-section {
+  view-timeline-name: --process-trail;
+  view-timeline-axis: block;
+}
+
+.process-progress-fill {
+  background: linear-gradient(180deg, var(--accent), var(--accent-strong) 62%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
+  opacity: 0.8;
+  transform: scaleY(1);
+}
+
+@supports (animation-timeline: view()) {
+  .process-progress-fill {
+    animation: process-grow linear both;
+    animation-timeline: --process-trail;
+    animation-range: entry 8% cover 46%;
+  }
+}
+
+@keyframes process-grow {
+  from { transform: scaleY(0.04); opacity: 0.28; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.scroll-progress {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  animation: scroll-progress-grow linear both;
+  animation-timeline: scroll(root block);
+  background: linear-gradient(90deg, var(--accent-strong), var(--cyan), var(--turquoise));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+@keyframes scroll-progress-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .scroll-progress {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  .process-progress-fill,
+  .scroll-progress {
+    animation: none !important;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .process-progress-fill {
+    transform: scaleY(1) !important;
+    opacity: 0.55 !important;
+  }
+
+  .scroll-progress {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------------
    In-world mode: the 3D scene owns the viewport. Hide the conventional
    footer so scrolling a world location never reveals a standard
@@ -1603,4 +1906,509 @@ body.in-world > footer {
    should follow the theme rather than staying midnight. */
 [data-theme="light"] .world-scope .panel {
   background-color: color-mix(in srgb, var(--panel-solid) 88%, transparent);
+}
+
+/* ------------------------------------------------------------------
+   Quick mode ecosystem
+   A single fixed, hand-authored SVG landscape. It sits behind every
+   server-rendered section and is lit/animated entirely in CSS, so no
+   WebGL context is created for the 2D portfolio.
+------------------------------------------------------------------- */
+.quick-ecosystem {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #030a08;
+  contain: layout paint style;
+  --eco-accent: var(--eco-variant, #63f5e7);
+  --eco-sky-top: #010605;
+  --eco-sky-mid: #04120f;
+  --eco-sky-low: #08251f;
+  --eco-horizon: rgba(82, 255, 226, 0.3);
+  --eco-horizon-soft: rgba(40, 135, 122, 0.18);
+  --eco-aurora-a: rgba(88, 255, 226, 0.45);
+  --eco-aurora-b: rgba(70, 170, 255, 0.26);
+  --eco-moon-high: #eafff8;
+  --eco-moon: #a9f5e2;
+  --eco-moon-low: #4bb9a8;
+  --eco-moon-glow: rgba(151, 255, 232, 0.5);
+  --eco-moon-ring: rgba(177, 255, 238, 0.6);
+  --eco-moon-mark: rgba(10, 60, 52, 0.55);
+  --eco-star: #d8fff8;
+  --eco-leaf-deep: #0a2a24;
+  --eco-leaf: #2d8a7c;
+  --eco-leaf-tip: #8bffe8;
+  --eco-leaf-shadow: #04120f;
+  --eco-leaf-edge: rgba(144, 255, 232, 0.5);
+  --eco-petal-base: #0b3a33;
+  --eco-petal: #2aa794;
+  --eco-petal-mid: #46cfb8;
+  --eco-petal-tip: #9dffe9;
+  --eco-petal-inner: #e0fff8;
+  --eco-petal-edge: rgba(174, 255, 239, 0.55);
+  --eco-cap-high: #17473e;
+  --eco-cap: #0b2b25;
+  --eco-cap-low: #051410;
+  --eco-cap-edge: rgba(112, 255, 230, 0.42);
+  --eco-cap-glow: rgba(89, 255, 226, 0.7);
+  --eco-pitcher-high: #1c5e51;
+  --eco-pitcher: #0e3a31;
+  --eco-pitcher-low: #061c17;
+  --eco-pitcher-edge: rgba(130, 255, 232, 0.45);
+  --eco-pitcher-rim: rgba(166, 255, 239, 0.7);
+  --eco-bark-deep: #03100d;
+  --eco-bark: #071c17;
+  --eco-bark-high: #123d34;
+  --eco-bark-line: rgba(92, 219, 194, 0.35);
+  --eco-island-top: #123c33;
+  --eco-island: #0a241e;
+  --eco-island-low: #04100d;
+  --eco-island-grass: #1c5b4c;
+  --eco-rock-high: #123a31;
+  --eco-rock: #0a1f1a;
+  --eco-rock-low: #04100d;
+  --eco-rock-light: #1a4b40;
+  --eco-water-high: #0b2a24;
+  --eco-water: #041411;
+  --eco-pod-high: #3ac4ab;
+  --eco-pod: #146555;
+  --eco-pod-low: #082a23;
+  --eco-pod-edge: rgba(150, 255, 235, 0.55);
+  --eco-jelly: rgba(112, 255, 233, 0.38);
+  --eco-jelly-low: rgba(20, 94, 82, 0.12);
+  --eco-glow: rgba(95, 255, 229, 0.55);
+  --eco-spark: #effffb;
+  --eco-warm: #ffd489;
+  --eco-far-a: #06150f;
+  --eco-far-b: #0a241d;
+  --eco-far-c: #0d2e26;
+  --eco-far-tree: #0a2821;
+  --eco-ridge: rgba(91, 232, 208, 0.3);
+  --eco-mid: #082019;
+  --eco-ground: #04110e;
+  --eco-canopy: #020a08;
+  --eco-canopy-deep: #010504;
+  --eco-canopy-leaf: #0a241e;
+  --eco-vine: rgba(130, 238, 215, 0.55);
+  --eco-vein: rgba(160, 255, 238, 0.72);
+  --eco-stem: #2a7165;
+  --eco-scrim-1: rgba(2, 7, 6, 0.9);
+  --eco-scrim-2: rgba(2, 7, 6, 0.72);
+  --eco-scrim-3: rgba(2, 7, 6, 0.16);
+  --eco-vignette: rgba(1, 4, 3, 0.65);
+}
+
+[data-theme="light"] .quick-ecosystem {
+  background: #eef2e2;
+  --eco-sky-top: #eef2e2;
+  --eco-sky-mid: #e5eddc;
+  --eco-sky-low: #cfe2d3;
+  --eco-horizon: rgba(255, 214, 150, 0.7);
+  --eco-horizon-soft: rgba(255, 231, 191, 0.4);
+  --eco-aurora-a: rgba(255, 205, 132, 0.35);
+  --eco-aurora-b: rgba(18, 132, 119, 0.14);
+  --eco-moon-high: #fffdf2;
+  --eco-moon: #ffefc8;
+  --eco-moon-low: #e6b66c;
+  --eco-moon-glow: rgba(255, 210, 140, 0.55);
+  --eco-moon-ring: rgba(190, 143, 74, 0.55);
+  --eco-moon-mark: rgba(181, 132, 63, 0.3);
+  --eco-star: rgba(255, 255, 241, 0.9);
+  --eco-leaf-deep: #4e786b;
+  --eco-leaf: #79a897;
+  --eco-leaf-tip: #d9f3e3;
+  --eco-leaf-shadow: #3d6258;
+  --eco-leaf-edge: rgba(31, 78, 66, 0.3);
+  --eco-petal-base: #4d8f7c;
+  --eco-petal: #75b9a6;
+  --eco-petal-mid: #98cdb7;
+  --eco-petal-tip: #f4ffef;
+  --eco-petal-inner: #ffffff;
+  --eco-petal-edge: rgba(255, 255, 248, 0.65);
+  --eco-cap-high: #5a8a79;
+  --eco-cap: #3f6a5d;
+  --eco-cap-low: #2c4d44;
+  --eco-cap-edge: rgba(240, 255, 246, 0.4);
+  --eco-cap-glow: rgba(255, 247, 208, 0.65);
+  --eco-pitcher-high: #669c88;
+  --eco-pitcher: #477466;
+  --eco-pitcher-low: #32564b;
+  --eco-pitcher-edge: rgba(250, 255, 244, 0.4);
+  --eco-pitcher-rim: rgba(255, 250, 230, 0.75);
+  --eco-bark-deep: #3c5d54;
+  --eco-bark: #587d70;
+  --eco-bark-high: #7fa695;
+  --eco-bark-line: rgba(30, 70, 58, 0.3);
+  --eco-island-top: #739a88;
+  --eco-island: #5f8274;
+  --eco-island-low: #4a695f;
+  --eco-island-grass: #86ab96;
+  --eco-rock-high: #739786;
+  --eco-rock: #5c7f70;
+  --eco-rock-low: #48675b;
+  --eco-rock-light: #86a894;
+  --eco-water-high: #cfe3d4;
+  --eco-water: #b9d3c2;
+  --eco-pod-high: #8dc8ac;
+  --eco-pod: #5f987f;
+  --eco-pod-low: #47705f;
+  --eco-pod-edge: rgba(255, 255, 245, 0.6);
+  --eco-jelly: rgba(255, 244, 212, 0.5);
+  --eco-jelly-low: rgba(255, 255, 240, 0.12);
+  --eco-glow: rgba(255, 244, 211, 0.55);
+  --eco-spark: #ffffff;
+  --eco-accent: #0c7c70;
+  --eco-warm: #c6842e;
+  --eco-far-a: #b7cfc0;
+  --eco-far-b: #9dbbac;
+  --eco-far-c: #84a99a;
+  --eco-far-tree: #6f9787;
+  --eco-ridge: rgba(14, 90, 78, 0.4);
+  --eco-mid: #7fa596;
+  --eco-ground: #6f9486;
+  --eco-canopy: #5d7e70;
+  --eco-canopy-deep: #4f6e62;
+  --eco-canopy-leaf: #6f9584;
+  --eco-vine: rgba(30, 95, 81, 0.5);
+  --eco-vein: rgba(26, 74, 61, 0.42);
+  --eco-stem: #4d7d6e;
+  --eco-scrim-1: rgba(244, 243, 236, 0.84);
+  --eco-scrim-2: rgba(244, 243, 236, 0.46);
+  --eco-scrim-3: rgba(244, 243, 236, 0.08);
+  --eco-vignette: rgba(244, 243, 236, 0.5);
+}
+
+.quick-ecosystem-glow {
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(48% 38% at 72% 18%, color-mix(in srgb, var(--eco-accent) 12%, transparent), transparent 72%),
+    radial-gradient(50% 42% at 50% 96%, color-mix(in srgb, var(--eco-accent) 9%, transparent), transparent 74%);
+}
+
+.quick-ecosystem-stage {
+  position: absolute;
+  inset: -2px;
+  /* A restrained soft-focus pass keeps the illustration atmospheric without
+     blurring the foreground portfolio content. This is one fixed, static layer. */
+  filter: blur(1.4px) brightness(0.78);
+  transform: scale(1.005);
+  /* The scene is fully lit at first paint. Fading a full-viewport layer from
+     black was the source of the perceived brightness pump on large screens. */
+  opacity: 1;
+}
+
+.eco-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.quick-ecosystem-motes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.eco-mote {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--eco-accent) 24%, transparent), transparent 68%);
+  opacity: 0.55;
+  animation: eco-mote-drift 24s ease-in-out infinite alternate;
+}
+
+[data-theme="light"] .eco-mote {
+  background: radial-gradient(circle, rgba(255, 233, 183, 0.55), transparent 68%);
+  mix-blend-mode: normal;
+  opacity: 0.6;
+}
+
+.quick-ecosystem-spores {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.quick-ecosystem-spores span {
+  position: absolute;
+  border-radius: 999px;
+  background: #c8fff5;
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--eco-accent) 65%, transparent),
+    0 0 22px 5px color-mix(in srgb, var(--eco-accent) 20%, transparent);
+  animation: eco-spore-rise var(--spore-dur, 18s) linear var(--spore-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+[data-theme="light"] .quick-ecosystem-spores span {
+  background: #fff5d8;
+  box-shadow:
+    0 0 9px 1px rgba(214, 163, 83, 0.75),
+    0 0 24px 5px rgba(214, 163, 83, 0.24);
+}
+
+.quick-ecosystem-ray {
+  position: absolute;
+  top: -22%;
+  width: 18vw;
+  height: 96vh;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--eco-accent) 13%, transparent), transparent 76%);
+  opacity: 0.55;
+  transform: rotate(16deg);
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+}
+
+.quick-ecosystem-ray-a {
+  left: 58%;
+}
+
+.quick-ecosystem-ray-b {
+  left: 77%;
+  width: 9vw;
+  opacity: 0.38;
+  transform: rotate(22deg);
+}
+
+.quick-ecosystem-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--eco-scrim-1) 0%, color-mix(in srgb, var(--eco-scrim-1) 88%, transparent) 26%, var(--eco-scrim-2) 52%, color-mix(in srgb, var(--eco-scrim-2) 50%, transparent) 72%, color-mix(in srgb, var(--eco-scrim-2) 20%, transparent) 100%),
+    radial-gradient(70% 70% at 28% 46%, color-mix(in srgb, var(--eco-scrim-1) 42%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in srgb, var(--eco-scrim-1) 58%, transparent) 0%, transparent 15%, transparent 62%, color-mix(in srgb, var(--eco-scrim-1) 66%, transparent) 88%, var(--eco-scrim-1) 100%);
+}
+
+.quick-ecosystem-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(125% 98% at 54% 42%, transparent 42%, var(--eco-vignette) 100%);
+}
+
+.quick-ecosystem-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Keep text on quiet ground while letting the ecosystem read. The page is
+   deliberately a shade deeper than the Explore world so body copy, labels
+   and card metadata keep their contrast against the moving greenery. */
+html[data-quick-ecosystem="on"] {
+  --ink-dim: #c4d4d9;
+  --ink-faint: rgba(196, 212, 217, 0.84);
+}
+
+[data-theme="light"][data-quick-ecosystem="on"] {
+  --ink-dim: #314c45;
+  --ink-faint: rgba(49, 76, 69, 0.86);
+}
+
+html[data-quick-ecosystem="on"] body::before {
+  opacity: 0.42;
+}
+
+/* The route veil belongs to the 3D transition; a viewport-wide fade over
+   the fixed 2D scene looked like a flash on every navigation. */
+html[data-quick-ecosystem="on"] .world-transition-veil {
+  display: none;
+}
+
+html[data-quick-ecosystem="on"] .text-gradient {
+  animation: none;
+  background-position: 0 50%;
+}
+
+html[data-quick-ecosystem="on"] .panel {
+  background-color: color-mix(in srgb, var(--panel-solid) 90%, transparent);
+  border-color: color-mix(in srgb, var(--line-strong) 34%, var(--line));
+  box-shadow: 0 20px 50px -38px rgba(0, 0, 0, 0.8);
+}
+
+html[data-quick-ecosystem="on"] .section-surface {
+  background-color: color-mix(in srgb, var(--bg-deep) 24%, transparent);
+}
+
+html[data-quick-ecosystem="on"] main [id] {
+  scroll-margin-top: 6.5rem;
+}
+
+html[data-quick-ecosystem="on"] header {
+  background-image: linear-gradient(180deg, rgba(1, 5, 12, 0.82), rgba(1, 5, 12, 0.34) 62%, transparent);
+}
+
+[data-theme="light"][data-quick-ecosystem="on"] header {
+  background-image: linear-gradient(180deg, rgba(244, 243, 236, 0.86), rgba(244, 243, 236, 0.4) 62%, transparent);
+}
+
+
+
+html[data-quick-ecosystem="on"] .section-deep::after {
+  opacity: 0.32;
+}
+
+html[data-quick-ecosystem="on"] .scene-veil {
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg) 18%, transparent) 46%, color-mix(in srgb, var(--bg) 30%, transparent) 72%, transparent 100%);
+}
+
+html[data-quick-ecosystem="on"] .footer-surface {
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg-deep) 84%, transparent) 9%, var(--bg-deep) 30%, var(--bg-deep) 100%);
+}
+
+/* The moon sits near the right edge of the wide composition. Once the
+   viewBox crops in, only a bright sliver survives — hide it rather than let
+   it read as a light leak behind the nav. */
+@media (max-width: 900px) {
+  .quick-ecosystem .eco-moon {
+    display: none;
+  }
+}
+
+/* Mobile keeps the centre of the composition and adds a pair of low
+   foreground fronds so the ecosystem still frames a narrow screen. */
+.eco-mobile-plant {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .eco-mobile-plant {
+    display: inline;
+  }
+
+  .quick-ecosystem-scrim {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--eco-scrim-1) 70%, transparent) 0%, var(--eco-scrim-2) 28%, color-mix(in srgb, var(--eco-scrim-2) 70%, transparent) 48%, transparent 62%, color-mix(in srgb, var(--eco-scrim-1) 52%, transparent) 88%, var(--eco-scrim-1) 100%),
+      radial-gradient(100% 70% at 50% 46%, transparent 32%, var(--eco-scrim-2) 100%);
+  }
+
+  .quick-ecosystem-ray {
+    opacity: 0.34;
+  }
+}
+
+@keyframes eco-scene-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes eco-sway {
+  from {
+    transform: rotate(-0.65deg);
+  }
+  to {
+    transform: rotate(0.9deg);
+  }
+}
+
+@keyframes eco-sway-slow {
+  from {
+    transform: rotate(-0.5deg);
+  }
+  to {
+    transform: rotate(0.65deg);
+  }
+}
+
+@keyframes eco-breathe {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes eco-drift {
+  from {
+    transform: translate3d(0, -7px, 0);
+  }
+  to {
+    transform: translate3d(0, 9px, 0);
+  }
+}
+
+@keyframes eco-spore-rise {
+  0% {
+    transform: translate3d(0, 18px, 0) scale(0.55);
+    opacity: 0;
+  }
+  14% {
+    opacity: var(--spore-o, 0.55);
+  }
+  72% {
+    opacity: calc(var(--spore-o, 0.55) * 0.62);
+  }
+  100% {
+    transform: translate3d(var(--spore-x, 0px), -150px, 0) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes eco-mote-drift {
+  from {
+    transform: translate3d(-16px, 10px, 0) scale(0.92);
+  }
+  to {
+    transform: translate3d(22px, -18px, 0) scale(1.08);
+  }
+}
+
+.eco-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: eco-sway 11s ease-in-out infinite alternate;
+}
+
+.eco-sway-slow {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: eco-sway-slow 18s ease-in-out infinite alternate;
+}
+
+.eco-breathe {
+  animation: eco-breathe 7s ease-in-out infinite;
+}
+
+.eco-jelly {
+  animation: eco-breathe 9s ease-in-out infinite;
+}
+
+.eco-drift-slow {
+  animation: eco-drift 17s ease-in-out infinite alternate;
+}
+
+.eco-drift-slow-reverse {
+  animation: eco-drift 21s ease-in-out -8s infinite alternate-reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-ecosystem-stage,
+  .eco-sway,
+  .eco-sway-slow,
+  .eco-breathe,
+  .eco-jelly,
+  .eco-drift-slow,
+  .eco-drift-slow-reverse,
+  .eco-mote,
+  .quick-ecosystem-spores span {
+    animation: none !important;
+  }
+
+  .quick-ecosystem-spores {
+    display: none;
+  }
+}
+
+/* Anchor targets must clear Quick mode's fixed nav + location HUD. Kept
+   outside @layer base so it wins over the Section utility defaults. */
+html[data-quick-ecosystem="on"] section[id] {
+  scroll-margin-top: 8rem;
 }

@@ -64,7 +64,7 @@ function ContactCodexBody() {
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
           <p className="eyebrow">Direct channels</p>
-          <h3 className="text-2xl leading-[1.1] sm:text-3xl">Reach Me Directly</h3>
+          <h3 className="type-card">Reach Me Directly</h3>
           <p className="text-sm leading-relaxed text-dim sm:text-base">
             The form is the quickest route, but these lines reach me just as directly.
           </p>
@@ -127,7 +127,6 @@ export default function ContactPage() {
       fallback={
         <>
           <PageHero
-            scene="gateway"
             eyebrow="COMMUNICATION NEXUS · CONTACT"
             title="Have Something Ambitious in Mind?"
             lead="Tell me what you're building, what you want to improve, or where you're looking to grow. Let's explore the next step."
@@ -139,10 +138,10 @@ export default function ContactPage() {
                 <Reveal>
                   <div className="flex flex-col gap-5">
                     <p className="eyebrow">Direct channels</p>
-                    <h2 id="contact-channels-title" className="text-3xl leading-[1.08] sm:text-4xl">
+                    <h2 id="contact-channels-title" className="type-section">
                       Reach Me Directly
                     </h2>
-                    <p className="max-w-xl text-base leading-relaxed text-dim sm:text-lg">
+                    <p className="max-w-xl type-lead">
                       The form below is the quickest route, but these lines reach me just as
                       directly. Pick whichever suits how you like to communicate.
                     </p>
@@ -221,7 +220,7 @@ export default function ContactPage() {
               <p className="eyebrow">Other ways to start</p>
               <h2
                 id="contact-alternatives-title"
-                className="max-w-2xl text-2xl leading-[1.1] sm:text-3xl"
+                className="type-card max-w-2xl"
               >
                 If a Form Isn&apos;t Your Thing, Reach Out Directly.
               </h2>

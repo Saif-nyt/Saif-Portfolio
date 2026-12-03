@@ -56,10 +56,10 @@ export function DialogueTicker() {
   const display = reduceMotion ? LINES[0] : text;
 
   return (
-    <p className="dialogue-box max-w-xl" aria-hidden="true">
-      <span className="text-accent">&#9656;&nbsp;</span>
-      <span>{display}</span>
-      <span className="dialogue-caret">&#9612;</span>
+    <p className="dialogue-box flex max-w-md items-center" aria-hidden="true">
+      <span className="shrink-0 text-accent">&#9656;&nbsp;</span>
+      <span className="min-w-0 flex-1 break-words">{display}</span>
+      <span className="dialogue-caret shrink-0">&#9612;</span>
     </p>
   );
 }

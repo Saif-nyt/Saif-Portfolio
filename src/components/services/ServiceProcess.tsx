@@ -20,7 +20,7 @@ export function ServiceProcess({ steps }: { steps: ProcessStep[] }) {
             <StaggerItem key={step.number} className="h-full">
               <article className="panel card-hover flex h-full flex-col gap-3 rounded-3xl p-6 sm:p-7">
                 <span className="font-mono text-xs tracking-[0.2em] text-accent">{step.number}</span>
-                <h3 className="text-xl sm:text-2xl">{step.title}</h3>
+                <h3 className="type-card">{step.title}</h3>
                 <p className="text-sm leading-relaxed text-dim">{step.body}</p>
               </article>
             </StaggerItem>

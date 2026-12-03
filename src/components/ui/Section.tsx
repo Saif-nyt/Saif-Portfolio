@@ -69,11 +69,11 @@ export function SectionHeading({
   return (
     <div className={`flex flex-col gap-5 ${alignment} ${className}`}>
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-      <h2 id={id} className="text-3xl leading-[1.08] sm:text-4xl md:text-5xl">
+      <h2 id={id} className="type-section">
         {title}
       </h2>
       {lead ? (
-        <p className="max-w-2xl text-base leading-relaxed text-dim sm:text-lg">{lead}</p>
+        <p className="max-w-2xl type-lead">{lead}</p>
       ) : null}
     </div>
   );

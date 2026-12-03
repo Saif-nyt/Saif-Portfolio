@@ -32,7 +32,7 @@ export default function AboutPage() {
             eyebrow="ANCIENT TEMPLE · ABOUT"
             title="Curious by Nature. Driven to Build."
             lead="Background, focus areas, and the disciplines I work across — from building websites and storefronts to shipping full-stack applications and keeping measurement trustworthy."
-            scene="quiet"
+
           />
           <Suspense
             fallback={

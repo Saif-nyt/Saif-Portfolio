@@ -61,10 +61,10 @@ export default async function HomePage() {
                   title="What I Build."
                   lead="Illuminated structures in one ecosystem — each service is a discipline, and they compose into larger engagements."
                 />
-                <Reveal delay={0.1}>
+                <Reveal delay={0.1} className="shrink-0">
                   <Link
                     href="/services"
-                    className="inline-flex items-center gap-2 rounded-full font-display text-sm text-accent underline-offset-4 hover:underline"
+                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-full font-display text-sm text-accent underline-offset-4 hover:underline"
                   >
                     View all services
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -102,7 +102,7 @@ export default async function HomePage() {
                   title="Projects From the Field."
                   lead="Commerce builds, dashboards, measurement systems and creative work — each documented from the problem it solved to how it was shipped."
                 />
-                <Reveal delay={0.1}>
+                <Reveal delay={0.1} className="shrink-0">
                   <ActionLink href="/work" variant="ghost">
                     Explore all projects
                   </ActionLink>

@@ -8,15 +8,18 @@ export type GameMode = "immersive" | "quick";
 export const MODE_CHANGE_EVENT = "nebula:mode-change";
 const MODE_KEY = "mode";
 
-/** Sync read of the stored mode; null means "no choice made yet". */
-export function readStoredMode(): GameMode | null {
+/** First-time visitors enter Explore; an explicit choice is remembered. */
+let sessionMode: GameMode | null = null;
+export function readStoredMode(): GameMode {
   const value = readJson<GameMode | null>(MODE_KEY, null);
-  return value === "immersive" || value === "quick" ? value : null;
+  return sessionMode ?? (value === "immersive" || value === "quick" ? value : "immersive");
 }
 
 /** Persist the visitor's mode choice and broadcast the change. */
 export function setStoredMode(mode: GameMode): void {
+  sessionMode = mode;
   writeJson(MODE_KEY, mode);
+  document.documentElement.dataset.mode = mode;
   window.dispatchEvent(new CustomEvent(MODE_CHANGE_EVENT));
 }
 
@@ -53,7 +56,10 @@ export function revealAnchor(id: string): void {
 
 function subscribe(callback: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === `nebula:${MODE_KEY}` || event.key === null) callback();
+    if (event.key === `nebula:${MODE_KEY}` || event.key === null) {
+      sessionMode = null;
+      callback();
+    }
   };
   window.addEventListener(MODE_CHANGE_EVENT, callback);
   window.addEventListener("storage", onStorage);
