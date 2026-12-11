@@ -2,7 +2,9 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
+  Component,
   Suspense,
+  useCallback,
   useEffect,
   useInsertionEffect,
   useMemo,
@@ -17,6 +19,7 @@ import { useIsMobile, usePrefersReducedMotion } from "@/lib/hooks";
 import { GalaxySky } from "@/components/world/GalaxySky";
 import { QualityGovernor } from "@/components/world/QualityGovernor";
 import { registerWorldInvalidator, requestWorldFrame } from "@/lib/world/render-loop";
+import { setStoredMode } from "@/lib/mode";
 import { REF_ASPECT, resolveSceneFov } from "@/lib/world/viewport";
 
 interface SceneCanvasProps {
@@ -29,6 +32,51 @@ interface SceneCanvasProps {
   animate?: boolean;
   /** Disable pointer interactions during a scene's entry transition. */
   interactive?: boolean;
+}
+
+interface CanvasErrorBoundaryProps {
+  children: ReactNode;
+  onError: () => void;
+}
+
+class CanvasErrorBoundary extends Component<
+  CanvasErrorBoundaryProps,
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error("The 3D canvas failed to initialize.", error);
+    this.props.onError();
+  }
+
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
+function FirstFrameReady({ onReady }: { onReady: () => void }) {
+  const notified = useRef(false);
+  const frameRef = useRef<number | null>(null);
+
+  useFrame(() => {
+    if (notified.current) return;
+    notified.current = true;
+    frameRef.current = window.requestAnimationFrame(onReady);
+  });
+
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
+    },
+    [],
+  );
+
+  return null;
 }
 
 /** Publishes this canvas' demand-loop invalidator for DOM-driven input. */
@@ -109,8 +157,11 @@ export function SceneCanvas({
   const webglOk = useMemo(() => hasWebGL(), []);
   const [tabHidden, setTabHidden] = useState(false);
   const [offscreen, setOffscreen] = useState(false);
+  const [canvasAttempt, setCanvasAttempt] = useState(0);
+  const [renderStatus, setRenderStatus] = useState<"loading" | "ready" | "error">("loading");
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
+  const contextLostRef = useRef<((event: Event) => void) | null>(null);
 
   // Next.js keeps visited routes mounted and hides them with `display:none`
   // (React <Activity>), and @react-three/fiber deliberately keeps its root alive
@@ -125,6 +176,10 @@ export function SceneCanvas({
     return () => {
       const gl = glRef.current;
       glRef.current = null;
+      if (gl && contextLostRef.current) {
+        gl.domElement.removeEventListener("webglcontextlost", contextLostRef.current);
+      }
+      contextLostRef.current = null;
       try {
         gl?.forceContextLoss();
       } catch {
@@ -163,13 +218,6 @@ export function SceneCanvas({
     requestWorldFrame();
   }, [background, fog?.color, fog?.density, quality]);
 
-  if (!webglOk) return null;
-
-  const dpr: [number, number] = quality === "high"
-    ? [1, 1.35]
-    : isMobile
-      ? [1, 1.2]
-      : [0.8, 1.05];
   // Idle loops (flora, rings, particles) run only when motion is welcome and
   // nothing is covering the scene; a hidden tab, an offscreen cached route,
   // reduced-motion preference, open panel/map/codex/collection all drop to
@@ -193,62 +241,121 @@ export function SceneCanvas({
     typeof window === "undefined" ? REF_ASPECT : window.innerWidth / Math.max(1, window.innerHeight),
     isMobile,
   );
+  const deviceDpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  const dprCap = quality === "high"
+    ? isMobile ? 1.5 : 2
+    : isMobile ? 1.25 : 1.65;
+  const dpr: [number, number] = [1, Math.min(dprCap, deviceDpr)];
+  const handleCanvasError = useCallback(() => setRenderStatus("error"), []);
+  const markFirstFrame = useCallback(() => setRenderStatus("ready"), []);
+  const retryCanvas = useCallback(() => {
+    setRenderStatus("loading");
+    setCanvasAttempt((attempt) => attempt + 1);
+  }, []);
+
+  if (!webglOk) return null;
 
   return (
-    // `touch-action: none` scopes the world's drag navigation to the canvas:
-    // touches here never scroll or zoom, while HUD buttons, links and any
-    // overlay outside this element keep their normal browser gestures.
-    <div
-      ref={wrapRef}
-      aria-hidden="true"
-      className="absolute inset-0"
-      style={{
-        touchAction: "none",
-        pointerEvents: interactive ? "auto" : "none",
-        backgroundColor: background,
-      }}
-    >
-      <Canvas
-        dpr={dpr}
-        performance={{
-          // Gesture-time downsampling is especially useful while orbiting the
-          // dense Arrival overview; the original ratio is restored at rest.
-          min: quality === "high" ? 0.6 : 0.5,
-          max: 1,
-          debounce: 400,
+    <>
+      {/* Keep navigation and recovery UI outside the canvas' aria-hidden layer. */}
+      <div
+        ref={wrapRef}
+        aria-hidden="true"
+        className="absolute inset-0"
+        style={{
+          touchAction: "none",
+          pointerEvents: interactive ? "auto" : "none",
+          backgroundColor: background,
         }}
-        frameloop={frameloop}
-        gl={{
-          antialias: quality === "high" && !isMobile,
-          powerPreference: "high-performance",
-          alpha: false,
-          stencil: false,
-          depth: true,
-        }}
-        camera={{
-          fov: initialFov,
-          near: 0.15,
-          far: 700,
-          position: cameraPosition,
-        }}
-        onCreated={({ gl }) => {
-          glRef.current = gl;
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.05;
-        }}
-        style={{ position: "absolute", inset: 0 }}
       >
-        <color attach="background" args={[background]} />
-        {fog ? <fogExp2 attach="fog" args={[fog.color, fog.density]} /> : null}
-        <Suspense fallback={null}>
-          <FrameBridge enabled={!tabHidden && !offscreen} />
-          <ResponsiveFov baseFov={cameraFov} />
-          <AdaptiveDpr />
-          <QualityGovernor />
-          <GalaxySky quality={quality} reduced={reduced} />
-          {children}
-        </Suspense>
-      </Canvas>
-    </div>
+        <CanvasErrorBoundary key={canvasAttempt} onError={handleCanvasError}>
+          <Canvas
+            dpr={dpr}
+            performance={{
+              min: quality === "high" ? 0.7 : 0.75,
+              max: 1,
+              debounce: 400,
+            }}
+            frameloop={frameloop}
+            gl={{
+              antialias: true,
+              powerPreference: "high-performance",
+              alpha: false,
+              stencil: false,
+              depth: true,
+            }}
+            camera={{
+              fov: initialFov,
+              near: 0.15,
+              far: 700,
+              position: cameraPosition,
+            }}
+            onCreated={({ gl }) => {
+              glRef.current = gl;
+              gl.outputColorSpace = THREE.SRGBColorSpace;
+              gl.toneMapping = THREE.ACESFilmicToneMapping;
+              gl.toneMappingExposure = 1.05;
+              const onContextLost = (event: Event) => {
+                event.preventDefault();
+                setRenderStatus("error");
+              };
+              contextLostRef.current = onContextLost;
+              gl.domElement.addEventListener("webglcontextlost", onContextLost);
+            }}
+            style={{ position: "absolute", inset: 0 }}
+          >
+            <color attach="background" args={[background]} />
+            {fog ? <fogExp2 attach="fog" args={[fog.color, fog.density]} /> : null}
+            <Suspense fallback={null}>
+              <FrameBridge enabled={!tabHidden && !offscreen} />
+              <ResponsiveFov baseFov={cameraFov} />
+              <FirstFrameReady onReady={markFirstFrame} />
+              <AdaptiveDpr />
+              <QualityGovernor />
+              <GalaxySky quality={quality} reduced={reduced} />
+              {children}
+            </Suspense>
+          </Canvas>
+        </CanvasErrorBoundary>
+      </div>
+
+      {renderStatus === "loading" ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute inset-x-0 top-1/2 z-30 flex -translate-y-1/2 justify-center"
+        >
+          <span className="rounded-full border border-line bg-bgdeep/90 px-4 py-2 font-mono text-[0.58rem] tracking-[0.18em] text-dim uppercase backdrop-blur-md">
+            Preparing the 3D world…
+          </span>
+        </div>
+      ) : null}
+
+      {renderStatus === "error" ? (
+        <div className="absolute inset-0 z-40 grid place-items-center bg-bgdeep/90 p-6 backdrop-blur-sm">
+          <section
+            role="alert"
+            className="panel flex max-w-md flex-col items-center gap-4 rounded-3xl p-6 text-center"
+          >
+            <p className="font-display text-xl text-ink">The 3D world could not start.</p>
+            <p className="text-sm leading-relaxed text-dim">
+              Your portfolio is still available. Retry the scene or switch to the quick view.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" className="btn-primary" onClick={retryCanvas}>
+                Retry 3D world
+              </button>
+              <button
+                type="button"
+                className="rounded-full border border-line px-4 py-2 text-sm text-dim transition hover:border-linestrong hover:text-ink"
+                onClick={() => setStoredMode("quick")}
+              >
+                Quick portfolio
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
+    </>
   );
 }

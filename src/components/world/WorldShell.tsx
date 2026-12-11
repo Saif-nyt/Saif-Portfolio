@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Component,
   useCallback,
   useEffect,
   useMemo,
@@ -123,6 +124,55 @@ function WorldHint({ accent }: { accent: string }) {
       </button>
     </motion.div>
   );
+}
+
+class WorldSceneErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error("The world scene failed to load.", error);
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+
+    return (
+      <div className="absolute inset-0 z-[60] grid place-items-center bg-bgdeep/95 p-6 backdrop-blur-sm">
+        <section
+          role="alert"
+          className="panel flex max-w-md flex-col items-center gap-4 rounded-3xl p-6 text-center"
+        >
+          <p className="font-display text-xl text-ink">The world scene could not load.</p>
+          <p className="text-sm leading-relaxed text-dim">
+            Retry the experience, or continue with the complete quick portfolio.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => window.location.reload()}
+            >
+              Retry scene
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-line px-4 py-2 text-sm text-dim transition hover:border-linestrong hover:text-ink"
+              onClick={() => setStoredMode("quick")}
+            >
+              Quick portfolio
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 }
 
 /**
@@ -330,7 +380,7 @@ export function WorldShell({
           marked aria-hidden inside SceneCanvas. */}
       {showScene ? (
         <WorldNavSurface className="relative h-dvh w-full shrink-0 overflow-hidden">
-          {children}
+          <WorldSceneErrorBoundary>{children}</WorldSceneErrorBoundary>
 
           <AnimatePresence>
             {showScene && homeNavigationVisible && worldEntry !== "entering" ? (
