@@ -3,6 +3,7 @@ import { Michroma, Plus_Jakarta_Sans, Sora } from "next/font/google";
 import "./globals.css";
 import "./living-ecosystem.css";
 import "./entry.css";
+import "./jungle-journey.css";
 import { ScrollProgress } from "@/components/animations/ScrollProgress";
 import { QuickEcosystem } from "@/components/environment/quick/QuickEcosystem";
 import { AchievementToast } from "@/components/game/AchievementToast";
@@ -98,7 +99,7 @@ export const viewport: Viewport = {
 
 const themeInitScript = `(function(){try{var s=window.localStorage.getItem("theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
-const modeInitScript = `(function(){try{var raw=window.localStorage.getItem("nebula:mode");var mode=raw?JSON.parse(raw):null;document.documentElement.dataset.mode=(mode==="quick"||mode==="immersive")?mode:"new";if(mode==="quick"){var mobile=window.matchMedia("(max-width: 767px)").matches;var link=document.createElement("link");link.rel="preload";link.as="image";link.type="image/avif";link.href=mobile?"/environment/quick/rainforest-mobile.avif":"/environment/quick/rainforest-desktop.avif";link.setAttribute("fetchpriority","high");document.head.appendChild(link);}}catch(e){document.documentElement.dataset.mode="new";}})();`;
+const modeInitScript = `(function(){try{var raw=window.localStorage.getItem("nebula:mode");var mode=raw?JSON.parse(raw):null;document.documentElement.dataset.mode=(mode==="quick"||mode==="immersive")?mode:"new";if(mode==="quick"){var mobile=window.matchMedia("(max-width: 767px)").matches;var home=location.pathname==="/"||location.pathname==="";var link=document.createElement("link");link.rel="preload";link.as="image";link.type="image/avif";link.setAttribute("fetchpriority","high");link.href=home?(mobile?"/assets/jungle/entrance-mobile.avif":"/assets/jungle/entrance-desktop.avif"):(mobile?"/environment/quick/rainforest-mobile.avif":"/environment/quick/rainforest-desktop.avif");document.head.appendChild(link);}}catch(e){document.documentElement.dataset.mode="new";}})();`;
 
 const personJsonLd = {
   "@context": "https://schema.org",

@@ -9,6 +9,7 @@ import { SITE } from "@/lib/site";
 export function Hero() {
   return (
     <section
+      id="hero"
       aria-labelledby="hero-title"
       className="hero-section relative flex min-h-[100svh] flex-col justify-center overflow-hidden"
     >

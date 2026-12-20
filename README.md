@@ -16,6 +16,7 @@ online.
 - **zod** for API validation; **JSON file stores** in `data/` back every collection;
   uploads go to `data/media/`
 - **motion** (`motion/react`) for entrance/layout animation, **lucide-react** for icons
+- **gsap** (`gsap` + `ScrollTrigger`, dynamically imported) for the scroll-driven 2D jungle journey on the quick-mode home page
 - Fonts via `next/font/google`: Space Grotesk (display), Inter (body), Newsreader (editorial)
 
 ## Getting started
@@ -251,6 +252,16 @@ generated at request time and return a real **404** status with the themed
   dialogue line, static counters, and `ThemeToggle` skips `startViewTransition`.
 - Purely decorative motion classes (`.anim-drift`, `.anim-float`, `.anim-pulse`,
   `.anim-beam`) are CSS-only and low-cost.
+- **2D Jungle Journey (quick mode, `/`)**: `src/components/jungle/JungleJourney.tsx`,
+  `JungleSpores.tsx` and `src/app/jungle-journey.css`. Five pre-graded photographic
+  chapters (`public/assets/jungle/`, catalogued in `ASSETS.md`) sit behind the existing
+  home sections with layered alpha-cut foliage, light pools, rays and drifting spores.
+  A single `gsap.context` owns every ScrollTrigger (crossfade + camera settle over a fixed
+  50vh window, forward camera dolly/parallax travel, chapter HUD state) and is fully
+  reverted on unmount. Chapter art hydrates lazily from an IntersectionObserver; phones get
+  their own crops, fewer plates and no ray stack; `prefers-reduced-motion` skips GSAP and
+  swaps static scenes with IntersectionObserver. Explore (3D), light theme and every other
+  quick-mode route keep their existing behaviour.
 
 ## Accessibility & SEO
 
