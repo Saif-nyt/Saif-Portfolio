@@ -1,4 +1,8 @@
+"use client";
+
 import { ArrowDown, MessageCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { usePrefersReducedMotion } from "@/lib/hooks";
 import { Reveal } from "@/components/animations/Reveal";
 import { DialogueTicker } from "@/components/sections/DialogueTicker";
 import { ActionLink } from "@/components/ui/ActionLink";
@@ -7,6 +11,12 @@ import { SITE } from "@/lib/site";
 
 /** Scene 1 — Arrival: the cinematic full-screen opening. */
 export function Hero() {
+  // SSR-safe media query: server + hydration snapshot is `false`, then it
+  // settles to the visitor's real preference without a hydration mismatch.
+  const reduce = usePrefersReducedMotion();
+  const hoverLift = reduce ? undefined : { y: -2 };
+  const tap = reduce ? undefined : { scale: 0.98 };
+
   return (
     <section
       id="hero"
@@ -47,23 +57,48 @@ export function Hero() {
 
         <Reveal delay={0.34}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <ActionLink href="/work">Explore My Work</ActionLink>
-            <ActionLink href="/contact" variant="ghost">
-              Let&apos;s Work Together
-            </ActionLink>
-            <ActionLink href={SITE.whatsappUrl} variant="ghost" className="hidden lg:inline-flex">
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              Chat on WhatsApp
-            </ActionLink>
+            <motion.div
+              className="flex"
+              whileHover={hoverLift}
+              whileTap={tap}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+            >
+              <ActionLink href="/work" className="w-full sm:w-auto">
+                Explore My Work
+              </ActionLink>
+            </motion.div>
+            <motion.div
+              className="flex"
+              whileHover={hoverLift}
+              whileTap={tap}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+            >
+              <ActionLink href="/contact" variant="ghost" className="w-full sm:w-auto">
+                Let&apos;s Work Together
+              </ActionLink>
+            </motion.div>
+            <motion.div
+              className="hidden lg:flex"
+              whileHover={hoverLift}
+              whileTap={tap}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+            >
+              <ActionLink href={SITE.whatsappUrl} variant="ghost">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Chat on WhatsApp
+              </ActionLink>
+            </motion.div>
           </div>
         </Reveal>
 
         <Reveal delay={0.44}>
           {/* w-fit keeps the pill hugging its content — as a block it stretched
               across the whole shell and read as an empty giant capsule. */}
-          {/* w-fit keeps the pill hugging its content — as a block it stretched
-              across the whole shell and read as an empty giant capsule. */}
-          <p className="anim-bob flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-[var(--veil)] px-5 py-2.5 font-tech text-[0.78rem] text-dim">
+          <motion.p
+            className="anim-bob flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-[var(--veil)] px-5 py-2.5 font-tech text-[0.78rem] text-dim"
+            whileHover={reduce ? undefined : { scale: 1.015 }}
+            transition={{ type: "spring", stiffness: 360, damping: 24 }}
+          >
             <span className="text-accent">
               <CountUp value={SITE.projectsCompleted} /> Projects Completed
             </span>
@@ -75,7 +110,7 @@ export function Hero() {
             <span>
               <CountUp value={SITE.experience} /> of Experience
             </span>
-          </p>
+          </motion.p>
         </Reveal>
 
         <Reveal delay={0.52}>
@@ -83,14 +118,18 @@ export function Hero() {
         </Reveal>
       </div>
 
-      <a
+      <motion.a
         href="#about"
-        className="group absolute inset-x-0 bottom-6 z-10 mx-auto flex w-fit flex-col items-center gap-2 rounded-full bg-bgdeep/55 px-5 py-2 text-dim transition hover:text-accent"
+        className="group absolute inset-x-0 bottom-6 z-10 mx-auto flex w-fit flex-col items-center gap-2 rounded-full bg-bgdeep/55 px-5 py-2 text-dim transition-colors hover:text-accent"
         aria-label="Scroll to explore the rest of the site"
+        initial={reduce ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.9, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        whileHover={reduce ? undefined : { y: -3 }}
       >
         <span className="font-tech text-[0.62rem] tracking-[0.12em] uppercase">Explore</span>
         <ArrowDown className="anim-nudge h-4 w-4" aria-hidden="true" />
-      </a>
+      </motion.a>
     </section>
   );
 }

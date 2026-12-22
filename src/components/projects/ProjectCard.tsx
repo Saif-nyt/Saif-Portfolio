@@ -1,5 +1,9 @@
+"use client";
+
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { motion } from "motion/react";
+import { usePrefersReducedMotion } from "@/lib/hooks";
 import { Reveal } from "@/components/animations/Reveal";
 import { Fireflies } from "@/components/ui/Fireflies";
 import { ProjectVisual } from "@/components/ui/ProjectVisual";
@@ -14,9 +18,16 @@ interface ProjectCardProps {
 
 /** Large cinematic project tile used across home and work routes. */
 export function ProjectCard({ project, featured = false, index = 0 }: ProjectCardProps) {
+  // SSR-safe: matches server output during hydration, then settles.
+  const reduce = usePrefersReducedMotion();
   return (
     <Reveal delay={index * 0.08} className={featured ? "md:col-span-2" : undefined}>
-      <article className="panel card-hover sheen group flex h-full flex-col overflow-hidden rounded-3xl">
+      <motion.article
+        className="panel card-hover sheen group flex h-full flex-col overflow-hidden rounded-3xl"
+        whileHover={reduce ? undefined : { y: -4 }}
+        whileTap={reduce ? undefined : { scale: 0.995 }}
+        transition={{ type: "spring", stiffness: 360, damping: 28 }}
+      >
         <Fireflies count={3} />
         <div
           className={`relative overflow-hidden border-b border-line ${
@@ -92,7 +103,7 @@ export function ProjectCard({ project, featured = false, index = 0 }: ProjectCar
             ) : null}
           </div>
         </div>
-      </article>
+      </motion.article>
     </Reveal>
   );
 }

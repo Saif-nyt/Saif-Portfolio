@@ -16,7 +16,7 @@ online.
 - **zod** for API validation; **JSON file stores** in `data/` back every collection;
   uploads go to `data/media/`
 - **motion** (`motion/react`) for entrance/layout animation, **lucide-react** for icons
-- **gsap** (`gsap` + `ScrollTrigger`, dynamically imported) for the scroll-driven 2D jungle journey on the quick-mode home page
+- **gsap** (`gsap` + `@gsap/react` + `ScrollTrigger`) for the scroll-driven 2D Living Forest journey on the quick-mode home page
 - Fonts via `next/font/google`: Space Grotesk (display), Inter (body), Newsreader (editorial)
 
 ## Getting started
@@ -252,16 +252,35 @@ generated at request time and return a real **404** status with the themed
   dialogue line, static counters, and `ThemeToggle` skips `startViewTransition`.
 - Purely decorative motion classes (`.anim-drift`, `.anim-float`, `.anim-pulse`,
   `.anim-beam`) are CSS-only and low-cost.
-- **2D Jungle Journey (quick mode, `/`)**: `src/components/jungle/JungleJourney.tsx`,
-  `JungleSpores.tsx` and `src/app/jungle-journey.css`. Five pre-graded photographic
-  chapters (`public/assets/jungle/`, catalogued in `ASSETS.md`) sit behind the existing
-  home sections with layered alpha-cut foliage, light pools, rays and drifting spores.
-  A single `gsap.context` owns every ScrollTrigger (crossfade + camera settle over a fixed
-  50vh window, forward camera dolly/parallax travel, chapter HUD state) and is fully
-  reverted on unmount. Chapter art hydrates lazily from an IntersectionObserver; phones get
-  their own crops, fewer plates and no ray stack; `prefers-reduced-motion` skips GSAP and
-  swaps static scenes with IntersectionObserver. Explore (3D), light theme and every other
-  quick-mode route keep their existing behaviour.
+- **2D Living Forest journey (quick mode, `/`)**: `src/components/jungle/JungleJourney.tsx`,
+  `forestScenes.ts`, `WaterfallFx.tsx`, `waterfallShader.ts`, `JourneyHud.tsx`,
+  `JungleSpores.tsx` and `src/app/jungle-journey.css`.
+  Five photographic chapters — Heart Tree, Canopy Settlement, Forgotten Sanctuary,
+  Waterfall Crossing, Forest Observatory — each ship four depth-separated photographic
+  plates (`sky`, `land`, `frame`, `fg`) built from separate full-resolution photographs
+  and graded onto one film curve, 80 plates total at 3072×1728 desktop / 1290×2795
+  mobile (AVIF + WebP), catalogued in `ASSETS.md` under `public/assets/forest/` and
+  rebuilt by `scripts/forest-photo/build_plates.py`.
+  The journey runs on **two separate clocks**. Scroll (GSAP + ScrollTrigger, one scrubbed
+  playhead per chapter inside `useGSAP`) moves the camera: arrival settle from close
+  foliage into the clearing, then depth-separated forward travel at four depths (the
+  foreground passes fastest and rotates through the frame, the sky barely drifts),
+  while rays/key light swell in and a scrub-only mist veil peaks mid-hand-off; the
+  outgoing chapter stays opaque until the incoming one reaches 1.0, then stops painting.
+  The environment itself runs on CSS keyframes, Canvas 2D and a WebGL shader, and keeps
+  moving when scrolling stops or never happens: uneven canopy/foreground gusts with
+  pointer-depth parallax, volumetric light rays, drifting haze, breathing key light,
+  distant bird flocks, spores/dust/pollen/falling leaves (`JungleSpores.tsx`, 30fps 1×
+  canvas), and the Waterfall Crossing's `WaterfallFx` layer (a WebGL flow shader for the
+  cascade pixels plus pool ripples/glints/foam/reflections, and a Canvas 2D mist + spray
+  system on the same rAF loop; 30fps and adaptive render scale on phones). The waterfall
+  pauses when its chapter is covered or the tab is hidden, falls back to the graded
+  plate if WebGL is unavailable or the context is lost, and the whole experience skips
+  GSAP/WebGL under `prefers-reduced-motion` (IntersectionObserver swaps static scenes;
+  ambient CSS animations are disabled). Plate transforms live on statically promoted
+  layers, covered chapters pause their CSS animations, and phones get their own crops
+  and lighter effect counts. Explore (3D), light theme and every other quick-mode route
+  keep their existing behaviour.
 
 ## Accessibility & SEO
 

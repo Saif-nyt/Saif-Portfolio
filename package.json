@@ -11,6 +11,7 @@
     "test:game": "node --no-warnings scripts/game-check.mjs"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "gsap": "^3.15.1",

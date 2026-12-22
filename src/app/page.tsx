@@ -50,14 +50,14 @@ export default async function HomePage() {
           </div>
 
           <div id="journey-explorer" data-journey-zone="explorer">
-            <JourneyWaypoint number="02" title="The Explorer" note="Roots & Story" />
+            <JourneyWaypoint number="02" title="The Canopy Settlement" note="Roots & Story" />
             <AboutPreview />
           </div>
 
           <div id="journey-skills" data-journey-zone="skills">
             <JourneyWaypoint
               number="03"
-              title="The Skills Clearing"
+              title="The Forgotten Sanctuary"
               note="Capabilities & Services"
             />
             {skillGroups.length > 0 ? <SkillsEcosystem groups={skillGroups} /> : null}
@@ -107,7 +107,7 @@ export default async function HomePage() {
           <div id="journey-forest" data-journey-zone="forest">
             <JourneyWaypoint
               number="04"
-              title="The Project Forest"
+              title="The Waterfall Crossing"
               note="Work, Process & Field Notes"
             />
 
@@ -205,7 +205,7 @@ export default async function HomePage() {
           <div id="journey-final" data-journey-zone="final">
             <JourneyWaypoint
               number="05"
-              title="The Final Destination"
+              title="The Forest Observatory"
               note="Let's Build Together"
             />
             <FinalCta />

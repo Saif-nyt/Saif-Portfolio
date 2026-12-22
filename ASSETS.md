@@ -25,29 +25,86 @@ their alpha and are shipped as WebP.
 The remaining Quick effects — haze, selective light shafts, scrims, spores and
 the flying silhouettes — are CSS/canvas, not downloaded media.
 
-### Quick home · Jungle Journey assets
+### Quick home · Living Forest photographic plates
 
-The scroll-driven home journey stores its art under `public/assets/jungle/`.
-Backgrounds are colour-graded to a shared moonlit teal palette and exported at
-desktop (16:9, 1920×1080) and phone (9:16, 900×1600) crops in AVIF + WebP.
-Cut-outs keep alpha and are exported as WebP. The journey also reuses the
-existing `fern-near`, `branch-near`, `branch-lit`, `vine-near` and `fungus-b`
-plates from `public/environment/quick/` above.
+The scroll-driven home journey ships **80 photographic plates** under
+`public/assets/forest/`: five landmarks × four depth layers (`sky`, `land`,
+`frame`, `fg`) × two art-directed crops (**desktop 3072×1728**, **mobile
+1290×2795**) × two formats (AVIF + WebP). The rendered plates total ~7.8 MB
+AVIF (the format every current browser picks) and ~18 MB WebP fallback; the
+previous illustrated `public/assets/jungle/` art and the old generator scripts
+were removed.
 
-| Asset | Source | Author / license | Used for |
+Each layer is a **real photograph at native resolution** (originals 2322–7952
+px on the long edge), graded onto one shared film curve so light, colour and
+depth agree across the chapter:
+
+- `land` — the chapter's landmark photograph, sharpened with photographic
+  halation from its own clipped highlights.
+- `sky` — a *separate* distant photograph (light through the canopy, misty
+  ridges, a cloud sea, turquoise pools), heavily defocused and lifted: the
+  opaque backdrop parallax can never expose.
+- `frame` — the chapter's own canopy (or a dedicated canopy photograph for the
+  observatory), scaled 1.26×, anchored to the top edge behind an organic lobed
+  mask and defocused: foliage passing the camera.
+- `fg` — a dedicated undergrowth/wet-rock photograph where the landmark has
+  none of its own, anchored to the bottom edge behind a lobed mask, blurred and
+  darkened for near-camera bokeh.
+- Luminance-keyed **leaf cut-outs** from the real fern/palm photographs below
+  add a non-duplicated leaf edge to `frame` and `fg`.
+
+`scripts/forest-photo/build_plates.py` rebuilds the full set (desktop + mobile)
+from the staged full-resolution originals in `scripts/forest-photo/sources/`
+and writes 1440×810 review composites to `scripts/forest-photo/previews/`.
+The landmark's own source crop (vertical position `crop`, lateral position
+`fx`, `zoom`), the per-chapter grade (`wb`, split-tone shadows/highlights,
+atmospheric haze, bloom, clarity, vignette), cloud/frame/fg sources and leaf
+accents are all data in `LANDMARKS` in that script.
+
+Source photographs are from [Pexels](https://www.pexels.com) under the
+[Pexels License](https://www.pexels.com/license/) and from
+[Unsplash](https://unsplash.com) under the
+[Unsplash License](https://unsplash.com/license). Both are free for commercial
+and non-commercial use, attribution is not required (credited here anyway),
+and the originals were cropped, composited and compressed locally — no
+external image is hotlinked at runtime.
+
+| Chapter / landmark | Plates under `public/assets/forest/` | Layer sources | Photographer / license |
 | --- | --- | --- | --- |
-| `entrance-desktop.{avif,webp}`, `entrance-mobile.{avif,webp}` | [WordPress Photo Directory — Costa Rica rainforest path](https://pd.w.org/2026/06/7256a317f12cfa816.87318789-2048x1536.jpeg) | Juan Pablo Vega Murillo, CC0 | Scene 01 · The Entrance |
-| `explorer-desktop.{avif,webp}`, `explorer-mobile.{avif,webp}` | [WordPress Photo Directory — tropical rainforest tree trunk](https://pd.w.org/2026/10/746ac78a1d708004.49344155-2048x1151.jpg) | Mutebi Ivan Junior, CC0 | Scene 02 · The Explorer |
-| `skills-desktop.{avif,webp}`, `skills-mobile.{avif,webp}` | [WordPress Photo Directory — lush forest with tall trees](https://pd.w.org/2024/05/9346654178432e790.00328588-2048x1152.jpg) | NANI SAMIREDDY, CC0 | Scene 03 · The Skills Clearing |
-| `forest-desktop.{avif,webp}`, `forest-mobile.{avif,webp}` | [WordPress Photo Directory — wooden path in lush forest](https://pd.w.org/2022/01/53061e20496bffde6.60220347-2048x1376.jpg) | Jennifer Bourn, CC0 | Scene 04 · The Project Forest |
-| `final-desktop.{avif,webp}`, `final-mobile.{avif,webp}` | [WordPress Photo Directory — calm pond in tropical forest](https://pd.w.org/2026/12/6456b16669f1b7ab2.06029413-2048x1365.jpg) | Raúl Castro Acuña, CC0 | Scene 05 · The Final Destination |
-| `monstera-leaf.webp` | [WordPress Photo Directory — Monstera leaf with natural splits and holes](https://pd.w.org/2026/10/2726ad8f11eee1097.04515417-2009x2048.jpg) | Nelson Rodriguez, CC0 | Hero / foreground tropical leaf (alpha-keyed and re-graded) |
-| `fern-fan.webp` | [paramecij's vegetation base texture pack](https://opengameart.org/content/paramecijs-vegetation-base-texture-pack) (`vegetation_fern_01.png`) | paramecij, CC0 | Explorer / final foreground fern (re-graded) |
-| `frond-fine.webp` | [paramecij's vegetation base texture pack](https://opengameart.org/content/paramecijs-vegetation-base-texture-pack) (`vegetation_tree_branch_10.png`) | paramecij, CC0 | Hanging canopy frond (re-graded) |
+| 01 · The Ancient Heart Tree (`heart-tree`) | `heart-tree-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Majestic Banyan Tree in Dense Forest Setting](https://www.pexels.com/photo/majestic-banyan-tree-in-dense-forest-setting-33353139/) (4608×3456) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Alex Agrico · BD Jewel, Pexels License |
+| 02 · The Canopy Settlement (`canopy-settlement`) | `canopy-settlement-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Wooden Hanging Bridge in the Forest](https://www.pexels.com/photo/wooden-hanging-bridge-in-the-forest-6356310/) (4896×3264) · **sky** [Tall Banyan Trees in the Forest](https://www.pexels.com/photo/tall-banyan-trees-in-the-forest-13687882/) (7952×5304) · frame/fg derived from land | Mo Eid · Xuân Thống Trần, Pexels License |
+| 03 · The Forgotten Sanctuary (`sanctuary`) | `sanctuary-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Ancient stone temple ruins in Cambodia](https://unsplash.com/photos/ancient-stone-temple-ruins-in-cambodia-diibnywdLNo) (4800×3200) · **sky** [Scenic Landscape with Waterfall](https://www.pexels.com/photo/scenic-landscape-with-waterfall-18175459/) (5172×3448) · frame/fg derived from land | Far Chinberdiev (Unsplash License) · Himash Shavinda (Pexels License) |
+| 04 · The Waterfall Crossing (`waterfall`) | `waterfall-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Waterfalls streaming in bay of tropical forest](https://www.pexels.com/photo/waterfalls-streaming-in-bay-of-tropical-forest-5984861/) (5472×3648) · **sky** [Serene Kuang Si Waterfall in Laos](https://www.pexels.com/photo/serene-kuang-si-waterfall-in-laos-31504654/) (5472×3078) · **fg** Scenic Landscape with Waterfall (5172×3448) · frame derived from land | Milada Vigerova · Mykhailo Petrushchak · Himash Shavinda, Pexels License |
+| 05 · The Forest Observatory (`observatory`) | `observatory-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Silhouette of Mountains](https://www.pexels.com/photo/silhouette-of-mountains-10178910/) (6000×4000) · **sky** [Mountains emerge from a sea of clouds at sunrise](https://unsplash.com/photos/mountains-emerge-from-a-sea-of-clouds-at-sunrise-e1GwbuNrstg) (4000×6000) · **frame** Majestic Walking Ficus (5760×3840) · **fg** Green ferns on a black background | Ivan Larin (Pexels License) · Santosh Ghimire · BD Jewel · Kendal (Unsplash License) |
 
-All WordPress Photo Directory files are released under CC0; the OpenGameArt
-pack is also CC0. The source files were cropped, colour-graded and compressed
-locally — no external image is hotlinked at runtime.
+Leaf accents composited into the `frame` / `fg` plates (luminance/chroma
+masked, blurred and tinted to the scene):
+
+| Source file | Source photograph | Author / license |
+| --- | --- | --- |
+| `fern-black` | [Green ferns on a black background](https://unsplash.com/photos/green-ferns-on-a-black-background-hnysCJrPpkc) | Kendal, Unsplash License |
+| `palm` | [A close up of some leaves](https://unsplash.com/photos/a-close-up-of-some-leaves-9ijFYBf9hj4) | Colin + Meg, Unsplash License |
+| `fern-single` | [Photo of green fern plant](https://unsplash.com/photos/photo-of-green-fern-plant-vfMcy-DkvIA) | Jack Cohen, Unsplash License |
+| `fern-bush` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-lkpW4VC_dqI) | Sebastian Hans, Unsplash License |
+| `fern-dark` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-dSqWwzrLJaQ) | hannah grace, Unsplash License |
+
+No illustrated/vector forest art is loaded by the home journey, and the runtime adds
+no extra image assets beyond these plates. Everything layered over them is procedural:
+
+- `WaterfallFx.tsx` + `waterfallShader.ts` — the Waterfall Crossing's land plate is
+  re-drawn through a WebGL fragment shader that isolates the white-water pixels by
+  colour and animates only those (three flow layers, coherent ribbons, bounded
+  advection of the photograph's own cascade texture, plunge-pool refraction, glints,
+  shoreline foam and reflection streaks). A stacked Canvas 2D layer adds additive mist
+  puffs and ballistic spray droplets. If WebGL is unavailable the graded plate shows
+  unchanged and the mist layer still runs.
+- `JungleSpores.tsx` — one 1× canvas at ~30fps for fireflies/spores, dust, pollen and
+  occasional wind-blown leaves, with density/palette taken from each chapter's
+  `atmosphere` config in `forestScenes.ts`.
+- CSS keyframes in `jungle-journey.css` — canopy/foreground sway on uneven gusts,
+  pointer-depth parallax, volumetric light rays, drifting haze, breathing key light and
+  distant bird silhouettes (inline SVG). All pause on covered/cold chapters and are
+  disabled under `prefers-reduced-motion`.
 
 ## Design rationale
 

@@ -1,216 +1,248 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- environment plates are pre-sized
-   AVIF/WebP art loaded through <picture>/lazy hydration, not content images. */
-
-import { useCallback, useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import { usePrefersReducedMotion } from "@/lib/hooks";
+import { JourneyHud } from "./JourneyHud";
 import { JungleSpores } from "./JungleSpores";
+import { WaterfallFx } from "./WaterfallFx";
+import {
+  JOURNEY_SCENES,
+  LAYER_NAMES,
+  type ForestScene,
+  type JourneySceneId,
+} from "./forestScenes";
 
-type SceneId = "entrance" | "explorer" | "skills" | "forest" | "final";
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-interface JourneyPlate {
-  src: string;
-  width: number;
-  height: number;
-  slot: "a" | "b" | "c" | "d";
-  depth: number;
-  dir: 1 | -1;
-  /** Kept on phones (the mobile composition uses fewer, hand-placed plates). */
-  mobile: boolean;
-  fungus?: boolean;
+type PlateLayer = "sky" | "land" | "frame" | "fg";
+type Pose = { scale: number; x: number; y: number; rot: number };
+type Poses = Record<"arrival" | "settled" | "depart", Record<PlateLayer, Pose>>;
+
+/**
+ * Three camera stations per chapter. Depth ordering drives everything:
+ * the sky barely drifts, the landmark pushes forward slowly, the canopy
+ * frame swings past the lens and the foreground rushes by fastest — laterally
+ * and in scale — so the scrub reads as walking through real space.
+ */
+function posesFor(bend: 1 | -1): Poses {
+  return {
+    settled: {
+      sky: { scale: 1.045, x: 0, y: 0, rot: 0 },
+      land: { scale: 1.035, x: 0, y: 0, rot: 0 },
+      frame: { scale: 1.05, x: 0, y: 0, rot: 0 },
+      fg: { scale: 1.07, x: 0, y: 0, rot: 0 },
+    },
+    // Camera emerges from foliage: foreground leaves are close and off to the
+    // side, then settle back as the clearing opens up.
+    arrival: {
+      sky: { scale: 1.085, x: -bend * 0.25, y: 0.9, rot: 0 },
+      land: { scale: 1.14, x: -bend * 0.9, y: 2.2, rot: bend * 0.15 },
+      frame: { scale: 1.32, x: bend * 3.8, y: 5.2, rot: bend * 0.9 },
+      fg: { scale: 1.58, x: bend * 8, y: 9.5, rot: bend * 1.7 },
+    },
+    // Passing through toward the next landmark.
+    depart: {
+      sky: { scale: 1.07, x: bend * 0.45, y: -0.9, rot: 0 },
+      land: { scale: 1.11, x: bend * 1.3, y: -2.1, rot: -bend * 0.12 },
+      frame: { scale: 1.24, x: bend * 3.4, y: -3.2, rot: -bend * 0.55 },
+      fg: { scale: 1.42, x: bend * 6.8, y: -4.4, rot: -bend * 1.3 },
+    },
+  };
 }
 
-interface JourneyScene {
-  id: SceneId;
-  number: string;
-  label: string;
-  href: string;
-  plates: JourneyPlate[];
+const LAYER_ORIGINS: Record<PlateLayer, string> = {
+  sky: "50% 52%",
+  land: "50% 52%",
+  frame: "50% 36%",
+  fg: "50% 72%",
+};
+
+/** DOM ids of the content zones that sit in the server-rendered fallback. */
+function zoneElements(sceneEls: HTMLElement[]): HTMLElement[] {
+  const root = document.querySelector<HTMLElement>("[data-journey-root]");
+  if (!root) return [];
+  const known = new Set(sceneEls.map((el) => el.dataset.jjScene));
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-journey-zone]")).filter((zone) => {
+    const id = zone.dataset.journeyZone;
+    return Boolean(id && known.has(id));
+  });
 }
 
 /**
- * Five chapters, five photographic environments.
- *
- * Every background is a pre-graded 16:9 (desktop) / 9:16 (phone) plate and
- * every foreground element is a locally hosted, alpha-cut foliage plate.
- * Layers are driven exclusively by transform/opacity in GSAP.
+ * Photographic plate. Every layer is loaded eagerly and decoded before its
+ * scene is allowed to paint: the browser handles the desktop / mobile
+ * <picture> swap natively, so nothing about a plate's sources is rewritten
+ * mid-scroll (which used to blank frames on resize / fast scrolling).
  */
-const SCENES: JourneyScene[] = [
-  {
-    id: "entrance",
-    number: "01",
-    label: "The Entrance",
-    href: "#journey-entrance",
-    plates: [
-      { src: "/assets/jungle/monstera-leaf.webp", width: 1471, height: 1500, slot: "a", depth: 1.15, dir: 1, mobile: true },
-      { src: "/environment/quick/fern-near.webp", width: 950, height: 1424, slot: "b", depth: 0.85, dir: -1, mobile: false },
-      { src: "/environment/quick/branch-lit.webp", width: 596, height: 1360, slot: "c", depth: 0.62, dir: 1, mobile: false },
-      { src: "/assets/jungle/frond-fine.webp", width: 667, height: 1000, slot: "d", depth: 0.55, dir: -1, mobile: false },
-    ],
-  },
-  {
-    id: "explorer",
-    number: "02",
-    label: "The Explorer",
-    href: "#journey-explorer",
-    plates: [
-      { src: "/assets/jungle/fern-fan.webp", width: 733, height: 1100, slot: "a", depth: 1.0, dir: -1, mobile: true },
-      { src: "/assets/jungle/frond-fine.webp", width: 667, height: 1000, slot: "b", depth: 0.78, dir: 1, mobile: false },
-      { src: "/assets/jungle/monstera-leaf.webp", width: 1471, height: 1500, slot: "c", depth: 1.12, dir: -1, mobile: false },
-      { src: "/environment/quick/branch-near.webp", width: 748, height: 1709, slot: "d", depth: 0.6, dir: 1, mobile: false },
-    ],
-  },
-  {
-    id: "skills",
-    number: "03",
-    label: "The Skills Clearing",
-    href: "#journey-skills",
-    plates: [
-      { src: "/assets/jungle/monstera-leaf.webp", width: 1471, height: 1500, slot: "a", depth: 1.05, dir: -1, mobile: true },
-      { src: "/environment/quick/fern-near.webp", width: 950, height: 1424, slot: "b", depth: 0.86, dir: 1, mobile: false },
-      { src: "/environment/quick/fungus-b.webp", width: 480, height: 480, slot: "c", depth: 0.5, dir: -1, mobile: true, fungus: true },
-      { src: "/assets/jungle/frond-fine.webp", width: 667, height: 1000, slot: "d", depth: 0.6, dir: 1, mobile: false },
-    ],
-  },
-  {
-    id: "forest",
-    number: "04",
-    label: "The Project Forest",
-    href: "#journey-forest",
-    plates: [
-      { src: "/assets/jungle/monstera-leaf.webp", width: 1471, height: 1500, slot: "a", depth: 1.15, dir: 1, mobile: true },
-      { src: "/environment/quick/fern-near.webp", width: 950, height: 1424, slot: "b", depth: 0.88, dir: -1, mobile: false },
-      { src: "/environment/quick/branch-near.webp", width: 748, height: 1709, slot: "c", depth: 0.62, dir: -1, mobile: false },
-      { src: "/environment/quick/vine-near.webp", width: 504, height: 1900, slot: "d", depth: 0.54, dir: 1, mobile: false },
-    ],
-  },
-  {
-    id: "final",
-    number: "05",
-    label: "The Final Destination",
-    href: "#journey-final",
-    plates: [
-      { src: "/assets/jungle/monstera-leaf.webp", width: 1471, height: 1500, slot: "a", depth: 1.05, dir: -1, mobile: true },
-      { src: "/assets/jungle/fern-fan.webp", width: 733, height: 1100, slot: "b", depth: 0.94, dir: 1, mobile: true },
-      { src: "/environment/quick/fungus-b.webp", width: 480, height: 480, slot: "c", depth: 0.5, dir: -1, mobile: false, fungus: true },
-      { src: "/environment/quick/vine-near.webp", width: 504, height: 1900, slot: "d", depth: 0.56, dir: 1, mobile: false },
-    ],
-  },
-];
+function PlatePicture({
+  landmark,
+  layer,
+  priority = "auto",
+}: {
+  landmark: string;
+  layer: PlateLayer;
+  priority?: "high" | "low" | "auto";
+}) {
+  const base = `/assets/forest/${landmark}`;
+  const mobile = (ext: string) => `${base}-mobile-${layer}.${ext}`;
+  const desktop = (ext: string) => `${base}-desktop-${layer}.${ext}`;
 
-const EAGER_PLATE = SCENES[0].plates[0];
+  return (
+    <picture className="jj-picture">
+      <source media="(max-width: 767px)" type="image/avif" srcSet={mobile("avif")} />
+      <source media="(max-width: 767px)" type="image/webp" srcSet={mobile("webp")} />
+      <source type="image/avif" srcSet={desktop("avif")} />
+      <source type="image/webp" srcSet={desktop("webp")} />
+      <img
+        src={desktop("webp")}
+        alt=""
+        width={3072}
+        height={1728}
+        loading="eager"
+        decoding="async"
+        draggable={false}
+        fetchPriority={priority}
+      />
+    </picture>
+  );
+}
 
-function SceneLayer({
+/** Distant flock crossing the open sky of a chapter, a few birds at a time. */
+function DistantBirds({ period, index }: { period: number; index: number }) {
+  return (
+    <div className="jj-fauna">
+      {[0, 1, 2].map((n) => (
+        <span
+          key={n}
+          className={`jj-bird jj-bird--${n + 1}`}
+          style={
+            {
+              "--bird-cycle": `${period}s`,
+              "--bird-delay": `${n * 0.85 + index * 2.9}s`,
+              "--bird-y": `${(n === 0 ? 23 : n === 1 ? 19.5 : 27) + index * 1.2}%`,
+              "--bird-scale": `${1 - n * 0.14}`,
+            } as CSSProperties
+          }
+        >
+          <span className="jj-bird-track">
+            <svg className="jj-bird-svg" viewBox="-26 -10 52 20" aria-hidden="true">
+              <path
+                className="jj-bird-wing"
+                d="M0 0 C -5 -6 -14 -8 -23 -4 C -15 1 -7 3 0 1 Z"
+              />
+              <path
+                className="jj-bird-wing jj-bird-wing--r"
+                d="M0 0 C 5 -6 14 -8 23 -4 C 15 1 7 3 0 1 Z"
+              />
+            </svg>
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const JourneySceneLayer = memo(function JourneySceneLayer({
   scene,
   index,
-  onEntranceLoad,
+  warm,
+  waterfallAwake,
+  reduced,
 }: {
-  scene: JourneyScene;
+  scene: ForestScene;
   index: number;
-  onEntranceLoad: () => void;
+  warm: boolean;
+  waterfallAwake: boolean;
+  reduced: boolean;
 }) {
-  const eager = index === 0;
-  const base = `/assets/jungle/${scene.id}`;
+  const isFirst = index === 0;
+  const isWaterfall = scene.landmark === "waterfall";
+  const atmo = scene.atmosphere;
+  const style = {
+    "--jj-tint": atmo.tint,
+    "--jj-haze-rgb": atmo.hazeTint,
+    "--jj-rays": atmo.rays,
+    "--jj-haze": atmo.haze,
+    "--jj-light-x": `${atmo.lightX}%`,
+    "--jj-light-y": `${atmo.lightY}%`,
+    "--jj-sway-frame": `${21 + index * 2.4}s`,
+    "--jj-sway-fg": `${15 + index * 1.9}s`,
+    "--jj-sway-delay": `${-index * 3.1}s`,
+  } as CSSProperties;
 
   return (
     <div
       className="jj-scene"
       data-jj-scene={scene.id}
+      data-jj-landmark={scene.landmark}
       data-jj-index={index}
+      data-jj-warm={warm ? "true" : "false"}
+      style={style}
       aria-hidden="true"
     >
-      <div className="jj-bg" data-jj-bg>
-        <picture className="jj-picture">
-          {eager ? (
-            <>
-              <source media="(max-width: 767px)" type="image/avif" srcSet={`${base}-mobile.avif`} />
-              <source media="(max-width: 767px)" type="image/webp" srcSet={`${base}-mobile.webp`} />
-              <source type="image/avif" srcSet={`${base}-desktop.avif`} />
-              <source type="image/webp" srcSet={`${base}-desktop.webp`} />
-              <img
-                src={`${base}-desktop.webp`}
-                alt=""
-                width={1920}
-                height={1080}
-                fetchPriority="high"
-                decoding="async"
-                draggable={false}
-                onLoad={onEntranceLoad}
-                onError={onEntranceLoad}
-              />
-            </>
-          ) : (
-            <>
-              <source media="(max-width: 767px)" type="image/avif" data-jj-srcset={`${base}-mobile.avif`} />
-              <source media="(max-width: 767px)" type="image/webp" data-jj-srcset={`${base}-mobile.webp`} />
-              <source type="image/avif" data-jj-srcset={`${base}-desktop.avif`} />
-              <source type="image/webp" data-jj-srcset={`${base}-desktop.webp`} />
-              <img
-                data-jj-src={`${base}-desktop.webp`}
-                alt=""
-                width={1920}
-                height={1080}
-                decoding="async"
-                draggable={false}
-              />
-            </>
-          )}
-        </picture>
+      <div className="jj-layer jj-layer--sky" data-jj-layer="sky">
+        <PlatePicture
+          landmark={scene.landmark}
+          layer="sky"
+          priority={isFirst ? "high" : "low"}
+        />
       </div>
 
-      <div className="jj-scene-tint" />
-      <div className="jj-glow" />
+      <div className="jj-layer jj-layer--land" data-jj-layer="land">
+        <div className="jj-visual">
+          <PlatePicture
+            landmark={scene.landmark}
+            layer="land"
+            priority={isFirst ? "high" : "low"}
+          />
+          {isWaterfall ? <WaterfallFx awake={waterfallAwake} reduced={reduced} /> : null}
+        </div>
+      </div>
 
-      {scene.plates.map((plate) => {
-        const isEagerPlate = eager && plate.slot === EAGER_PLATE.slot;
-        return (
-          <div
-            key={plate.slot}
-            className={[
-              "jj-plate",
-              `jj-plate--${plate.slot}`,
-              plate.mobile ? "jj-plate--mobile" : "",
-              plate.fungus ? "jj-plate--fungus" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            <div
-              className="jj-plate-move"
-              data-jj-depth={plate.depth}
-              data-jj-dir={plate.dir}
-            >
-              {isEagerPlate ? (
-                <img
-                  src={plate.src}
-                  width={plate.width}
-                  height={plate.height}
-                  alt=""
-                  draggable={false}
-                  decoding="async"
-                  fetchPriority="high"
-                />
-              ) : (
-                <img
-                  data-jj-src={plate.src}
-                  width={plate.width}
-                  height={plate.height}
-                  alt=""
-                  draggable={false}
-                  decoding="async"
-                />
-              )}
-            </div>
-          </div>
-        );
-      })}
+      <div className="jj-grade" />
+
+      {/* Living atmosphere: key light breathing, drifting haze, distant
+          birds, volumetric rays. All independent of scroll. */}
+      <div className="jj-light">
+        <span className="jj-light-glow" />
+      </div>
+      <div className="jj-haze">
+        <span className="jj-haze-blob jj-haze-blob--a" />
+        <span className="jj-haze-blob jj-haze-blob--b" />
+      </div>
+      {atmo.birds > 0 ? <DistantBirds period={atmo.birds} index={index} /> : null}
+      <div className="jj-rays">
+        <span className="jj-ray jj-ray--a" />
+        <span className="jj-ray jj-ray--b" />
+        <span className="jj-ray jj-ray--c" />
+      </div>
+
+      <div className="jj-layer jj-layer--frame" data-jj-layer="frame">
+        <div className="jj-sway jj-sway--frame">
+          <PlatePicture landmark={scene.landmark} layer="frame" priority={isFirst ? "auto" : "low"} />
+        </div>
+      </div>
+
+      <div className="jj-layer jj-layer--fg" data-jj-layer="fg">
+        <div className="jj-sway jj-sway--fg">
+          <PlatePicture landmark={scene.landmark} layer="fg" priority={isFirst ? "auto" : "low"} />
+        </div>
+      </div>
+
+      {/* Scrub-only mist veil that softens the hand-off between chapters. */}
+      <div className="jj-mistveil" />
     </div>
   );
-}
+});
 
 export function JungleJourney() {
   const worldRef = useRef<HTMLDivElement>(null);
+  const [activeId, setActiveId] = useState<JourneySceneId>("entrance");
+  const reducedMotion = usePrefersReducedMotion();
 
   const markPainted = useCallback(() => {
     const world = worldRef.current;
@@ -222,620 +254,482 @@ export function JungleJourney() {
     });
   }, []);
 
+  /* ----------------------------------------------------------------
+     Paint gate: every scene waits until its four photographic plates
+     have decoded, then becomes eligible for GSAP's opacity/visibility.
+     The entrance also lifts the boot veil at that point.
+  ---------------------------------------------------------------- */
   useEffect(() => {
     const world = worldRef.current;
     if (!world) return;
+    let cancelled = false;
+
+    const decoded = (img: HTMLImageElement) =>
+      new Promise<void>((resolve) => {
+        const finish = () => {
+          if (img.naturalWidth > 0 && typeof img.decode === "function") {
+            img.decode().then(
+              () => resolve(),
+              () => resolve(),
+            );
+          } else {
+            resolve();
+          }
+        };
+        if (img.complete) {
+          finish();
+        } else {
+          img.addEventListener("load", finish, { once: true });
+          img.addEventListener("error", () => resolve(), { once: true });
+        }
+      });
 
     const sceneEls = Array.from(world.querySelectorAll<HTMLElement>("[data-jj-scene]"));
-    const sceneById = new Map<string, HTMLElement>();
-    for (const el of sceneEls) {
-      const id = el.dataset.jjScene;
-      if (id) sceneById.set(id, el);
-    }
-
-    const rootEl = document.querySelector<HTMLElement>("[data-journey-root]");
-    const zoneEls = rootEl
-      ? Array.from(rootEl.querySelectorAll<HTMLElement>("[data-journey-zone]")).filter((zone) => {
-          const id = zone.dataset.journeyZone;
-          return Boolean(id && sceneById.has(id));
-        })
-      : [];
-
-    const footer = document.querySelector<HTMLElement>("body > footer");
-    const hudLinks = Array.from(world.ownerDocument.querySelectorAll<HTMLElement>("[data-jj-hud]"));
-    const currentNum = document.querySelector<HTMLElement>("[data-jj-current-num]");
-    const currentLabel = document.querySelector<HTMLElement>("[data-jj-current-label]");
-    const cameraEl = world.querySelector<HTMLElement>(".jj-camera");
-
-    // ---------------------------------------------------------------
-    // Lazy assets: only the active/approaching chapter loads its plates.
-    // Desktop-only foreground plates are skipped on phones, and hydrated
-    // if the viewport later grows past the mobile breakpoint.
-    // ---------------------------------------------------------------
-    const hydratePlates = (sceneEl: HTMLElement) => {
-      sceneEl.querySelectorAll<HTMLImageElement>("img[data-jj-src]").forEach((img) => {
-        const plate = img.closest<HTMLElement>(".jj-plate");
-        if (plate && plate.getClientRects().length === 0) return;
-        const value = img.dataset.jjSrc;
-        if (!value) return;
-        img.src = value;
-        img.removeAttribute("data-jj-src");
+    for (const sceneEl of sceneEls) {
+      const imgs = Array.from(sceneEl.querySelectorAll<HTMLImageElement>("img"));
+      Promise.all(imgs.map(decoded)).then(() => {
+        if (cancelled) return;
+        sceneEl.dataset.jjReady = "true";
+        if (sceneEl.dataset.jjScene === JOURNEY_SCENES[0].id) markPainted();
       });
-    };
-
-    const deferredHydration = new Set<number>();
-
-    const hydrateLater = (sceneEl: HTMLElement) => {
-      // The entrance's primary leaf and background are already eager; load
-      // its secondary framing plates just after first paint so they never
-      // compete with the hero for the critical path.
-      const timer = window.setTimeout(() => {
-        deferredHydration.delete(timer);
-        hydratePlates(sceneEl);
-      }, 280);
-      deferredHydration.add(timer);
-    };
-
-    const upgradeSources = (sceneEl: HTMLElement) => {
-      if (sceneEl.dataset.jjLoaded === "true") return;
-      sceneEl.dataset.jjLoaded = "true";
-      sceneEl.querySelectorAll<HTMLSourceElement>("source[data-jj-srcset]").forEach((source) => {
-        const value = source.dataset.jjSrcset;
-        if (!value) return;
-        source.srcset = value;
-        source.removeAttribute("data-jj-srcset");
-      });
-    };
-
-    const activateScene = (sceneEl: HTMLElement | undefined) => {
-      if (!sceneEl) return;
-      upgradeSources(sceneEl);
-      hydratePlates(sceneEl);
-    };
-
-    const activateForZone = (zone: HTMLElement) => {
-      const id = zone.dataset.journeyZone;
-      if (id) activateScene(sceneById.get(id));
-    };
-
-    if (zoneEls.length > 0) {
-      const firstId = zoneEls[0].dataset.journeyZone;
-      const firstSceneEl = firstId ? sceneById.get(firstId) : undefined;
-      if (firstSceneEl) {
-        upgradeSources(firstSceneEl);
-        // Always schedule (not only on first upgrade): under React Strict
-        // Mode the effect re-runs against the same DOM, where the scene is
-        // already marked loaded but its deferred plates still need hydrating.
-        hydrateLater(firstSceneEl);
-      }
     }
 
-    let zoneObserver: IntersectionObserver | null = null;
-    if ("IntersectionObserver" in window && zoneEls.length > 0) {
-      zoneObserver = new IntersectionObserver(
-        (entries, observer) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            activateForZone(entry.target as HTMLElement);
-            observer.unobserve(entry.target);
-          }
-        },
-        // No rootMargin: the next chapter starts loading as soon as it enters
-        // the viewport, not at page load. threshold 0.01 keeps the adjacent
-        // below-the-fold zone from intersecting at scroll 0.
-        { rootMargin: "0px", threshold: 0.01 },
-      );
-      zoneEls.forEach((zone) => zoneObserver?.observe(zone));
-    } else {
-      sceneEls.forEach((el) => activateScene(el));
-    }
-
-    let resizeTimer = 0;
-    const onResize = () => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        sceneEls.forEach((el) => {
-          if (el.dataset.jjLoaded === "true") hydratePlates(el);
-        });
-      }, 200);
+    return () => {
+      cancelled = true;
     };
-    window.addEventListener("resize", onResize, { passive: true });
+  }, [markPainted]);
 
-    // Boot veil hand-off: cached images may already be complete.
-    const entranceImg = world.querySelector<HTMLImageElement>(
-      '[data-jj-scene="entrance"] .jj-bg img',
-    );
-    if (entranceImg?.complete) markPainted();
+  /* ----------------------------------------------------------------
+     GSAP + ScrollTrigger — one scrubbed timeline per chapter, one
+     shared playhead per chapter, layers moving at four depths plus
+     scrub-revealed FX (rays, key light, mist veil). All triggers live
+     inside useGSAP's context and revert on cleanup.
+  ---------------------------------------------------------------- */
+  useGSAP(
+    () => {
+      const world = worldRef.current;
+      if (!world || reducedMotion) return;
 
-    // ---------------------------------------------------------------
-    // Scroll motion (GSAP + ScrollTrigger), reduced-motion fallback.
-    // ---------------------------------------------------------------
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let disposed = false;
-    let runId = 0;
-    let ctx: { revert: () => void } | null = null;
-    const createdTriggers: Array<{ kill: (revert?: boolean) => void }> = [];
-    const runCleanups: Array<() => void> = [];
-    let scrollTimer = 0;
+      const sceneEls = Array.from(world.querySelectorAll<HTMLElement>("[data-jj-scene]"));
+      const zoneEls = zoneElements(sceneEls);
+      if (zoneEls.length === 0) return;
 
-    const markScrolling = () => {
-      if (world.dataset.jjScrolling !== "true") {
-        world.dataset.jjScrolling = "true";
-      }
-      window.clearTimeout(scrollTimer);
-      scrollTimer = window.setTimeout(() => {
-        delete world.dataset.jjScrolling;
-      }, 180);
-    };
-
-    const setActiveChapter = (sceneId: string) => {
-      const scene = SCENES.find((item) => item.id === sceneId);
-      if (!scene) return;
-      for (const link of hudLinks) {
-        const on = link.dataset.jjHud === sceneId;
-        link.classList.toggle("is-active", on);
-        if (on) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      }
-      if (currentNum) currentNum.textContent = scene.number;
-      if (currentLabel) currentLabel.textContent = scene.label;
-    };
-
-    const cleanupRun = () => {
-      for (const cleanup of runCleanups.splice(0)) cleanup();
-      for (const trigger of createdTriggers.splice(0)) trigger.kill();
-      ctx?.revert();
-      ctx = null;
-      window.clearTimeout(scrollTimer);
-      delete world.dataset.jjScrolling;
-      delete world.dataset.jjReduced;
+      const sceneById = new Map<string, HTMLElement>();
       for (const el of sceneEls) {
-        el.classList.remove("is-active", "is-current");
-        delete el.dataset.jjCovered;
+        const id = el.dataset.jjScene;
+        if (id) sceneById.set(id, el);
       }
-    };
+      const footer = document.querySelector<HTMLElement>("body > footer");
 
-    const setupReduced = () => {
-      world.dataset.jjReduced = "true";
-      const setCurrent = (sceneId: string) => {
-        for (const el of sceneEls) {
-          el.classList.toggle("is-current", el.dataset.jjScene === sceneId);
+      // Mobile browser chrome collapsing/expanding fires viewport resizes that
+      // would otherwise trigger refreshes and scrub jumps mid-scroll.
+      ScrollTrigger.config({ ignoreMobileResize: true });
+
+      const getLayer = (sceneEl: HTMLElement, layer: PlateLayer) =>
+        sceneEl.querySelector<HTMLElement>(`[data-jj-layer="${layer}"]`);
+      const getFx = (sceneEl: HTMLElement) => ({
+        rays: sceneEl.querySelector<HTMLElement>(".jj-rays"),
+        light: sceneEl.querySelector<HTMLElement>(".jj-light"),
+        veil: sceneEl.querySelector<HTMLElement>(".jj-mistveil"),
+      });
+
+      // A chapter stops painting only once the chapter stacked directly above
+      // it is opaque (>= 0.999) and resumes the instant that chapter begins
+      // fading (< 0.997). Both thresholds sit inside 0.3% opacity, so the
+      // discrete visibility flip is below perception while the hysteresis band
+      // keeps it from chattering around the boundary. The outgoing chapter
+      // never fades out underneath the incoming one, so the crossfade can
+      // never dip to the page background (the classic dark "flash").
+      type CoverEntry = { sceneEl: HTMLElement; nextSceneEl: HTMLElement; covered: boolean };
+      const coverEntries: CoverEntry[] = [];
+      const COVER_ON = 0.999;
+      const COVER_OFF = 0.997;
+      const syncCovered = () => {
+        for (const entry of coverEntries) {
+          const nextOpacity = Number.parseFloat(entry.nextSceneEl.style.opacity || "0");
+          const shouldCover = entry.covered ? nextOpacity >= COVER_OFF : nextOpacity >= COVER_ON;
+          if (shouldCover === entry.covered) continue;
+          entry.covered = shouldCover;
+          if (entry.covered) entry.sceneEl.dataset.jjCovered = "true";
+          else delete entry.sceneEl.dataset.jjCovered;
         }
-        setActiveChapter(sceneId);
+        // Mark which scenes are actually on screen (>1% opaque and not yet
+        // covered) so heavy canvas layers (the waterfall) can pause when idle.
+        for (const sceneEl of sceneEls) {
+          const opacity = Number.parseFloat(sceneEl.style.opacity || "1");
+          const isCovered = sceneEl.dataset.jjCovered === "true";
+          if (!isCovered && opacity > 0.01) sceneEl.dataset.jjLive = "true";
+          else delete sceneEl.dataset.jjLive;
+        }
       };
-      setCurrent(SCENES[0].id);
 
-      if (!("IntersectionObserver" in window) || zoneEls.length === 0) {
-        sceneEls.forEach((el) => activateScene(el));
-        return;
+      const viewportHeight = Math.max(1, window.innerHeight);
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - viewportHeight);
+      const scrollY = window.scrollY || 0;
+
+      // Initial poses. The first scene starts settled in; every following
+      // scene starts "further away" (arrival pose) and fades in as it settles.
+      sceneEls.forEach((el) => {
+        const scene = JOURNEY_SCENES.find((item) => item.id === el.dataset.jjScene);
+        if (!scene) return;
+        const isFirst = scene.id === JOURNEY_SCENES[0].id;
+        const poses = posesFor(scene.bend);
+        delete el.dataset.jjCovered;
+        delete el.dataset.jjLive;
+        gsap.set(el, { autoAlpha: isFirst ? 1 : 0 });
+        for (const layer of LAYER_NAMES) {
+          const layerEl = getLayer(el, layer);
+          if (!layerEl) continue;
+          const pose = poses[isFirst ? "settled" : "arrival"][layer];
+          gsap.set(layerEl, {
+            scale: pose.scale,
+            xPercent: pose.x,
+            yPercent: pose.y,
+            rotation: pose.rot,
+            transformOrigin: LAYER_ORIGINS[layer],
+            force3D: true,
+          });
+        }
+        const fx = getFx(el);
+        gsap.set(fx.veil, { opacity: 0 });
+        gsap.set(fx.rays, { opacity: isFirst ? 1 : 0, yPercent: 0 });
+        gsap.set(fx.light, { opacity: isFirst ? 1 : 0, scale: 1 });
+      });
+
+      zoneEls.forEach((zone, index) => {
+        const id = zone.dataset.journeyZone as JourneySceneId | undefined;
+        const scene = JOURNEY_SCENES.find((item) => item.id === id);
+        const sceneEl = id ? sceneById.get(id) : undefined;
+        if (!scene || !sceneEl || !id) return;
+
+        const isFirst = index === 0;
+        const nextZone = zoneEls[index + 1];
+        const nextSceneEl = nextZone
+          ? sceneById.get(nextZone.dataset.journeyZone ?? "")
+          : undefined;
+        const poses = posesFor(scene.bend);
+        const fx = getFx(sceneEl);
+
+        const zoneTop = zone.getBoundingClientRect().top + scrollY;
+        const nextTop = nextZone
+          ? nextZone.getBoundingClientRect().top + scrollY
+          : maxScroll + viewportHeight;
+        const startY = isFirst ? 0 : zoneTop - 0.92 * viewportHeight;
+        const endY = nextZone ? nextTop - 0.42 * viewportHeight : maxScroll;
+        const totalPx = Math.max(1, endY - startY);
+        // Incoming chapters fade and settle over the first 64vh of their span;
+        // the rest of the chapter is forward travel.
+        const fadePx = isFirst ? 0 : Math.max(1, Math.min(totalPx, 0.64 * viewportHeight));
+        const travelPx = Math.max(1, totalPx - fadePx);
+
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: zone,
+            start: isFirst ? "top top" : "top 92%",
+            endTrigger: nextZone ?? footer ?? zone,
+            end: nextZone ? "top 42%" : "bottom bottom",
+            scrub: 0.85,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        // 1. Arrival: crossfade while the camera settles out of a closer,
+        //    laterally offset pose. Light rays and key light swell in, and a
+        //    soft mist veil peaks mid-hand-off so chapters dissolve into each
+        //    other instead of cutting.
+        if (!isFirst) {
+          tl.to(sceneEl, { autoAlpha: 1, duration: fadePx, ease: "power1.inOut" }, 0);
+          for (const layer of LAYER_NAMES) {
+            const layerEl = getLayer(sceneEl, layer);
+            if (!layerEl) continue;
+            const settled = poses.settled[layer];
+            tl.to(
+              layerEl,
+              {
+                scale: settled.scale,
+                xPercent: settled.x,
+                yPercent: settled.y,
+                rotation: settled.rot,
+                duration: fadePx,
+                ease: "power2.out",
+              },
+              0,
+            );
+          }
+          if (fx.rays) {
+            tl.to(fx.rays, { opacity: 1, duration: fadePx * 1.08, ease: "power1.out" }, 0);
+          }
+          if (fx.light) {
+            tl.to(fx.light, { opacity: 1, duration: fadePx * 1.15, ease: "power1.out" }, 0);
+          }
+          if (fx.veil) {
+            tl.to(fx.veil, { opacity: 1, duration: fadePx * 0.42, ease: "power1.in" }, 0);
+            tl.to(fx.veil, { opacity: 0, duration: fadePx * 0.58, ease: "power1.out" }, fadePx * 0.42);
+          }
+        }
+
+        // 2. Forward travel: every plate pushes toward the viewer at its own
+        //    depth. The foreground passes fastest, the sky almost drifts.
+        for (const layer of LAYER_NAMES) {
+          const layerEl = getLayer(sceneEl, layer);
+          if (!layerEl) continue;
+          const depart = poses.depart[layer];
+          tl.to(
+            layerEl,
+            {
+              scale: depart.scale,
+              xPercent: depart.x,
+              yPercent: depart.y,
+              rotation: depart.rot,
+              duration: travelPx,
+              ease: "none",
+            },
+            fadePx,
+          );
+        }
+        // Parallax on the light layer: beams trail the camera slightly.
+        if (fx.rays) {
+          tl.to(fx.rays, { yPercent: -3.2, duration: travelPx, ease: "none" }, fadePx);
+        }
+        if (fx.light) {
+          tl.to(fx.light, { scale: 1.055, duration: travelPx, ease: "none" }, fadePx);
+        }
+
+        // 3. Stop painting the outgoing chapter once the next chapter is
+        //    fully opaque above it (and un-cover on reverse scroll).
+        if (nextSceneEl) {
+          coverEntries.push({ sceneEl, nextSceneEl, covered: false });
+        }
+        tl.eventCallback("onUpdate", syncCovered);
+      });
+
+      // ScrollTrigger may jump straight to a non-zero progress on its first
+      // refresh (e.g. reloading mid-page); run the cover pass once now and
+      // again after every refresh.
+      syncCovered();
+
+      // Chapter HUD triggers — partition the page around the middle (55%) of
+      // the viewport so exactly one landmark is current at any scroll position.
+      zoneEls.forEach((zone, index) => {
+        const id = zone.dataset.journeyZone as JourneySceneId | undefined;
+        if (!id) return;
+        const nextZone = zoneEls[index + 1];
+        ScrollTrigger.create({
+          trigger: zone,
+          start: index === 0 ? "top top" : "top 55%",
+          endTrigger: nextZone ?? footer ?? zone,
+          end: nextZone ? "top 55%" : "bottom bottom",
+          onToggle: (self) => {
+            if (self.isActive) setActiveId(id);
+          },
+          onRefresh: (self) => {
+            if (self.isActive) setActiveId(id);
+          },
+        });
+      });
+
+      // Initial landmark for reloads that land mid-page.
+      {
+        const probe = window.scrollY + viewportHeight * 0.55;
+        let currentId: JourneySceneId = JOURNEY_SCENES[0].id;
+        zoneEls.forEach((zone, index) => {
+          const id = zone.dataset.journeyZone as JourneySceneId | undefined;
+          if (!id || index > JOURNEY_SCENES.length - 1) return;
+          const top = zone.getBoundingClientRect().top + window.scrollY;
+          if (top <= probe) currentId = id;
+        });
+        setActiveId(currentId);
       }
 
-      const observer = new IntersectionObserver(
+      // Layout settles after fonts decode/load; coalesce refreshes to one per
+      // frame so triggers are never refreshed in a tight burst.
+      let disposed = false;
+      let refreshFrame = 0;
+      const refresh = () => {
+        if (disposed || refreshFrame) return;
+        refreshFrame = requestAnimationFrame(() => {
+          refreshFrame = 0;
+          if (disposed) return;
+          ScrollTrigger.refresh();
+          syncCovered();
+        });
+      };
+      refresh();
+      document.fonts?.ready.then(refresh).catch(() => {});
+      window.addEventListener("load", refresh);
+
+      return () => {
+        disposed = true;
+        window.removeEventListener("load", refresh);
+        if (refreshFrame) cancelAnimationFrame(refreshFrame);
+        for (const el of sceneEls) {
+          el.classList.remove("is-current");
+          delete el.dataset.jjCovered;
+          delete el.dataset.jjLive;
+        }
+      };
+    },
+    { scope: worldRef, dependencies: [reducedMotion], revertOnUpdate: true },
+  );
+
+  /* ----------------------------------------------------------------
+     Reduced motion: no GSAP, no scrubbing. IntersectionObserver swaps
+     one static landmark at a time.
+  ---------------------------------------------------------------- */
+  useEffect(() => {
+    const world = worldRef.current;
+    if (!world || !reducedMotion) return;
+    const sceneEls = Array.from(world.querySelectorAll<HTMLElement>("[data-jj-scene]"));
+    const zoneEls = zoneElements(sceneEls);
+    world.dataset.jjReduced = "true";
+
+    const setCurrent = (id: JourneySceneId) => {
+      for (const el of sceneEls) el.classList.toggle("is-current", el.dataset.jjScene === id);
+      setActiveId(id);
+    };
+    setCurrent("entrance");
+
+    let observer: IntersectionObserver | null = null;
+    if ("IntersectionObserver" in window && zoneEls.length > 0) {
+      observer = new IntersectionObserver(
         (entries) => {
-          let currentId: string | null = null;
+          let currentId: JourneySceneId | null = null;
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
-            const id = (entry.target as HTMLElement).dataset.journeyZone;
+            const id = (entry.target as HTMLElement).dataset.journeyZone as
+              | JourneySceneId
+              | undefined;
             if (id) currentId = id;
           }
           if (currentId) setCurrent(currentId);
         },
         { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
       );
-      zoneEls.forEach((zone) => observer.observe(zone));
-      runCleanups.push(() => observer.disconnect());
-    };
-
-    const setupMotion = async (run: number) => {
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
-      if (disposed || run !== runId) return;
-
-      gsap.registerPlugin(ScrollTrigger);
-      // Mobile browser chrome collapsing/expanding fires viewport resizes that
-      // would otherwise trigger refreshes and scrub jumps mid-scroll.
-      ScrollTrigger.config({ ignoreMobileResize: true });
-
-      type CoverEntry = {
-        sceneEl: HTMLElement;
-        nextSceneEl: HTMLElement;
-        covered: boolean;
-      };
-      const coverEntries: CoverEntry[] = [];
-      const activeSyncs: Array<() => void> = [];
-      // A chapter is hidden only once the chapter stacked directly above it
-      // reports opacity 1 (fully opaque), and is revealed the moment that
-      // chapter starts fading again. Reading the next chapter's tweened
-      // opacity (instead of this chapter's own progress) keeps the two scrub
-      // smoothing tweens from racing each other at the boundary.
-      const syncCovered = () => {
-        for (const entry of coverEntries) {
-          const nextOpacity = Number.parseFloat(entry.nextSceneEl.style.opacity || "0");
-          const shouldCover = nextOpacity >= 0.999;
-          if (shouldCover === entry.covered) continue;
-          entry.covered = shouldCover;
-          if (entry.covered) entry.sceneEl.dataset.jjCovered = "true";
-          else delete entry.sceneEl.dataset.jjCovered;
-        }
-      };
-
-      ctx = gsap.context(() => {
-        const firstScene = sceneById.get(SCENES[0].id);
-        const viewportHeight = Math.max(1, window.innerHeight);
-        const maxScroll = Math.max(
-          0,
-          document.documentElement.scrollHeight - viewportHeight,
-        );
-
-        // Initial poses for every chapter.
-        for (const el of sceneEls) {
-          const isFirst = el === firstScene;
-          delete el.dataset.jjCovered;
-          gsap.set(el, { autoAlpha: isFirst ? 1 : 0 });
-          const bg = el.querySelector<HTMLElement>("[data-jj-bg]");
-          if (bg) {
-            gsap.set(bg, {
-              scale: isFirst ? 1.07 : 1.16,
-              yPercent: isFirst ? 0 : -4,
-              xPercent: 0,
-              transformOrigin: "50% 56%",
-            });
-          }
-          const moves = Array.from(el.querySelectorAll<HTMLElement>("[data-jj-depth]"));
-          moves.forEach((move, moveIndex) => {
-            const depth = Number(move.dataset.jjDepth ?? "1");
-            const dir = Number(move.dataset.jjDir ?? (moveIndex % 2 === 0 ? 1 : -1));
-            gsap.set(move, {
-              xPercent: dir * (isFirst ? 7 : 9) * depth,
-              yPercent: (isFirst ? 5 : 10) * depth,
-              transformOrigin: "50% 80%",
-            });
-          });
-        }
-        firstScene?.classList.add("is-active");
-
-        type PositionedTrigger = {
-          start: number;
-          end: number;
-          scroll: () => number;
-        };
-
-        zoneEls.forEach((zone, index) => {
-          const id = zone.dataset.journeyZone;
-          const sceneEl = id ? sceneById.get(id) : undefined;
-          if (!sceneEl || !id) return;
-
-          const isFirst = index === 0;
-          const nextZone = zoneEls[index + 1];
-          const bg = sceneEl.querySelector<HTMLElement>("[data-jj-bg]");
-          const moves = Array.from(sceneEl.querySelectorAll<HTMLElement>("[data-jj-depth]"));
-
-          // One scroll-scrubbed timeline per chapter. Timeline time is measured
-          // in scroll pixels: the crossfade/camera settle occupies the first
-          // 50vh, and forward travel occupies the remaining chapter distance.
-          // Both phases share a single playhead, so no two scrub tweens ever
-          // write to the same element/transform.
-          const scrollY = window.scrollY || 0;
-          const zoneTop = zone.getBoundingClientRect().top + scrollY;
-          const nextTop = nextZone
-            ? nextZone.getBoundingClientRect().top + scrollY
-            : maxScroll + viewportHeight;
-          const startY = isFirst ? 0 : zoneTop - 0.92 * viewportHeight;
-          const endY = nextZone ? nextTop - 0.42 * viewportHeight : maxScroll;
-          const totalPx = Math.max(1, endY - startY);
-          const fadePx = isFirst
-            ? 0
-            : Math.max(1, Math.min(totalPx, 0.5 * viewportHeight));
-          const travelPx = Math.max(1, totalPx - fadePx);
-
-          let activeState: boolean | null = null;
-          const syncActive = (self: PositionedTrigger) => {
-            const y = self.scroll();
-            // The final chapter has no successor: keep it live even while
-            // mobile rubber-band scrolling reports values past max scroll.
-            const active = y >= self.start - 2 && (!nextZone || y <= self.end + 2);
-            if (active === activeState) return;
-            activeState = active;
-            sceneEl.classList.toggle("is-active", active);
-          };
-
-          const tl = gsap.timeline({
-            defaults: { ease: "none" },
-            scrollTrigger: {
-              trigger: zone,
-              start: isFirst ? "top top" : "top 92%",
-              endTrigger: nextZone ?? footer ?? zone,
-              end: nextZone ? "top 42%" : "bottom bottom",
-              scrub: 0.9,
-              invalidateOnRefresh: true,
-              onUpdate: (self: PositionedTrigger) => {
-                markScrolling();
-                syncActive(self);
-              },
-              onToggle: syncActive,
-              onRefresh: syncActive,
-            },
-          });
-
-          // ScrollTrigger can run callbacks before start/end settle (notably
-          // on a mid-page reload); re-evaluate against the final values after
-          // every refresh so the current chapter's ambience is never paused.
-          activeSyncs.push(() => {
-            const trigger = tl.scrollTrigger as PositionedTrigger | undefined;
-            if (trigger) syncActive(trigger);
-          });
-
-          // 1. Incoming chapter: crossfade + camera settle from a slightly
-          //    closer position so the new environment walks into place.
-          if (!isFirst) {
-            tl.to(sceneEl, { autoAlpha: 1, duration: fadePx, ease: "power1.inOut" }, 0);
-            if (bg) {
-              tl.fromTo(
-                bg,
-                { scale: 1.16, yPercent: -4, xPercent: 0 },
-                {
-                  scale: 1.07,
-                  yPercent: 0,
-                  xPercent: 0,
-                  duration: fadePx,
-                  ease: "power2.out",
-                },
-                0,
-              );
-            }
-            moves.forEach((move, moveIndex) => {
-              const depth = Number(move.dataset.jjDepth ?? "1");
-              const dir = Number(move.dataset.jjDir ?? (moveIndex % 2 === 0 ? 1 : -1));
-              tl.fromTo(
-                move,
-                { xPercent: dir * 9 * depth, yPercent: 10 * depth },
-                {
-                  xPercent: dir * 2 * depth,
-                  yPercent: 2 * depth,
-                  duration: fadePx,
-                  ease: "power2.out",
-                },
-                0,
-              );
-            });
-          }
-
-          // 2. Forward travel through the chapter: slow camera dolly and
-          //    layered foreground parallax until the next chapter arrives (or
-          //    the page bottom for the final chapter).
-          if (bg) {
-            if (isFirst) {
-              tl.to(
-                bg,
-                { scale: 1.14, yPercent: -2.5, xPercent: -1.2, duration: travelPx, ease: "none" },
-                0,
-              );
-            } else {
-              tl.to(
-                bg,
-                { scale: 1.15, yPercent: -3.5, xPercent: -1, duration: travelPx, ease: "none" },
-                fadePx,
-              );
-            }
-          }
-          moves.forEach((move, moveIndex) => {
-            const depth = Number(move.dataset.jjDepth ?? "1");
-            const dir = Number(move.dataset.jjDir ?? (moveIndex % 2 === 0 ? 1 : -1));
-            if (isFirst) {
-              tl.to(
-                move,
-                {
-                  xPercent: -dir * 5 * depth,
-                  yPercent: -6 * depth,
-                  duration: travelPx,
-                  ease: "none",
-                },
-                0,
-              );
-            } else {
-              tl.to(
-                move,
-                {
-                  xPercent: -dir * 4 * depth,
-                  yPercent: -9 * depth,
-                  duration: travelPx,
-                  ease: "none",
-                },
-                fadePx,
-              );
-            }
-          });
-
-          // 3. Stop painting/pausing this chapter once the next chapter is
-          //    fully opaque above it. Every playhead update re-checks the
-          //    cover state, so the change lands on the same frame as the
-          //    crossfade that justifies it (including during reverse scroll).
-          const nextSceneEl = nextZone
-            ? sceneById.get(nextZone.dataset.journeyZone ?? "")
-            : undefined;
-          if (nextSceneEl) {
-            coverEntries.push({ sceneEl, nextSceneEl, covered: false });
-          }
-          tl.eventCallback("onUpdate", syncCovered);
-        });
-
-        // ScrollTrigger may jump straight to a non-zero progress on its first
-        // refresh (e.g. reloading mid-page); run the cover pass once now and
-        // again after each refresh so already-passed chapters are not left
-        // painted underneath.
-        syncCovered();
-
-        // Chapter HUD: one ScrollTrigger per zone, partitioned around the
-        // middle of the viewport, so exactly one chapter is current.
-        zoneEls.forEach((zone, index) => {
-          const id = zone.dataset.journeyZone;
-          if (!id) return;
-          const nextZone = zoneEls[index + 1];
-          const trigger = ScrollTrigger.create({
-            trigger: zone,
-            start: index === 0 ? "top top" : "top 55%",
-            endTrigger: nextZone ?? footer ?? zone,
-            end: nextZone ? "top 55%" : "bottom bottom",
-            onToggle: (self: { isActive: boolean }) => {
-              if (self.isActive) setActiveChapter(id);
-            },
-            onRefresh: (self: { isActive: boolean }) => {
-              if (self.isActive) setActiveChapter(id);
-            },
-          });
-          createdTriggers.push(trigger);
-        });
-
-        setActiveChapter(SCENES[0].id);
-
-        // Pointer perspective shift — very small, fine pointers only.
-        if (cameraEl && window.matchMedia("(pointer: fine)").matches) {
-          const xTo = gsap.quickTo(cameraEl, "x", { duration: 1.5, ease: "power2.out" });
-          const yTo = gsap.quickTo(cameraEl, "y", { duration: 1.5, ease: "power2.out" });
-          const onPointerMove = (event: PointerEvent) => {
-            if (event.pointerType === "touch") return;
-            const nx = event.clientX / window.innerWidth - 0.5;
-            const ny = event.clientY / window.innerHeight - 0.5;
-            xTo(-nx * 20);
-            yTo(-ny * 11);
-          };
-          const onPointerLeave = () => {
-            xTo(0);
-            yTo(0);
-          };
-          window.addEventListener("pointermove", onPointerMove, { passive: true });
-          document.documentElement.addEventListener("pointerleave", onPointerLeave);
-          runCleanups.push(() => {
-            window.removeEventListener("pointermove", onPointerMove);
-            document.documentElement.removeEventListener("pointerleave", onPointerLeave);
-            gsap.set(cameraEl, { clearProps: "transform" });
-          });
-        }
-      });
-
-      // Layout settles after fonts decode / load; coalesce any refresh
-      // requests into one per frame so triggers are never refreshed in a
-      // tight burst.
-      let refreshFrame = 0;
-      const refresh = () => {
-        if (disposed || run !== runId || refreshFrame) return;
-        refreshFrame = requestAnimationFrame(() => {
-          refreshFrame = 0;
-          if (disposed || run !== runId) return;
-          ScrollTrigger.refresh();
-          for (const check of activeSyncs) check();
-          syncCovered();
-        });
-      };
-      refresh();
-      document.fonts?.ready.then(refresh).catch(() => {});
-      window.addEventListener("load", refresh, { once: true });
-      runCleanups.push(() => {
-        window.removeEventListener("load", refresh);
-        if (refreshFrame) cancelAnimationFrame(refreshFrame);
-      });
-    };
-
-    const boot = () => {
-      if (disposed) return;
-      const run = ++runId;
-      cleanupRun();
-      if (motionQuery.matches) {
-        setupReduced();
-        return;
-      }
-      setupMotion(run).catch((error: unknown) => {
-        console.error("Jungle journey motion failed to initialise.", error);
-        if (!disposed && run === runId) setupReduced();
-      });
-    };
-
-    const onMotionPreferenceChange = () => boot();
-
-    motionQuery.addEventListener("change", onMotionPreferenceChange);
-    if (zoneEls.length === 0) {
-      // Content zones are not mounted (e.g. a non-home quick route): keep
-      // the first environment visible and skip ScrollTrigger entirely.
-      sceneEls.forEach((el) => el.classList.toggle("is-active", el.dataset.jjScene === "entrance"));
-      setActiveChapter(SCENES[0].id);
-    } else {
-      boot();
+      zoneEls.forEach((zone) => observer?.observe(zone));
     }
 
     return () => {
-      disposed = true;
-      runId += 1;
-      motionQuery.removeEventListener("change", onMotionPreferenceChange);
-      cleanupRun();
-      zoneObserver?.disconnect();
-      for (const timer of deferredHydration) window.clearTimeout(timer);
-      deferredHydration.clear();
-      for (const el of sceneEls) delete el.dataset.jjLoaded;
-      window.clearTimeout(resizeTimer);
-      window.removeEventListener("resize", onResize);
+      observer?.disconnect();
+      delete world.dataset.jjReduced;
+      for (const el of sceneEls) el.classList.remove("is-current");
     };
-  }, [markPainted]);
+  }, [reducedMotion]);
+
+  /* ----------------------------------------------------------------
+     Pointer interaction — a gentle camera sway plus depth-aware layer
+     parallax driven through two CSS custom properties. A small lerp loop
+     runs only until the values settle, so there is no idle cost.
+  ---------------------------------------------------------------- */
+  useEffect(() => {
+    const world = worldRef.current;
+    if (!world || reducedMotion) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+
+    const cameraEl = world.querySelector<HTMLElement>(".jj-camera");
+    const camX = cameraEl
+      ? gsap.quickTo(cameraEl, "x", { duration: 1.5, ease: "power2.out" })
+      : null;
+    const camY = cameraEl
+      ? gsap.quickTo(cameraEl, "y", { duration: 1.5, ease: "power2.out" })
+      : null;
+
+    let raf = 0;
+    let tx = 0;
+    let ty = 0;
+    let cx = 0;
+    let cy = 0;
+
+    const tick = () => {
+      raf = 0;
+      cx += (tx - cx) * 0.075;
+      cy += (ty - cy) * 0.075;
+      if (Math.abs(tx - cx) < 0.0008 && Math.abs(ty - cy) < 0.0008) {
+        cx = tx;
+        cy = ty;
+        world.style.setProperty("--jj-px", cx.toFixed(4));
+        world.style.setProperty("--jj-py", cy.toFixed(4));
+        return;
+      }
+      world.style.setProperty("--jj-px", cx.toFixed(4));
+      world.style.setProperty("--jj-py", cy.toFixed(4));
+      raf = requestAnimationFrame(tick);
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const nx = Math.max(-1, Math.min(1, (event.clientX / window.innerWidth - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, (event.clientY / window.innerHeight - 0.5) * 2));
+      tx = nx;
+      ty = ny;
+      camX?.(-nx * 18);
+      camY?.(-ny * 10);
+      kick();
+    };
+    const onPointerLeave = () => {
+      tx = 0;
+      ty = 0;
+      camX?.(0);
+      camY?.(0);
+      kick();
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onPointerLeave);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+      if (raf) cancelAnimationFrame(raf);
+      world.style.removeProperty("--jj-px");
+      world.style.removeProperty("--jj-py");
+      if (cameraEl) {
+        gsap.killTweensOf(cameraEl);
+        gsap.set(cameraEl, { clearProps: "transform" });
+      }
+    };
+  }, [reducedMotion]);
+
+  const activeIndex = Math.max(
+    0,
+    JOURNEY_SCENES.findIndex((scene) => scene.id === activeId),
+  );
+  // The waterfall canvas only needs to be armed once its chapter can be on
+  // screen; the component itself pauses until the scene is actually live.
+  const waterfallAwake = activeId === "skills" || activeId === "forest" || activeId === "final";
 
   return (
     <>
-      <div ref={worldRef} className="jj-world quick-ecosystem-portfolio">
+      <div
+        ref={worldRef}
+        className="jj-world quick-ecosystem-portfolio"
+        data-jj-chapter={activeId}
+      >
         <div className="jj-camera" aria-hidden="true">
-          {SCENES.map((scene, index) => (
-            <SceneLayer
+          {JOURNEY_SCENES.map((scene, index) => (
+            <JourneySceneLayer
               key={scene.id}
               scene={scene}
               index={index}
-              onEntranceLoad={markPainted}
+              warm={Math.abs(index - activeIndex) <= 1}
+              waterfallAwake={waterfallAwake}
+              reduced={reducedMotion}
             />
           ))}
 
-          <div className="jj-rays">
-            <span className="jj-ray jj-ray--a" />
-            <span className="jj-ray jj-ray--b" />
-            <span className="jj-ray jj-ray--c" />
+          <div className="jj-scrim" aria-hidden="true" />
+          <div className="jj-atmosphere" aria-hidden="true">
+            <JungleSpores scene={activeId} />
           </div>
-
-          <div className="jj-scrim" />
-          <div className="jj-atmosphere">
-            <JungleSpores />
-          </div>
-          <div className="jj-vignette" />
-          <div className="jj-grain" />
+          <div className="jj-vignette" aria-hidden="true" />
+          <div className="jj-grain" aria-hidden="true" />
         </div>
       </div>
 
       {typeof document !== "undefined"
-        ? createPortal(
-            <nav className="jj-hud" aria-label="Jungle journey chapters">
-              <p className="jj-hud-current">
-                <span className="jj-hud-current-num" data-jj-current-num>
-                  01
-                </span>
-                <span className="jj-hud-current-label" data-jj-current-label>
-                  The Entrance
-                </span>
-              </p>
-              <ol className="jj-hud-rail">
-                {SCENES.map((scene) => (
-                  <li key={scene.id}>
-                    <a
-                      href={scene.href}
-                      className={`jj-hud-link${scene.id === "entrance" ? " is-active" : ""}`}
-                      data-jj-hud={scene.id}
-                      aria-label={`Chapter ${scene.number}: ${scene.label}`}
-                    >
-                      <span className="jj-hud-label">{scene.label}</span>
-                      <span className="jj-hud-num">{scene.number}</span>
-                      <span className="jj-hud-dot" />
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>,
-            document.body,
-          )
+        ? createPortal(<JourneyHud scenes={JOURNEY_SCENES} activeId={activeId} />, document.body)
         : null}
     </>
   );
