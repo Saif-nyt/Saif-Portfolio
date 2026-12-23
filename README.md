@@ -261,7 +261,8 @@ generated at request time and return a real **404** status with the themed
   `water.ts`, `life.ts`, `guardian.ts`, `shaders.ts`, `config.ts`); `world.ts`
   remains the single world controller (wind clock, event schedule, pointer);
   `forestScenes.ts` defines the seven chapters; `audio.ts` +
-  `AmbienceControls.tsx` provide the synthesised soundscape; `InscriptionHotspot.tsx`,
+  `AmbienceControls.tsx` provide the ambience (official YouTube film audio with a
+  Web Audio synthesiser fallback); `InscriptionHotspot.tsx`,
   `GuardianCue.tsx`, `JourneyHud.tsx` and `SanctuaryDirectory.tsx` are HTML
   overlays; `src/app/jungle-journey.css` styles the fixed canvas and the
   forest-glass content panels.
@@ -297,10 +298,16 @@ generated at request time and return a real **404** status with the themed
     the Forest Guardian — a licensed photographic stag cut-out integrated as a
     lit 2.5D billboard with breathing, pointer head-tracking, a slow bow,
     acknowledgement rim pulse, ground contact shadow and tap/cue acknowledgement.
-  - **Audio:** optional 100 % Web Audio synthesis (wind, leaves, forest, waterfall,
-    lantern fire, quiet original pad, birds, splashes), scene-mixed for the seven
-    chapters, with visible toggle + volume + "Skip intro" in the bottom-left
-    dock; no autoplay, session-persisted.
+  - **Audio:** optional ambience in the bottom-left dock (toggle + volume + "Skip
+    intro"), no autoplay, session-persisted. By default it plays the nature
+    sounds of Scenic Scenes' *Forest In 4K — The Healing Power Of Nature Sounds*
+    (`eNUpTV9BGac`) through the **official YouTube IFrame player** (never
+    downloaded or re-hosted). The player/API are only loaded after the visitor
+    first interacts with the dock or page, kept clipped off-screen, and playback
+    starts from the explicit toggle click. If YouTube is blocked, offline or the
+    embed errors, the existing 100 % Web Audio synthesiser (wind, leaves, forest
+    bed, waterfall, lantern fire, quiet original pad, birds, splashes, chimes —
+    scene-mixed for the seven chapters) fades in automatically as the fallback.
   - **Performance/accessibility:** one render loop (rAF, paused for hidden tabs
     and reduced motion), DPR cap (1.25 phones / 1.5 desktop) with adaptive
     resolution step-down, no post-processing passes or backdrop filters over the

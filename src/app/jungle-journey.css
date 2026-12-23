@@ -711,6 +711,19 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-note-text {
   line-height: 1.55;
 }
 
+.jj-dock-panel-link {
+  color: #b9e6df;
+  text-decoration: underline;
+  text-decoration-color: rgba(185, 230, 223, 0.45);
+  text-underline-offset: 2px;
+}
+
+.jj-dock-panel-link:hover,
+.jj-dock-panel-link:focus-visible {
+  color: #ffffff;
+  text-decoration-color: currentColor;
+}
+
 /* ==================================================================
    Inscription hotspot (positioned every frame from the 3D anchor)
    ================================================================== */

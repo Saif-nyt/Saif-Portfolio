@@ -4,16 +4,68 @@ import type { JourneySceneId } from "./forestScenes";
 import { forestWorld, type WorldEvent } from "./world";
 
 /**
- * Optional nature soundscape — 100% synthesised with the Web Audio API, so
- * there are no downloaded recordings and no licence questions. Layers: wind,
- * leaf rustle, forest bed, waterfall body + rumble + hiss (louder as the
- * waterfall chapter is approached), temple lamp crackle, a very quiet original
- * enchanted pad, scheduled bird calls, water splashes and soft chimes.
+ * Optional nature soundscape for the 2D Living Forest.
+ *
+ * Primary source: the official YouTube embed of Scenic Scenes' "Forest In 4K —
+ * The Healing Power Of Nature Sounds" (video `eNUpTV9BGac`). We never download
+ * or re-host the copyrighted recording — a clipped, off-screen YouTube IFrame
+ * player streams it after the visitor's explicit click, and the existing
+ * 100% synthesised Web Audio soundscape (wind, leaf rustle, forest bed,
+ * waterfall body + rumble + hiss, temple lamp crackle, quiet original pad,
+ * bird calls, water splashes and soft chimes) acts as an offline/blocked
+ * fallback and for reactive world chimes when the film is unavailable.
  *
  * Nothing plays until the visitor explicitly enables sound (or returns within
- * the same browser session and makes a first gesture). Scene mixes crossfade
- * smoothly; wind follows the shared world wind clock; every event is quiet.
+ * the same browser session and makes a first gesture). The YouTube script and
+ * iframe are only created on that gesture, never on page load.
  */
+
+export const FILM_AUDIO = {
+  id: "eNUpTV9BGac",
+  title: "Forest In 4K — The Healing Power Of Nature Sounds",
+  author: "Scenic Scenes",
+  url: "https://youtu.be/eNUpTV9BGac",
+} as const;
+
+export type AmbienceSource = "idle" | "film" | "synth";
+
+interface YTPlayerLike {
+  playVideo: () => void;
+  pauseVideo: () => void;
+  setVolume: (volume: number) => void;
+  mute: () => void;
+  unMute: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  destroy: () => void;
+}
+
+interface YTNamespace {
+  Player: new (
+    element: HTMLElement | string,
+    options: {
+      videoId: string;
+      width?: number | string;
+      height?: number | string;
+      playerVars?: Record<string, number | string>;
+      events?: {
+        onReady?: () => void;
+        onStateChange?: (event: { data: number }) => void;
+        onError?: (event: { data: number }) => void;
+      };
+    },
+  ) => YTPlayerLike;
+  PlayerState: { ENDED: number; PLAYING: number; PAUSED: number; BUFFERING: number; CUED: number };
+}
+
+declare global {
+  interface Window {
+    YT?: YTNamespace;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+const FILM_FALLBACK_MS = 2200;
+const FILM_HOST_ID = "jj-film-audio";
 
 type Mix = { forest: number; water: number; temple: number; pad: number; birds: number };
 
@@ -35,6 +87,8 @@ export interface AmbientAudioSnapshot {
   /** Enabled but the browser is waiting for the first user gesture. */
   armed: boolean;
   volume: number;
+  /** What is currently producing sound: official film embed or synth fallback. */
+  source: AmbienceSource;
 }
 
 function rand(min: number, max: number): number {
@@ -64,8 +118,24 @@ export class AmbientAudioEngine {
   private nextSplash = 0;
   private offWorld: (() => void) | null = null;
   private listeners = new Set<() => void>();
-  private snapshot: AmbientAudioSnapshot = { enabled: false, armed: false, volume: 0.65 };
+  private snapshot: AmbientAudioSnapshot = {
+    enabled: false,
+    armed: false,
+    volume: 0.65,
+    source: "idle",
+  };
   private sessionLoaded = false;
+  private synthAudible = false;
+
+  /* Official YouTube embed used only after an explicit gesture. */
+  private filmPlayer: YTPlayerLike | null = null;
+  private filmHost: HTMLDivElement | null = null;
+  private filmApiPromise: Promise<YTNamespace | null> | null = null;
+  private filmWanted = false;
+  private filmReady = false;
+  private filmPlaying = false;
+  private filmUnavailable = false;
+  private filmFallbackTimer = 0;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -81,7 +151,8 @@ export class AmbientAudioEngine {
     if (
       merged.enabled === this.snapshot.enabled &&
       merged.armed === this.snapshot.armed &&
-      merged.volume === this.snapshot.volume
+      merged.volume === this.snapshot.volume &&
+      merged.source === this.snapshot.source
     ) {
       return;
     }
@@ -102,7 +173,7 @@ export class AmbientAudioEngine {
         // Restored from the active session: show the armed state so the
         // visitor's next explicit click on the toggle starts audio (browsers
         // require a gesture; no surprise autoplay from unrelated clicks).
-        this.publish({ enabled: true, armed: true });
+        this.publish({ enabled: true, armed: true, source: "idle" });
       }
     } catch {
       /* storage blocked — start muted */
@@ -119,11 +190,10 @@ export class AmbientAudioEngine {
       /* ignore */
     }
     if (on) {
-      this.publish({ enabled: true, armed: !this.ctx });
+      this.publish({ enabled: true, armed: false });
       this.startEngine();
     } else {
-      this.publish({ enabled: false, armed: false });
-      this.fadeOutAndStop();
+      this.stopAll();
     }
   }
 
@@ -136,24 +206,286 @@ export class AmbientAudioEngine {
     } catch {
       /* ignore */
     }
-    if (this.ctx && this.master && this.snapshot.enabled) {
+    if (this.filmPlayer && this.filmReady) {
+      try {
+        this.filmPlayer.setVolume(Math.round(vol * 100));
+      } catch {
+        /* player disposed */
+      }
+    }
+    if (this.synthAudible && this.ctx && this.master && this.snapshot.enabled) {
       this.master.gain.setTargetAtTime(vol * 0.9, this.ctx.currentTime, 0.08);
     }
   }
 
-  /** Start (or resume) after a user gesture. */
+  /**
+   * Warm the YouTube iframe in advance (paused) so the ambience click can call
+   * playVideo() synchronously inside the gesture. Never plays any sound.
+   */
+  prepareFilm(): void {
+    if (typeof window === "undefined" || this.filmUnavailable) return;
+    if (this.filmPlayer || this.filmApiPromise) return;
+    this.startFilm(true);
+  }
+
+  /** Start (or resume) after a user gesture. Tries the film embed first. */
   startEngine(): void {
     if (!this.snapshot.enabled) return;
+    this.publish({ armed: false });
+    if (typeof window === "undefined") return;
+    // Unlock the Web Audio graph inside the gesture but keep it silent while
+    // the film player starts; if playback is blocked/slow the fallback fades in.
+    this.primeSynth();
+    if (!this.filmUnavailable) {
+      this.startFilm();
+      if (this.filmFallbackTimer) window.clearTimeout(this.filmFallbackTimer);
+      this.filmFallbackTimer = window.setTimeout(() => {
+        this.filmFallbackTimer = 0;
+        if (this.snapshot.enabled && this.filmWanted && !this.filmPlaying) {
+          this.startSynth();
+        }
+      }, FILM_FALLBACK_MS);
+    } else {
+      this.startSynth();
+    }
+  }
+
+  /** Build/resume the synth graph in a gesture without making it audible yet. */
+  private primeSynth(): void {
     try {
       if (!this.ctx) this.buildGraph();
       const ctx = this.ctx;
       if (!ctx) return;
       void ctx.resume();
+      if (!this.synthAudible && this.master) {
+        this.master.gain.cancelScheduledValues(ctx.currentTime);
+        this.master.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+      }
+    } catch {
+      /* audio unsupported */
+    }
+  }
+
+  /* ----------------------------------------------------- film (YouTube) */
+
+  private ensureFilmHost(): HTMLDivElement | null {
+    if (typeof document === "undefined") return null;
+    if (this.filmHost && document.body.contains(this.filmHost)) return this.filmHost;
+    const old = document.getElementById(FILM_HOST_ID);
+    if (old) old.remove();
+    const host = document.createElement("div");
+    host.id = FILM_HOST_ID;
+    host.setAttribute("aria-hidden", "true");
+    // Clipped off-screen rather than display:none so the browser keeps
+    // decoding the audio stream; it is 1×1 and pointer-transparent.
+    host.style.cssText =
+      "position:fixed;left:-10px;bottom:-10px;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1;clip-path:inset(50%);";
+    document.body.appendChild(host);
+    this.filmHost = host;
+    return host;
+  }
+
+  private loadFilmApi(): Promise<YTNamespace | null> {
+    if (this.filmApiPromise) return this.filmApiPromise;
+    this.filmApiPromise = new Promise<YTNamespace | null>((resolve) => {
+      if (typeof window === "undefined" || typeof document === "undefined") {
+        resolve(null);
+        return;
+      }
+      if (window.YT?.Player) {
+        resolve(window.YT);
+        return;
+      }
+      let settled = false;
+      const done = (yt: YTNamespace | null) => {
+        if (settled) return;
+        settled = true;
+        resolve(yt);
+      };
+      const previous = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        try {
+          previous?.();
+        } catch {
+          /* ignore host callback errors */
+        }
+        done(window.YT ?? null);
+      };
+      let script = document.querySelector<HTMLScriptElement>(
+        'script[src="https://www.youtube.com/iframe_api"]',
+      );
+      if (!script) {
+        script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        script.async = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener("error", () => done(null), { once: true });
+      // Hard timeout so a blocked network never leaves the UI silent.
+      window.setTimeout(() => done(window.YT ?? null), 6000);
+    });
+    return this.filmApiPromise;
+  }
+
+  private startFilm(prepareOnly = false): void {
+    // `prepareOnly` warms the paused iframe but never requests playback.
+    if (!prepareOnly) this.filmWanted = true;
+    const host = this.ensureFilmHost();
+    if (!host) {
+      if (prepareOnly) return;
+      this.filmUnavailable = true;
+      this.startSynth();
+      return;
+    }
+    if (this.filmPlayer) {
+      if (!prepareOnly && this.filmReady) this.playFilm();
+      return;
+    }
+    if (this.filmApiPromise) {
+      // API already loading (e.g. from prepareFilm): a concurrent real start
+      // sets filmWanted and playFilm runs when onReady fires.
+    }
+    void this.loadFilmApi().then((YT) => {
+      if (!YT?.Player) {
+        if (prepareOnly) return;
+        this.filmUnavailable = true;
+        if (this.snapshot.enabled) this.startSynth();
+        return;
+      }
+      if (this.filmPlayer) {
+        if (!prepareOnly && this.filmReady) this.playFilm();
+        return;
+      }
+      if (!this.filmWanted && !prepareOnly) return;
+      const mount = document.createElement("div");
+      host.appendChild(mount);
+      try {
+        this.filmPlayer = new YT.Player(mount, {
+          videoId: FILM_AUDIO.id,
+          width: 1,
+          height: 1,
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+            iv_load_policy: 3,
+            loop: 1,
+            playlist: FILM_AUDIO.id,
+          },
+          events: {
+            onReady: () => {
+              this.filmReady = true;
+              // Explicitly allow playback on the generated iframe (helps on
+              // browsers that consult the iframe allow attribute).
+              const frame = host.querySelector("iframe");
+              if (frame) {
+                frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+                frame.setAttribute("tabindex", "-1");
+                frame.setAttribute("title", "Forest film ambient audio");
+              }
+              if (this.filmWanted && this.snapshot.enabled) this.playFilm();
+            },
+            onStateChange: (event) => this.onFilmState(event.data),
+            onError: () => {
+              if (this.filmWanted || this.snapshot.enabled) this.onFilmError();
+              else this.filmUnavailable = true;
+            },
+          },
+        });
+      } catch {
+        if (prepareOnly) return;
+        this.filmUnavailable = true;
+        if (this.snapshot.enabled) this.startSynth();
+      }
+    });
+  }
+
+  private playFilm(): void {
+    const player = this.filmPlayer;
+    if (!player || !this.filmReady || !this.filmWanted || !this.snapshot.enabled) return;
+    try {
+      player.setVolume(Math.round(this.snapshot.volume * 100));
+      if (this.snapshot.volume > 0) player.unMute();
+      player.playVideo();
+    } catch {
+      this.onFilmError();
+    }
+  }
+
+  private onFilmState(state: number): void {
+    const YT = window.YT;
+    if (!YT) return;
+    const states = YT.PlayerState;
+    if (state === states.PLAYING) {
+      this.filmPlaying = true;
+      if (this.filmFallbackTimer) {
+        window.clearTimeout(this.filmFallbackTimer);
+        this.filmFallbackTimer = 0;
+      }
+      this.muteSynth();
+      this.publish({ armed: false, source: "film" });
+      return;
+    }
+    if (state === states.ENDED) {
+      this.filmPlaying = false;
+      if (this.snapshot.enabled && this.filmWanted) {
+        try {
+          this.filmPlayer?.seekTo(0, true);
+          this.filmPlayer?.playVideo();
+        } catch {
+          this.onFilmError();
+        }
+      }
+      return;
+    }
+    if (state === states.PAUSED || state === states.CUED || state === states.BUFFERING) {
+      this.filmPlaying = false;
+    }
+  }
+
+  private onFilmError(): void {
+    this.filmWanted = false;
+    this.filmPlaying = false;
+    this.filmUnavailable = true;
+    if (this.filmFallbackTimer) {
+      window.clearTimeout(this.filmFallbackTimer);
+      this.filmFallbackTimer = 0;
+    }
+    try {
+      this.filmPlayer?.destroy();
+    } catch {
+      /* ignore */
+    }
+    this.filmPlayer = null;
+    this.filmReady = false;
+    this.filmHost?.remove();
+    this.filmHost = null;
+    this.filmApiPromise = null;
+    if (this.snapshot.enabled && this.filmWanted) this.startSynth();
+  }
+
+  /* ----------------------------------------------------- synth fallback */
+
+  private startSynth(): void {
+    if (!this.snapshot.enabled) return;
+    try {
+      if (!this.ctx) this.buildGraph();
+      const ctx = this.ctx;
+      if (!ctx) {
+        this.publish({ armed: true, source: "idle" });
+        return;
+      }
+      this.synthAudible = true;
+      void ctx.resume();
       if (this.master) {
         this.master.gain.cancelScheduledValues(ctx.currentTime);
         this.master.gain.setTargetAtTime(this.snapshot.volume * 0.9, ctx.currentTime, 0.45);
       }
-      this.publish({ armed: false });
+      this.publish({ armed: false, source: "synth" });
       if (!this.timer) {
         this.lastTick = ctx.currentTime;
         this.nextChirp = 0;
@@ -167,7 +499,38 @@ export class AmbientAudioEngine {
     }
   }
 
-  private fadeOutAndStop(): void {
+  private muteSynth(): void {
+    const ctx = this.ctx;
+    this.synthAudible = false;
+    if (ctx && this.master) {
+      this.master.gain.cancelScheduledValues(ctx.currentTime);
+      this.master.gain.setTargetAtTime(0, ctx.currentTime, 0.22);
+    }
+    const timer = this.timer;
+    if (timer) {
+      window.setTimeout(() => {
+        if (!this.synthAudible && this.timer === timer) {
+          window.clearInterval(timer);
+          this.timer = 0;
+        }
+      }, 900);
+    }
+  }
+
+  private stopAll(): void {
+    this.filmWanted = false;
+    this.filmPlaying = false;
+    if (this.filmFallbackTimer) {
+      window.clearTimeout(this.filmFallbackTimer);
+      this.filmFallbackTimer = 0;
+    }
+    try {
+      this.filmPlayer?.pauseVideo();
+    } catch {
+      /* ignore */
+    }
+    this.publish({ enabled: false, armed: false, source: "idle" });
+    this.synthAudible = false;
     const ctx = this.ctx;
     if (!ctx || !this.master) return;
     this.master.gain.cancelScheduledValues(ctx.currentTime);
@@ -449,7 +812,7 @@ export class AmbientAudioEngine {
   }
 
   private onWorldEvent(evt: WorldEvent): void {
-    if (!this.snapshot.enabled || !this.ctx) return;
+    if (!this.snapshot.enabled || !this.ctx || !this.synthAudible) return;
     if (evt.type === "spirit-peek" || evt.type === "spirit-play") {
       this.playChime([783.99, 987.77], 0.026, 0.14);
     } else if (evt.type === "water-spirit") {

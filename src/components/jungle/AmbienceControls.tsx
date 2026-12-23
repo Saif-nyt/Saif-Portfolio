@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown, Volume2, VolumeX } from "lucide-react";
-import { ambientAudio, type AmbientAudioSnapshot } from "./audio";
+import { ambientAudio, FILM_AUDIO, type AmbientAudioSnapshot } from "./audio";
 
-const SERVER_SNAPSHOT: AmbientAudioSnapshot = { enabled: false, armed: false, volume: 0.65 };
+const SERVER_SNAPSHOT: AmbientAudioSnapshot = { enabled: false, armed: false, volume: 0.65, source: "idle" };
 
 /**
  * Always-visible environment dock (quick-mode home):
@@ -25,6 +25,21 @@ export function AmbienceControls() {
 
   useEffect(() => {
     ambientAudio.restoreSession();
+    // Warm the paused YouTube player once the visitor shows intent (pointer
+    // near the dock or any first interaction) so the ambience click can start
+    // playback inside the gesture. Nothing plays and no sound is requested.
+    const btn = dockRef.current?.querySelector<HTMLElement>(".jj-dock-btn");
+    const warm = () => ambientAudio.prepareFilm();
+    btn?.addEventListener("pointerenter", warm, { once: true });
+    btn?.addEventListener("focus", warm, { once: true });
+    btn?.addEventListener("touchstart", warm, { once: true, passive: true });
+    window.addEventListener("pointerdown", warm, { once: true, passive: true });
+    return () => {
+      btn?.removeEventListener("pointerenter", warm);
+      btn?.removeEventListener("focus", warm);
+      btn?.removeEventListener("touchstart", warm);
+      window.removeEventListener("pointerdown", warm);
+    };
   }, []);
 
   useEffect(() => {
@@ -43,10 +58,25 @@ export function AmbienceControls() {
     };
   }, [open]);
 
-  const label = !snap.enabled ? "Ambience off" : snap.armed ? "Tap to start" : "Ambience on";
+  const playingFilm = snap.enabled && !snap.armed && snap.source === "film";
+  const label = !snap.enabled
+    ? "Ambience off"
+    : snap.armed
+      ? "Tap to start"
+      : playingFilm
+        ? "Forest film"
+        : "Ambience on";
+  const stateText = !snap.enabled ? "MUTED" : snap.armed ? "ARMED" : playingFilm ? "FILM" : "ON";
 
   return (
-    <div ref={dockRef} className="jj-dock" role="region" aria-label="Environment controls">
+    <div
+      ref={dockRef}
+      className="jj-dock"
+      role="region"
+      aria-label="Environment controls"
+      data-jj-audio-source={snap.source}
+      data-jj-audio-state={!snap.enabled ? "off" : snap.armed ? "armed" : snap.source}
+    >
       <button
         type="button"
         className={`jj-dock-btn${snap.enabled && !snap.armed ? " is-on" : ""}${snap.armed ? " is-armed" : ""}`}
@@ -61,9 +91,11 @@ export function AmbienceControls() {
         title={
           snap.enabled && snap.armed
             ? "Sound is ready — click to start the forest ambience"
-            : snap.enabled
-              ? "Sound is on — click to mute"
-              : "Sound is off — click to enable ambience"
+            : snap.enabled && playingFilm
+              ? "Forest film audio is on — click to mute"
+              : snap.enabled
+                ? "Sound is on — click to mute"
+                : "Sound is off — click to play the forest film audio"
         }
         onClick={() => {
           // If a previous session left sound armed, this explicit click starts
@@ -80,7 +112,7 @@ export function AmbienceControls() {
         )}
         <span className="jj-dock-label">{label}</span>
         <span className="jj-dock-state" aria-hidden="true">
-          {!snap.enabled ? "MUTED" : snap.armed ? "ARMED" : "ON"}
+          {stateText}
         </span>
       </button>
 
@@ -123,8 +155,47 @@ export function AmbienceControls() {
             onChange={(e) => ambientAudio.setVolume(Number(e.target.value) / 100)}
           />
           <p className="jj-dock-panel-note">
-            Synthesised live in your browser: wind, forest, waterfall, temple fire and birds. No
-            recordings, no autoplay.
+            {playingFilm ? (
+              <>
+                Streaming <em>{FILM_AUDIO.title}</em> by{" "}
+                <a
+                  className="jj-dock-panel-link"
+                  href={FILM_AUDIO.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {FILM_AUDIO.author}
+                </a>{" "}
+                through the official YouTube player. No autoplay — sound only starts from your click.
+              </>
+            ) : snap.enabled && !snap.armed ? (
+              <>
+                The film stream could not start, so the synthesised forest soundscape (wind,
+                waterfall, fire, birds) is playing instead.{" "}
+                <a
+                  className="jj-dock-panel-link"
+                  href={FILM_AUDIO.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Watch “{FILM_AUDIO.title}” on YouTube
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                Plays the nature sounds from{" "}
+                <a
+                  className="jj-dock-panel-link"
+                  href={FILM_AUDIO.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {FILM_AUDIO.author}’s “{FILM_AUDIO.title}”
+                </a>{" "}
+                via YouTube, with a live-synthesised forest fallback. No autoplay.
+              </>
+            )}
           </p>
         </div>
       ) : null}

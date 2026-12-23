@@ -39,6 +39,11 @@ Metal GPU acceleration. Mobile checks used a 390×844 touch viewport at DPR 2
 | Quick mode other route (`/work`) | unchanged photographic ecosystem mounts, no Living Forest canvas, no errors |
 | Mobile stacking | scene frame (422 px) above every chapter panel; entrance hero keeps CTAs above the fold; sanctuary single frame; no horizontal overflow |
 | Mobile `projectAnchor("inscription")` | hotspot visible on the facade during the archive scene frame |
+| Ambience · film audio (desktop) | hover warms paused YouTube iframe (`embed/eNUpTV9BGac`), click starts playback → dock `Forest film / FILM`, `data-jj-audio-source=film`; mute → `idle`, play again → `film` |
+| Ambience · film audio (mobile 390×844 touch) | direct tap starts film playback (`source=film`), no errors |
+| Ambience · fallback (YouTube requests blocked) | after 2.2 s falls back to synth → dock `Ambience on / ON`, `source=synth`; panel explains fallback + links the film; toggling off returns to `idle` |
+| Ambience · session restore | reload after playing → `armed / Tap to start` with no iframe/network loaded until next click; click → `film` |
+| Ambience · volume | slider updates player volume (0–100) / synth master gain and persists in sessionStorage |
 
 ## Evidence files
 
