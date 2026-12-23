@@ -1,0 +1,3 @@
+Poly Haven assets are CC0 1.0 Universal (public domain dedication).
+Source: https://polyhaven.com/ — https://polyhaven.com/license
+Fetched by scripts/forest-3d/fetch_polyhaven.py

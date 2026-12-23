@@ -1,26 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { JOURNEY_SCENES, sceneLife } from "./forestScenes";
+import { projectAnchor } from "./world3d/projection";
 import { forestWorld } from "./world";
-import { makeCoverMap } from "./life/draw";
-
-const SCENE = JOURNEY_SCENES.find((s) => s.id === "temple")!;
 
 /**
- * The temple's carved inscription — an accessible, keyboard-focusable hotspot
- * rendered above the page content and pinned to a fixed point on the temple
- * stone (it tracks the land plate's cover mapping and scroll transforms every
- * frame). Hovering, focusing or tapping reveals a short line of lore and a
- * soft chime when sound is on; it never blocks navigation.
+ * The Ancient Archive's carved inscription — an accessible, keyboard-focusable
+ * hotspot that follows the real 3D inscription anchor on the archive facade.
+ * The WebGL world owns the projection (see `world3d/projection.ts`); this
+ * overlay only polls the anchor every frame while the archive chapter is
+ * active, hides itself when the facade point is off-screen or behind the
+ * content panel, and never blocks navigation.
  */
 export function InscriptionHotspot({ focused }: { focused: boolean }) {
   const btnRef = useRef<HTMLButtonElement>(null);
   const focusedRef = useRef(focused);
+  const pinnedRef = useRef(false);
+  const hoverRef = useRef(false);
   const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
 
   useEffect(() => {
     focusedRef.current = focused;
+    if (!focused) {
+      pinnedRef.current = false;
+      hoverRef.current = false;
+    }
   }, [focused]);
 
   useEffect(() => {
@@ -29,31 +34,40 @@ export function InscriptionHotspot({ focused }: { focused: boolean }) {
     let raf = 0;
     let disposed = false;
 
+    const setAttr = (name: string, value: string) => {
+      if (btn.dataset[name] !== value) btn.dataset[name] = value;
+    };
+
     const loop = () => {
       raf = 0;
       if (disposed) return;
       raf = requestAnimationFrame(loop);
       if (!focusedRef.current) {
-        if (btn.dataset.visible !== "false") btn.dataset.visible = "false";
+        setAttr("visible", "false");
         return;
       }
-      const sceneEl = document.querySelector<HTMLElement>('[data-jj-scene="temple"]');
-      const canvas = sceneEl?.querySelector<HTMLCanvasElement>(".jj-life-canvas");
-      if (!sceneEl || !canvas || canvas.clientWidth < 2) return;
-      const mobile = window.matchMedia("(max-width: 767px)").matches;
-      const ins = sceneLife(SCENE, mobile).inscription;
-      if (!ins) return;
-      const map = makeCoverMap(canvas.clientWidth, canvas.clientHeight, mobile);
-      const rect = canvas.getBoundingClientRect();
-      const fx = map.toX(ins.u) / canvas.clientWidth;
-      const fy = map.toY(ins.v) / canvas.clientHeight;
-      const x = rect.left + fx * rect.width;
-      const y = rect.top + fy * rect.height;
-      btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      const visible =
-        sceneEl.dataset.jjLive === "true" && y > -30 && y < window.innerHeight + 30;
-      const next = visible ? "true" : "false";
-      if (btn.dataset.visible !== next) btn.dataset.visible = next;
+      const anchor = projectAnchor("inscription");
+      if (!anchor || !anchor.visible) {
+        setAttr("visible", "false");
+        return;
+      }
+
+      // Hide when the active content panel would cover the anchor point.
+      const panel = document.querySelector<HTMLElement>(
+        ".jj-chapter.is-active .jj-panel",
+      );
+      let covered = false;
+      if (panel) {
+        const r = panel.getBoundingClientRect();
+        covered =
+          anchor.x > r.left - 36 &&
+          anchor.x < r.right + 36 &&
+          anchor.y > r.top - 36 &&
+          anchor.y < r.bottom + 36;
+      }
+
+      btn.style.transform = `translate3d(${anchor.x.toFixed(1)}px, ${anchor.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      setAttr("visible", covered ? "false" : "true");
     };
     raf = requestAnimationFrame(loop);
     return () => {
@@ -62,19 +76,48 @@ export function InscriptionHotspot({ focused }: { focused: boolean }) {
     };
   }, []);
 
+  const openNote = () => {
+    if (!pinnedRef.current && !hoverRef.current) return;
+    setOpen(true);
+  };
+  const closeNote = () => {
+    if (!pinnedRef.current && !hoverRef.current) setOpen(false);
+  };
+  const toggle = () => {
+    const nextPinned = !pinnedRef.current;
+    pinnedRef.current = nextPinned;
+    setPinned(nextPinned);
+    setOpen(true);
+    forestWorld.emit("inscription", { strength: 0.6 });
+  };
+
   return (
     <button
       ref={btnRef}
       type="button"
       className="jj-inscription"
       data-open={open && focused ? "true" : "false"}
+      data-pinned={pinned && focused ? "true" : "false"}
       data-visible="false"
-      aria-label="Read the inscription carved into the temple stone"
+      aria-label="Read the inscription carved into the archive stone"
       aria-expanded={open && focused}
-      onClick={() => {
-        setOpen((v) => !v);
-        forestWorld.emit("inscription", { strength: 0.6 });
+      onPointerEnter={() => {
+        hoverRef.current = true;
+        openNote();
       }}
+      onPointerLeave={() => {
+        hoverRef.current = false;
+        closeNote();
+      }}
+      onFocus={() => {
+        hoverRef.current = true;
+        openNote();
+      }}
+      onBlur={() => {
+        hoverRef.current = false;
+        closeNote();
+      }}
+      onClick={toggle}
     >
       <span className="jj-inscription-glyph" aria-hidden="true">
         <svg viewBox="0 0 32 32" width="100%" height="100%">

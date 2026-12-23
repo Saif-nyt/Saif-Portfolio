@@ -3,8 +3,8 @@
 import type { JourneySceneId } from "./forestScenes";
 
 /**
- * Living Forest world controller — the single coordination point for the
- * quick-mode journey.
+ * The Forgotten Jungle world controller — the single coordination point for
+ * the quick-mode journey.
  *
  * Scroll (GSAP / ScrollTrigger in JungleJourney) reports chapter + progress
  * here. Everything else — wind gusts, environmental events, pointer state,
@@ -58,35 +58,43 @@ const EVENT_SCHEDULE: Record<
   Array<{ type: WorldEventName; first: [number, number]; gap: [number, number] }>
 > = {
   entrance: [
-    { type: "silhouette", first: [3.6, 6.5], gap: [17, 29] },
-    { type: "butterfly-flush", first: [5, 10], gap: [11, 20] },
-  ],
-  temple: [
-    { type: "spirit-peek", first: [4, 8], gap: [14, 25] },
-    { type: "bird-takeoff", first: [7, 13], gap: [13, 23] },
-    { type: "butterfly-flush", first: [6, 12], gap: [10, 19] },
-    { type: "bird-flock", first: [10, 17], gap: [26, 40] },
-  ],
-  guardian: [
-    { type: "butterfly-flush", first: [6, 11], gap: [10, 18] },
-    { type: "bird-flock", first: [12, 18], gap: [21, 35] },
-    { type: "leaves", first: [5, 9], gap: [10, 17] },
-  ],
-  waterfall: [
-    { type: "water-spirit", first: [7, 12], gap: [24, 40] },
-    { type: "mist-surge", first: [5, 9], gap: [10, 18] },
-    { type: "bird-flock", first: [14, 21], gap: [22, 36] },
+    { type: "butterfly-flush", first: [5, 9], gap: [12, 22] },
+    { type: "leaves", first: [6, 10], gap: [11, 19] },
+    { type: "bird-flock", first: [9, 15], gap: [24, 38] },
   ],
   clearing: [
+    { type: "butterfly-flush", first: [4, 8], gap: [11, 20] },
+    { type: "leaves", first: [6, 11], gap: [12, 21] },
+    { type: "bird-flock", first: [9, 16], gap: [22, 36] },
+  ],
+  archive: [
+    { type: "bird-takeoff", first: [6, 11], gap: [13, 24] },
+    { type: "butterfly-flush", first: [6, 11], gap: [12, 21] },
+    { type: "bird-flock", first: [11, 18], gap: [24, 38] },
+    { type: "leaves", first: [7, 12], gap: [13, 22] },
+  ],
+  workshop: [
+    { type: "leaves", first: [5, 9], gap: [10, 18] },
+    { type: "butterfly-flush", first: [7, 12], gap: [14, 24] },
+    { type: "bird-flock", first: [12, 19], gap: [26, 40] },
+  ],
+  waterfall: [
+    { type: "mist-surge", first: [5, 9], gap: [11, 19] },
+    { type: "water-spirit", first: [9, 15], gap: [24, 40] },
+    { type: "bird-takeoff", first: [7, 13], gap: [14, 25] },
+    { type: "bird-flock", first: [14, 21], gap: [24, 38] },
+    { type: "butterfly-flush", first: [8, 13], gap: [14, 24] },
+  ],
+  journal: [
     { type: "firefly-bloom", first: [5, 9], gap: [12, 22] },
-    { type: "spirit-play", first: [4, 8], gap: [13, 23] },
-    { type: "butterfly-flush", first: [8, 14], gap: [14, 24] },
-    { type: "leaves", first: [7, 12], gap: [13, 21] },
+    { type: "leaves", first: [6, 11], gap: [11, 19] },
+    { type: "butterfly-flush", first: [8, 13], gap: [14, 24] },
+    { type: "bird-flock", first: [13, 20], gap: [25, 39] },
   ],
   sanctuary: [
-    { type: "fireflies", first: [5, 9], gap: [12, 22] },
+    { type: "firefly-bloom", first: [5, 9], gap: [12, 22] },
     { type: "butterfly-flush", first: [7, 12], gap: [14, 24] },
-    { type: "bird-flock", first: [8, 14], gap: [19, 31] },
+    { type: "bird-flock", first: [8, 14], gap: [20, 34] },
   ],
 };
 

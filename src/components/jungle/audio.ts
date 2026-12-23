@@ -18,12 +18,13 @@ import { forestWorld, type WorldEvent } from "./world";
 type Mix = { forest: number; water: number; temple: number; pad: number; birds: number };
 
 const SCENE_MIX: Record<JourneySceneId, Mix> = {
-  entrance: { forest: 1.0, water: 0.16, temple: 0.0, pad: 0.0, birds: 0.9 },
-  temple: { forest: 0.68, water: 0.1, temple: 1.0, pad: 0.0, birds: 0.65 },
-  guardian: { forest: 0.95, water: 0.14, temple: 0.0, pad: 0.08, birds: 0.8 },
-  waterfall: { forest: 0.32, water: 1.0, temple: 0.0, pad: 0.0, birds: 0.35 },
-  clearing: { forest: 0.6, water: 0.22, temple: 0.0, pad: 1.0, birds: 0.25 },
-  sanctuary: { forest: 0.82, water: 0.18, temple: 0.35, pad: 0.55, birds: 0.75 },
+  entrance: { forest: 1.0, water: 0.1, temple: 0.0, pad: 0.0, birds: 0.9 },
+  clearing: { forest: 0.86, water: 0.12, temple: 0.0, pad: 0.2, birds: 0.85 },
+  archive: { forest: 0.72, water: 0.08, temple: 0.85, pad: 0.05, birds: 0.6 },
+  workshop: { forest: 0.8, water: 0.16, temple: 0.42, pad: 0.1, birds: 0.55 },
+  waterfall: { forest: 0.34, water: 1.0, temple: 0.0, pad: 0.0, birds: 0.35 },
+  journal: { forest: 0.82, water: 0.3, temple: 0.0, pad: 0.32, birds: 0.62 },
+  sanctuary: { forest: 0.68, water: 0.12, temple: 0.5, pad: 0.42, birds: 0.7 },
 };
 
 const SESSION_ON = "lf:audio-on";

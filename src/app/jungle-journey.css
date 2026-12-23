@@ -1,53 +1,26 @@
 /* ------------------------------------------------------------------
-   Living Forest · Quick-mode home journey
+   THE FORGOTTEN JUNGLE · Quick-mode home journey
+   ------------------------------------------------------------------
+   One fixed full-viewport WebGL canvas (the continuous forest) sits behind
+   seven normal-flow chapters. Each chapter is a camera station on the same
+   trail: ScrollTrigger advances the camera per chapter, while the forest's
+   own clock keeps water, wind, wildlife, the Guardian and lanterns alive
+   between scrolls.
 
-   A scroll-driven walk through one continuous cinematic rainforest.
-   Five landmarks (Heart Tree, Canopy Settlement, Forgotten Sanctuary,
-   Waterfall Crossing, Forest Observatory) each ship as four photographic
-   plates (sky, land, frame, fg) built from separate real photographs for
-   each depth and graded onto one shared film curve, so light, colour and
-   perspective agree by construction.
+   Every word of portfolio content lives in the server-rendered DOM inside a
+   self-contained `.jj-panel` — a near-opaque forest-glass card. Chapters
+   other than the active one are physically elsewhere in the document, and
+   the panels never let one chapter's copy bleed through another's scene.
 
-   Two clocks, deliberately separate:
-   · Scroll (GSAP + ScrollTrigger) moves the camera: it scrubs one playhead
-     per chapter through settled → arrival/depart poses at four depths, fades
-     rays/key light in and peaks a mist veil during the hand-off. It never
-     drives the ambient loops.
-   · The environment runs on its own time: CSS keyframes sway the canopy and
-     foreground on uneven gusts, volumetric rays breathe and drift, haze
-     crosses the frame, distant birds fly by, the ambience canvas adds
-     spores/dust/leaves, and the Waterfall Crossing layer is a WebGL flow
-     shader plus a Canvas 2D mist/spray system that keeps flowing at rest.
+   Light theme skips WebGL entirely: the journey chrome disappears and these
+   wrappers collapse back to the ordinary paper portfolio.
+   ------------------------------------------------------------------ */
 
-   Palette: deep emerald #102B27 · forest teal #174D48 ·
-   muted amber #D5B98A · soft aqua #6FE3D2.
-
-   Scope: dark theme + the home route in quick mode
-   (`html[data-jungle-journey="on"]`). Explore (3D), light theme and every
-   other quick route keep their existing behaviour.
-------------------------------------------------------------------- */
-
-.jj-world {
-  --jj-accent: #6fe3d2;
-  --jj-accent-rgb: 111, 227, 210;
-  --jj-amber: #d5b98a;
-  --jj-amber-rgb: 213, 185, 138;
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  background: #0b1a17;
-  contain: layout paint style;
-}
-
-[data-theme="light"] .jj-world,
-[data-theme="light"] .jj-hud {
-  display: none !important;
-}
-
+/* ==================================================================
+   World layer (dark, quick-home journey only)
+   ================================================================== */
 html[data-theme="dark"][data-jungle-journey="on"] body {
-  background-color: #0b1a17;
+  background-color: #040b09;
 }
 
 html[data-theme="dark"][data-jungle-journey="on"] body::before,
@@ -55,454 +28,296 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   display: none;
 }
 
-/* ---------------------------------------------------------------- camera */
-.jj-camera {
-  position: absolute;
-  inset: -24px;
-  will-change: transform;
-}
-
-.jj-scene {
-  position: absolute;
+.jj-world {
+  position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  opacity: 0;
-  visibility: hidden;
-}
-
-/* First paint (and no-JS) shows the entrance; GSAP takes over for the rest. */
-.jj-scene[data-jj-scene="entrance"] {
-  opacity: 1;
-  visibility: visible;
-}
-
-/* Paint gate: a scene is never revealed until its four plates have decoded.
-   Keeps a slow network from flashing a half-painted chapter mid-crossfade. */
-.jj-scene:not([data-jj-ready="true"]) {
-  opacity: 0 !important;
-  visibility: hidden !important;
-}
-
-/* Once the following chapter is opaque above this one, stop painting the
-   covered chapter entirely (keeps at most two scenes composited). */
-.jj-scene[data-jj-covered="true"] {
-  visibility: hidden !important;
-}
-
-/* ------------------------------------------------ depth-separated plates */
-.jj-layer {
-  position: absolute;
-  inset: 0;
   pointer-events: none;
-  /* Static promotion: GSAP writes transforms to these every frame during a
-     scrub, so promoting/demoting them via a toggled class mid-scroll only
-     caused re-raster flashes. Hidden (covered / not yet arrived) scenes do
-     not allocate compositor layers. */
-  will-change: transform;
+  background: #040b09;
+  contain: strict;
 }
 
-.jj-layer--sky {
-  z-index: 0;
-}
-.jj-layer--land {
-  z-index: 1;
-}
-
-.jj-visual {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.jj-grade {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-.jj-layer--frame {
-  z-index: 3;
-}
-.jj-layer--fg {
-  z-index: 4;
-}
-
-.jj-picture,
-.jj-picture img {
-  position: absolute;
-  inset: 0;
+.jj-world-canvas {
   display: block;
   width: 100%;
   height: 100%;
+  outline: none;
 }
 
-.jj-picture img {
-  object-fit: cover;
-  object-position: center 52%;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* Living vegetation: the canopy frame and the foreground undergrowth sway on
-   uneven gusts (individual `translate` / `rotate` properties) while the same
-   element carries pointer-depth parallax through `transform`. The wrapper is
-   oversized so neither sway nor parallax can ever expose an edge. Paused on
-   cold / covered chapters. */
-.jj-sway {
-  position: absolute;
-  inset: -3.2%;
-  pointer-events: none;
-  transform: translate3d(
-    calc(var(--jj-px, 0) * var(--jj-shift-x, 0px)),
-    calc(var(--jj-py, 0) * var(--jj-shift-y, 0px)),
-    0
-  );
-}
-
-.jj-sway--frame {
-  --jj-shift-x: -11px;
-  --jj-shift-y: -5px;
-  transform-origin: 50% 30%;
-  animation: jj-sway-frame var(--jj-sway-frame, 21s) ease-in-out var(--jj-sway-delay, 0s) infinite
-    alternate;
-}
-
-.jj-sway--fg {
-  --jj-shift-x: -23px;
-  --jj-shift-y: -10px;
-  transform-origin: 50% 84%;
-  animation: jj-sway-fg var(--jj-sway-fg, 15s) ease-in-out var(--jj-sway-delay, 0s) infinite
-    alternate;
-}
-
-/* Pause every ambient CSS animation on chapters that are covered by the next
-   one or more than one chapter away from the reader's current position. */
-.jj-scene[data-jj-covered="true"] *,
-.jj-scene[data-jj-warm="false"] * {
-  animation-play-state: paused !important;
-}
-
-/* ----------------------------------------------------- living atmosphere */
-.jj-light,
-.jj-haze,
-.jj-fauna,
-.jj-rays {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-/* Key light: a soft, breathing pool of light where the chapter's sun sits. */
-.jj-light {
-  overflow: hidden;
-  mix-blend-mode: screen;
-  transform-origin: 50% 38%;
-}
-.jj-light-glow {
-  position: absolute;
-  inset: -8%;
-  display: block;
-  background:
-    radial-gradient(
-      42% 48% at var(--jj-light-x, 50%) var(--jj-light-y, 8%),
-      rgba(var(--jj-tint, 255, 232, 190), 0.19),
-      rgba(var(--jj-tint, 255, 232, 190), 0.06) 44%,
-      transparent 72%
-    );
-  animation: jj-light-breathe 14s ease-in-out var(--jj-sway-delay, 0s) infinite alternate;
-}
-
-/* Haze: two very soft, slow banks of atmosphere at different depths. */
-.jj-haze {
-  overflow: hidden;
-}
-.jj-haze-blob {
-  position: absolute;
-  display: block;
-  border-radius: 50%;
-  filter: blur(30px);
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-.jj-haze-blob--a {
-  left: -10%;
-  top: 30%;
-  width: 64%;
-  height: 46%;
-  background: radial-gradient(closest-side, rgba(var(--jj-haze-rgb, 190, 224, 214), 0.2), transparent 72%);
-  animation: jj-haze-drift-a 47s ease-in-out var(--jj-sway-delay, 0s) infinite alternate;
-}
-.jj-haze-blob--b {
-  right: -12%;
-  top: 46%;
-  width: 60%;
-  height: 40%;
-  background: radial-gradient(closest-side, rgba(var(--jj-haze-rgb, 190, 224, 214), 0.15), transparent 74%);
-  animation: jj-haze-drift-b 61s ease-in-out calc(var(--jj-sway-delay, 0s) - 11s) infinite alternate;
-}
-
-/* Distant birds: tiny silhouettes crossing the open sky once in a while. */
-.jj-fauna {
-  overflow: hidden;
-}
-.jj-bird {
-  position: absolute;
-  top: var(--bird-y, 15%);
-  left: 0;
-  width: clamp(20px, 2.3vw, 36px);
-  aspect-ratio: 52 / 20;
-  color: rgba(6, 16, 14, 0.72);
-  scale: var(--bird-scale, 1);
-  opacity: 0;
-  animation: jj-bird-fly var(--bird-cycle, 32s) linear var(--bird-delay, 0s) infinite;
-  will-change: transform, opacity;
-}
-.jj-bird-track {
-  display: block;
-  width: 100%;
-  height: 100%;
-  animation: jj-bird-bob 3.6s ease-in-out var(--bird-delay, 0s) infinite alternate;
-}
-.jj-bird-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.jj-bird-wing {
-  fill: currentColor;
-  transform-box: fill-box;
-  transform-origin: 100% 55%;
-  animation: jj-bird-flap 0.56s ease-in-out infinite alternate;
-}
-.jj-bird-wing--r {
-  transform-origin: 0% 55%;
-}
-
-/* Volumetric light rays: three blurred shafts fanning from the key light,
-   each breathing and drifting on its own long period. */
-.jj-rays {
-  overflow: hidden;
-  mix-blend-mode: screen;
-}
-.jj-ray {
-  position: absolute;
-  top: -24%;
-  height: 128%;
-  left: calc(var(--jj-light-x, 50%) + var(--ray-offset, 0%));
-  width: clamp(54px, 10vw, 190px);
-  border-radius: 50%;
-  background: linear-gradient(
-    180deg,
-    rgba(var(--jj-tint, 255, 236, 200), 0.36) 0%,
-    rgba(var(--jj-tint, 255, 236, 200), 0.16) 34%,
-    rgba(var(--jj-tint, 255, 236, 200), 0.045) 68%,
-    transparent 92%
-  );
-  filter: blur(22px);
-  transform-origin: 50% 0%;
-  opacity: 0.4;
-  animation: jj-ray-sway var(--ray-dur, 21s) ease-in-out var(--ray-delay, 0s) infinite alternate;
-  will-change: transform, opacity;
-}
-.jj-ray--a {
-  --ray-offset: -5.5%;
-  --ray-dur: 19s;
-  --ray-delay: -3s;
-  --ray-r0: -16deg;
-  --ray-r1: -11deg;
-  --ray-r2: -6deg;
-}
-.jj-ray--b {
-  --ray-offset: 1.5%;
-  --ray-dur: 27s;
-  --ray-delay: -11s;
-  --ray-r0: -8deg;
-  --ray-r1: -12deg;
-  --ray-r2: -5deg;
-  width: clamp(64px, 12vw, 220px);
-}
-.jj-ray--c {
-  --ray-offset: 8.5%;
-  --ray-dur: 23s;
-  --ray-delay: -7s;
-  --ray-r0: -3deg;
-  --ray-r1: -9deg;
-  --ray-r2: -1deg;
-}
-
-/* Scrub-only mist veil that softens the crossfade between chapters. */
-.jj-mistveil {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(
-      64% 58% at 50% 54%,
-      rgba(206, 232, 228, 0.38),
-      rgba(190, 222, 218, 0.15) 46%,
-      transparent 76%
-    ),
-    linear-gradient(180deg, transparent, rgba(202, 228, 224, 0.14) 55%, transparent);
-}
-
-/* Waterfall canvas stack (WebGL flow + Canvas 2D mist), inside the land plate. */
-.jj-water-layer {
+.jj-world-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-.jj-water-gl,
-.jj-water-mist {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Per-landmark colour grade (baked into the scene, not the page). Kept very
-   light: the plates already share one film curve, these only bias the light. */
-.jj-scene[data-jj-landmark="heart-tree"] .jj-grade {
   background:
-    radial-gradient(46% 56% at 67% 58%, rgba(255, 226, 176, 0.07), transparent 70%),
-    linear-gradient(180deg, rgba(5, 22, 24, 0.08), transparent 26%, transparent 76%, rgba(4, 20, 20, 0.18));
-}
-.jj-scene[data-jj-landmark="canopy-settlement"] .jj-grade {
-  background:
-    radial-gradient(40% 46% at 50% 42%, rgba(255, 217, 160, 0.06), transparent 72%),
-    linear-gradient(180deg, rgba(255, 217, 160, 0.03), transparent 30%, rgba(6, 30, 28, 0.16));
-}
-.jj-scene[data-jj-landmark="sanctuary"] .jj-grade {
-  background:
-    radial-gradient(34% 40% at 50% 56%, rgba(120, 196, 190, 0.06), transparent 72%),
-    linear-gradient(180deg, rgba(120, 108, 170, 0.06), transparent 38%, rgba(5, 22, 30, 0.16));
-}
-.jj-scene[data-jj-landmark="waterfall"] .jj-grade {
-  background:
-    radial-gradient(34% 40% at 58% 62%, rgba(140, 205, 200, 0.06), transparent 72%),
-    linear-gradient(180deg, rgba(6, 30, 34, 0.08), transparent 30%, rgba(6, 36, 38, 0.18));
-}
-.jj-scene[data-jj-landmark="observatory"] .jj-grade {
-  background:
-    radial-gradient(34% 40% at 72% 28%, rgba(139, 117, 201, 0.08), transparent 72%),
-    radial-gradient(28% 32% at 44% 54%, rgba(255, 217, 160, 0.06), transparent 70%),
-    linear-gradient(180deg, rgba(4, 18, 32, 0.08), transparent 30%, rgba(4, 20, 30, 0.2));
-}
-
-/* --------------------------------------------------------------- atmosphere */
-/* Legibility scrim: keeps the left-hand copy crisp while the environment
-   stays open and photographic on the right. */
-.jj-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(4, 16, 15, 0.8) 0%,
-      rgba(5, 20, 19, 0.62) 22%,
-      rgba(5, 22, 21, 0.34) 46%,
-      rgba(5, 22, 21, 0.08) 66%,
-      transparent 82%
-    ),
     linear-gradient(
       180deg,
-      rgba(4, 16, 16, 0.44) 0%,
-      rgba(4, 16, 16, 0.06) 15%,
-      transparent 66%,
-      rgba(4, 16, 16, 0.42) 100%
-    );
+      rgba(3, 10, 8, 0.42) 0%,
+      transparent 13%,
+      transparent 84%,
+      rgba(2, 8, 6, 0.46) 100%
+    ),
+    radial-gradient(125% 100% at 50% 46%, transparent 58%, rgba(2, 8, 6, 0.34) 100%);
 }
 
-.jj-atmosphere {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
+.jj-world[data-jj-fallback="true"],
+.jj-world[data-jj-fallback="light"] {
+  display: none;
 }
 
-.jj-spores {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0.72;
-}
-
-.jj-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  background: radial-gradient(
-    124% 96% at 55% 44%,
-    transparent 44%,
-    rgba(2, 10, 11, 0.3) 78%,
-    rgba(2, 9, 10, 0.58) 100%
-  );
-}
-
-.jj-grain {
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
-/* ------------------------------------------------------------- reduced mode */
-.jj-world[data-jj-reduced="true"] .jj-scene {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.jj-world[data-jj-reduced="true"] .jj-scene[data-jj-ready="true"].is-current {
-  opacity: 1;
-  visibility: visible;
-}
-
-.jj-world[data-jj-reduced="true"] .jj-sway,
-.jj-world[data-jj-reduced="true"] .jj-ray,
-.jj-world[data-jj-reduced="true"] .jj-haze-blob,
-.jj-world[data-jj-reduced="true"] .jj-light-glow,
-.jj-world[data-jj-reduced="true"] .jj-bird,
-.jj-world[data-jj-reduced="true"] .jj-bird-track,
-.jj-world[data-jj-reduced="true"] .jj-bird-wing {
-  animation: none !important;
-}
-
-.jj-world[data-jj-reduced="true"] .jj-sway {
-  transform: none !important;
-}
-
-.jj-world[data-jj-reduced="true"] .jj-water-layer,
-.jj-world[data-jj-reduced="true"] .jj-bird,
-.jj-world[data-jj-reduced="true"] .jj-mistveil {
+html[data-theme="light"] .jj-world {
   display: none !important;
 }
 
-.jj-world[data-jj-reduced="true"] .jj-inscription-glyph {
-  animation: none !important;
+/* ==================================================================
+   Chapters + forest-glass panels
+   ================================================================== */
+html[data-theme="dark"][data-jungle-journey="on"] .journey-root {
+  position: relative;
+  z-index: 1;
 }
 
-.jj-world[data-jj-reduced="true"] .jj-frond {
-  will-change: auto;
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: clamp(760px, 142vh, 1500px);
+  padding-inline: clamp(0.8rem, 6vw, 6rem);
+  padding-block: clamp(6rem, 12vh, 9rem);
+  pointer-events: none;
 }
 
-/* ------------------------------------------------------------------- HUD */
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="entrance"] {
+  min-height: 100svh;
+  padding-block: clamp(4.9rem, 8vh, 5.75rem) clamp(1.5rem, 4vh, 2.75rem);
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="sanctuary"] {
+  padding-bottom: clamp(6rem, 12vh, 9rem);
+}
+
+/* Keep right-hand panels clear of the fixed landmark rail (and, on very wide
+   viewports, the current-landmark caption beside it). */
+@media (min-width: 1200px) {
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-side="right"] {
+    padding-right: 6rem;
+  }
+}
+
+@media (min-width: 1800px) {
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-side="right"] {
+    padding-right: clamp(17rem, 17vw, 21rem);
+  }
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel {
+  --jj-panel-w: 46rem;
+  position: relative;
+  width: min(var(--jj-panel-w), 100%);
+  box-sizing: border-box;
+  padding: clamp(1.1rem, 2.4vw, 2.25rem);
+  border-radius: clamp(1.4rem, 2.2vw, 2.2rem);
+  border: 1px solid rgba(206, 228, 208, 0.14);
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(42, 92, 68, 0.16), transparent 58%),
+    linear-gradient(
+      164deg,
+      rgba(9, 26, 20, 0.95) 0%,
+      rgba(5, 17, 14, 0.905) 48%,
+      rgba(4, 13, 11, 0.95) 100%
+    );
+  box-shadow:
+    0 46px 120px -58px rgba(0, 0, 0, 0.96),
+    inset 0 1px 0 rgba(232, 245, 230, 0.06);
+  color: var(--ink);
+  pointer-events: auto;
+  overflow: clip;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-side="left"] .jj-panel {
+  margin-right: auto;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-side="right"] .jj-panel {
+  margin-left: auto;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-side="center"] .jj-panel {
+  margin-inline: auto;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="entrance"] .jj-panel {
+  --jj-panel-w: 74rem;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="clearing"] .jj-panel {
+  --jj-panel-w: 56rem;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="archive"] .jj-panel {
+  --jj-panel-w: 58rem;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="workshop"] .jj-panel {
+  --jj-panel-w: 58rem;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="waterfall"] .jj-panel {
+  --jj-panel-w: 56rem;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="journal"] .jj-panel {
+  --jj-panel-w: 58rem;
+}
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="sanctuary"] .jj-panel {
+  --jj-panel-w: 64rem;
+}
+
+/* Panel interior: sections become transparent content blocks; the panel
+   itself carries the surface and spacing. */
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel .shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel > section,
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel > .jj-panel-inner > section,
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel section.section-surface,
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel .process-section,
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel .sanctuary-rooms,
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel #hero {
+  padding: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  min-height: 0 !important;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel > * + * {
+  margin-top: clamp(1.9rem, 3.6vw, 2.9rem);
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel > .jj-note {
+  margin-top: clamp(1.4rem, 2.6vw, 2rem);
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel section::before,
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel section::after {
+  display: none !important;
+}
+
+/* Hero inside its glass panel: fills the opening viewport without an inner
+   full-height stage. */
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel--hero {
+  padding: clamp(1.35rem, 3vw, 2.75rem);
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel--hero #hero > div[aria-hidden="true"] {
+  display: none;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel #hero > .shell {
+  padding-top: 0 !important;
+  padding-bottom: 4.2rem !important;
+  gap: clamp(1.1rem, 2.2vh, 1.75rem);
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel #hero > a[href="#about"] {
+  bottom: 0.25rem;
+}
+
+/* ProcessTrail: keep the illuminated timeline rail on the left edge inside
+   the narrower guide panel instead of splitting the text column in half. */
+html[data-theme="dark"][data-jungle-journey="on"] .jj-panel .process-section .w-px {
+  left: 1.75rem !important;
+}
+
+/* Sanctuary: an open frame above the final panel lets the gate read first. */
+html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter--sanctuary {
+  flex-direction: column;
+  justify-content: center;
+}
+
+.jj-arch-band,
+.jj-scene-band {
+  display: none;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-arch-band {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  height: clamp(200px, 44vh, 420px);
+}
+
+/* Divider notes between/after panel content (Guardian, waterfall). */
+html[data-theme="dark"][data-jungle-journey="on"] .jj-note {
+  margin: clamp(1.25rem, 2.4vw, 1.75rem) 0 0;
+  padding: 0.9rem 1.05rem;
+  border-radius: 1.05rem;
+  border: 1px solid rgba(213, 185, 138, 0.22);
+  background: rgba(9, 20, 16, 0.58);
+  color: rgba(234, 240, 228, 0.86);
+  font-family: var(--font-jakarta);
+  font-size: 0.84rem;
+  line-height: 1.62;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-note--guardian {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .jj-note-text {
+  margin: 0;
+  max-width: 42rem;
+}
+
+/* ==================================================================
+   Guardian acknowledgement (in-flow inside the archive panel)
+   ================================================================== */
+.jj-guardian-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
+  border: 1px solid rgba(213, 185, 138, 0.42);
+  background: rgba(7, 20, 16, 0.82);
+  color: #f5eddc;
+  font-family: var(--font-jakarta);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.95);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.jj-guardian-cue svg {
+  color: #d5b98a;
+}
+
+.jj-guardian-cue:hover {
+  border-color: rgba(240, 214, 168, 0.9);
+  background: rgba(15, 32, 25, 0.94);
+  transform: translateY(-1px);
+}
+
+.jj-guardian-cue:focus-visible {
+  outline: 2px solid #f0d6a8;
+  outline-offset: 3px;
+}
+
+/* ==================================================================
+   Landmark rail / HUD
+   ================================================================== */
 .jj-hud {
   --jj-accent-rgb: 111, 227, 210;
   position: fixed;
-  right: clamp(0.65rem, 1.4vw, 1.6rem);
+  right: clamp(0.65rem, 1.2vw, 1.5rem);
   top: 50%;
   z-index: 45;
   display: none;
@@ -514,9 +329,8 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   color: var(--ink);
 }
 
-/* Only shown once the viewport leaves clear margin beside the 82rem shell. */
 @media (min-width: 1200px) {
-  .jj-hud {
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-hud {
     display: flex;
   }
 }
@@ -527,9 +341,7 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   justify-content: flex-end;
 }
 
-/* The always-visible landmark caption appears once the viewport has room for
-   it beside the content shell. */
-@media (min-width: 1600px) {
+@media (min-width: 1800px) {
   .jj-hud-current {
     display: flex;
   }
@@ -581,9 +393,7 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   list-style: none;
   border-radius: 999px;
   border: 1px solid rgba(163, 217, 214, 0.14);
-  /* Opaque-enough glass without backdrop-filter: a live blur over the
-     scrubbing fixed camera is a known compositor flicker source. */
-  background: rgba(5, 20, 19, 0.72);
+  background: rgba(5, 19, 16, 0.78);
 }
 
 .jj-hud-rail li {
@@ -648,6 +458,11 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   box-shadow: 0 0 12px rgba(var(--jj-accent-rgb), 0.8);
 }
 
+.jj-hud-link:focus-visible {
+  outline: 2px solid #6fe3d2;
+  outline-offset: 2px;
+}
+
 .jj-hud-halo {
   position: absolute;
   inset: -5px;
@@ -668,7 +483,7 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   padding: 0.36rem 0.7rem;
   border-radius: 999px;
   border: 1px solid rgba(213, 185, 138, 0.22);
-  background: rgba(5, 22, 21, 0.92);
+  background: rgba(5, 22, 21, 0.94);
   color: #f2f5ef;
   font-family: var(--font-display);
   font-size: 0.74rem;
@@ -693,488 +508,212 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   transform: translate(0, -50%);
 }
 
-/* -------------------------------------------------- chapter waypoint (flow) */
-.journey-waypoint {
-  display: none;
-}
-
-html[data-jungle-journey="on"] .journey-waypoint {
+/* ==================================================================
+   Environment dock (ambience toggle + volume + skip intro)
+   ================================================================== */
+.jj-dock {
+  position: fixed;
+  left: clamp(0.65rem, 1.2vw, 1.5rem);
+  bottom: clamp(0.65rem, 1.2vw, 1.5rem);
+  z-index: 46;
   display: flex;
   align-items: center;
-  gap: clamp(0.65rem, 1.2vw, 1.1rem);
-  width: 100%;
-  max-width: 82rem;
-  margin-inline: auto;
-  padding: clamp(4.5rem, 9vh, 8rem) 1.25rem 0;
-}
-
-@media (min-width: 768px) {
-  html[data-jungle-journey="on"] .journey-waypoint {
-    padding-inline: 2rem;
-  }
-}
-
-.journey-waypoint-index {
-  font-family: var(--font-tech);
-  font-size: 0.62rem;
-  letter-spacing: 0.2em;
-  color: #36c9c0;
-}
-
-.journey-waypoint-title {
-  font-family: var(--font-display);
-  font-size: clamp(0.9rem, 0.85rem + 0.25vw, 1.05rem);
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  gap: 0.15rem;
+  padding: 0.22rem;
+  border-radius: 999px;
+  border: 1px solid rgba(163, 217, 214, 0.16);
+  background: rgba(5, 19, 16, 0.84);
   color: var(--ink);
-  white-space: nowrap;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 16px 38px -22px rgba(0, 0, 0, 0.95);
+  font-family: var(--font-jakarta);
 }
 
-.journey-waypoint-rule {
-  flex: 1 1 2rem;
-  min-width: 1.25rem;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(213, 185, 138, 0.62), rgba(213, 185, 138, 0.06));
+.jj-dock button,
+.jj-dock a {
+  -webkit-tap-highlight-color: transparent;
 }
 
-.journey-waypoint-note {
+.jj-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 2.5rem;
+  padding: 0 0.7rem 0 0.62rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(226, 240, 236, 0.78);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.jj-dock-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.jj-dock-btn:focus-visible,
+.jj-dock-more:focus-visible,
+.jj-dock-skip:focus-visible,
+.jj-dock-panel input:focus-visible {
+  outline: 2px solid #6fe3d2;
+  outline-offset: 2px;
+}
+
+.jj-dock-btn.is-on {
+  color: #effffb;
+  border-color: rgba(111, 227, 210, 0.5);
+  background: rgba(111, 227, 210, 0.14);
+}
+
+.jj-dock-btn.is-armed {
+  color: #fff6e4;
+  border-color: rgba(213, 185, 138, 0.55);
+  background: rgba(213, 185, 138, 0.14);
+  animation: jj-dock-arm 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes jj-dock-arm {
+  0% {
+    box-shadow: 0 0 0 0 rgba(213, 185, 138, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 4px rgba(213, 185, 138, 0.12);
+  }
+}
+
+.jj-dock-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.36rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(226, 240, 236, 0.65);
   font-family: var(--font-tech);
-  font-size: 0.55rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(226, 236, 228, 0.72);
+  font-size: 0.45rem;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+}
+
+.jj-dock-btn.is-on .jj-dock-state {
+  background: #6fe3d2;
+  color: #04231f;
+}
+
+.jj-dock-btn.is-armed .jj-dock-state {
+  background: #d5b98a;
+  color: #1c1308;
+}
+
+.jj-dock-more {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: rgba(226, 240, 236, 0.72);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.jj-dock-more:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.jj-dock-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 2px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+
+.jj-dock-bars i {
+  display: block;
+  width: 4px;
+  min-height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.jj-dock-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.5rem;
+  padding: 0 0.72rem 0 0.62rem;
+  margin-left: 0.05rem;
+  border-left: 1px solid rgba(163, 217, 214, 0.14);
+  border-radius: 0 999px 999px 0;
+  color: rgba(226, 236, 228, 0.74);
+  font-size: 0.72rem;
+  text-decoration: none;
   white-space: nowrap;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
+  transition: color 0.2s ease;
 }
 
-@media (max-width: 639px) {
-  .journey-waypoint-note {
-    display: none;
-  }
+.jj-dock-skip:hover {
+  color: #ffffff;
 }
 
-/* Tighten the first section after a chapter marker so the journey keeps
-   moving instead of stacking two generous top paddings. */
-html[data-theme="dark"][data-jungle-journey="on"] .journey-waypoint + section {
-  padding-top: clamp(1.5rem, 3vw, 2.75rem) !important;
+.jj-dock-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.65rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(19rem, calc(100vw - 1.6rem));
+  padding: 0.9rem 0.98rem;
+  border-radius: 1.1rem;
+  border: 1px solid rgba(163, 217, 214, 0.2);
+  background: rgba(5, 19, 16, 0.96);
+  color: #e9f4f0;
+  box-shadow: 0 22px 54px -26px rgba(0, 0, 0, 0.98);
 }
 
-/* ------------------------------------- content on top of the living forest */
-html[data-theme="dark"][data-jungle-journey="on"] .hero-section > div[aria-hidden="true"] {
-  display: none;
+.jj-dock-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: var(--font-tech);
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #d5b98a;
 }
 
-html[data-theme="dark"][data-jungle-journey="on"] main h1,
-html[data-theme="dark"][data-jungle-journey="on"] main h2,
-html[data-theme="dark"][data-jungle-journey="on"] main .type-lead {
-  text-shadow: 0 2px 28px rgba(0, 8, 8, 0.62);
+.jj-dock-panel input[type="range"] {
+  width: 100%;
+  height: 1.35rem;
+  accent-color: #6fe3d2;
+  cursor: pointer;
 }
 
-/* The four-plate scenes replace the flat section washes. */
-html[data-theme="dark"][data-jungle-journey="on"] .section-surface {
-  background: transparent !important;
+.jj-dock-panel-note {
+  margin: 0;
+  color: rgba(212, 234, 228, 0.64);
+  font-size: 0.68rem;
+  line-height: 1.55;
 }
-
-html[data-theme="dark"][data-jungle-journey="on"] .section-surface::before,
-html[data-theme="dark"][data-jungle-journey="on"] .section-surface::after {
-  display: none;
-}
-
-html[data-theme="dark"][data-jungle-journey="on"] main :is(
-    a,
-    button,
-    input,
-    textarea,
-    select,
-    label,
-    summary,
-    p,
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    li,
-    img,
-    picture,
-    canvas,
-    svg,
-    form,
-    table,
-    span,
-    .panel,
-    [data-reveal],
-    .journey-waypoint,
-    .skills-map,
-    .stagger
-  ) {
-  pointer-events: auto;
-}
-
-/* Dark glass panels let the environment show through without sacrificing
-   text contrast. */
-html[data-theme="dark"][data-jungle-journey="on"] .panel {
-  background-color: rgba(7, 22, 21, 0.78);
-  border-color: rgba(126, 214, 200, 0.17);
-  box-shadow:
-    0 26px 60px -34px rgba(0, 0, 0, 0.92),
-    inset 0 1px 0 rgba(213, 185, 138, 0.08);
-}
-
-html[data-theme="dark"][data-jungle-journey="on"] .skills-map {
-  background-color: rgba(5, 19, 19, 0.78);
-}
-
-html[data-theme="dark"][data-jungle-journey="on"] .footer-surface {
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(4, 16, 16, 0.64) 10%,
-    rgba(4, 16, 16, 0.9) 34%,
-    #030e0d 100%
-  );
-}
-
-/* Anchor targets clear the fixed navbar + reading hairline. */
-html[data-jungle-journey="on"] #hero {
-  scroll-margin-top: 0;
-}
-
-html[data-jungle-journey="on"] #journey-entrance,
-html[data-jungle-journey="on"] #journey-temple,
-html[data-jungle-journey="on"] #journey-guardian,
-html[data-jungle-journey="on"] #journey-waterfall,
-html[data-jungle-journey="on"] #journey-clearing,
-html[data-jungle-journey="on"] #journey-sanctuary {
-  scroll-margin-top: 4.5rem;
-}
-
-/* --------------------------------------------------------------- keyframes */
-/* Uneven stops read as gusts rather than a metronome. */
-@keyframes jj-sway-frame {
-  0% {
-    translate: 0% 0%;
-    rotate: -0.34deg;
-  }
-  26% {
-    translate: 0.3% -0.12%;
-    rotate: 0.14deg;
-  }
-  53% {
-    translate: 0.12% -0.24%;
-    rotate: 0.36deg;
-  }
-  78% {
-    translate: -0.2% -0.08%;
-    rotate: -0.1deg;
-  }
-  100% {
-    translate: 0.24% -0.3%;
-    rotate: 0.28deg;
-  }
-}
-
-@keyframes jj-sway-fg {
-  0% {
-    translate: 0% 0%;
-    rotate: -0.62deg;
-  }
-  29% {
-    translate: -0.48% -0.2%;
-    rotate: 0.24deg;
-  }
-  57% {
-    translate: 0.52% -0.4%;
-    rotate: 0.68deg;
-  }
-  81% {
-    translate: 0.16% -0.24%;
-    rotate: -0.24deg;
-  }
-  100% {
-    translate: -0.34% -0.48%;
-    rotate: 0.36deg;
-  }
-}
-
-@keyframes jj-light-breathe {
-  0% {
-    opacity: 0.55;
-    scale: 0.98;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.78;
-    scale: 1.04;
-  }
-}
-
-@keyframes jj-haze-drift-a {
-  0% {
-    transform: translate3d(-4%, 2%, 0) scale(1);
-    opacity: calc(var(--jj-haze, 0.6) * 0.42);
-  }
-  50% {
-    opacity: calc(var(--jj-haze, 0.6) * 0.85);
-  }
-  100% {
-    transform: translate3d(6%, -3%, 0) scale(1.12);
-    opacity: calc(var(--jj-haze, 0.6) * 0.55);
-  }
-}
-
-@keyframes jj-haze-drift-b {
-  0% {
-    transform: translate3d(4%, -2%, 0) scale(1.06);
-    opacity: calc(var(--jj-haze, 0.6) * 0.5);
-  }
-  55% {
-    opacity: calc(var(--jj-haze, 0.6) * 0.82);
-  }
-  100% {
-    transform: translate3d(-6%, 3%, 0) scale(0.96);
-    opacity: calc(var(--jj-haze, 0.6) * 0.38);
-  }
-}
-
-@keyframes jj-ray-sway {
-  0% {
-    transform: translate3d(-16px, 0, 0) rotate(var(--ray-r0, -12deg)) scaleX(0.86);
-    opacity: calc(var(--jj-rays, 0.7) * var(--ray-alpha, 1) * 0.34);
-  }
-  50% {
-    transform: translate3d(2px, 0, 0) rotate(var(--ray-r1, -8deg)) scaleX(1.02);
-    opacity: calc(var(--jj-rays, 0.7) * var(--ray-alpha, 1) * 0.78);
-  }
-  100% {
-    transform: translate3d(16px, 0, 0) rotate(var(--ray-r2, -4deg)) scaleX(1.16);
-    opacity: calc(var(--jj-rays, 0.7) * var(--ray-alpha, 1) * 0.46);
-  }
-}
-
-@keyframes jj-bird-fly {
-  0% {
-    translate: -9vw -1vh;
-    opacity: 0;
-  }
-  1.6% {
-    opacity: 0.85;
-  }
-  19% {
-    translate: 48vw -4.5vh;
-    opacity: 0.85;
-  }
-  38% {
-    translate: 108vw -5.5vh;
-    opacity: 0.85;
-  }
-  40.5%,
-  100% {
-    translate: 112vw -5.8vh;
-    opacity: 0;
-  }
-}
-
-@keyframes jj-bird-bob {
-  0% {
-    translate: 0 2px;
-  }
-  100% {
-    translate: 0 -2px;
-  }
-}
-
-@keyframes jj-bird-flap {
-  0% {
-    transform: scaleY(1) rotate(2deg);
-  }
-  100% {
-    transform: scaleY(0.2) rotate(-4deg);
-  }
-}
-
-/* ----------------------------------------------------- phone composition
-   A separate art-directed crop for every landmark: mobile plates are taller
-   (9:16), no camera sway overshoot and calmer legibility scrim. */
-@media (max-width: 767px) {
-  .jj-camera {
-    inset: -14px;
-  }
-
-  .jj-picture img {
-    object-position: center 50%;
-  }
-
-  .jj-ray {
-    --ray-alpha: 0.72;
-    width: clamp(40px, 15vw, 120px);
-    filter: blur(16px);
-  }
-  .jj-ray--c {
-    display: none;
-  }
-  .jj-haze-blob {
-    filter: blur(22px);
-  }
-  .jj-bird--3 {
-    display: none;
-  }
-  .jj-light-glow {
-    inset: -14%;
-  }
-
-  .jj-water-mist {
-    opacity: 0.9;
-  }
-
-  .jj-scrim {
-    background:
-      linear-gradient(
-        180deg,
-        rgba(4, 16, 16, 0.68) 0%,
-        rgba(4, 16, 16, 0.32) 16%,
-        rgba(4, 16, 16, 0.38) 56%,
-        rgba(4, 16, 16, 0.8) 100%
-      ),
-      linear-gradient(
-        90deg,
-        rgba(4, 16, 16, 0.52) 0%,
-        rgba(4, 16, 16, 0.18) 55%,
-        rgba(4, 16, 16, 0.04) 90%
-      );
-  }
-
-  .jj-vignette {
-    background: radial-gradient(
-      132% 84% at 50% 42%,
-      transparent 42%,
-      rgba(2, 10, 11, 0.34) 80%,
-      rgba(2, 9, 10, 0.6) 100%
-    );
-  }
-
-  .jj-grain {
-    opacity: 0.022;
-  }
-}
-
-/* Short desktop windows: keep the hero's scroll cue above the fold. */
-@media (min-width: 1024px) and (max-height: 820px) {
-  html[data-theme="dark"][data-jungle-journey="on"] .hero-section > .shell {
-    padding-top: 7.5rem;
-    padding-bottom: 4.5rem;
-    gap: 1.1rem;
-  }
-
-  html[data-theme="dark"][data-jungle-journey="on"] .hero-section > a[href="#about"] {
-    bottom: 0.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jj-sway,
-  .jj-ray,
-  .jj-haze-blob,
-  .jj-light-glow,
-  .jj-bird,
-  .jj-bird-track,
-  .jj-bird-wing {
-    animation: none !important;
-  }
-
-  .jj-sway {
-    transform: none !important;
-  }
-}
-
 
 /* ==================================================================
-   MASTER BRIEF · Living Forest world layers
+   Inscription hotspot (positioned every frame from the 3D anchor)
    ================================================================== */
-
-/* Wildlife / set-piece canvases mounted inside each chapter's land plate. */
-.jj-life-canvas,
-.jj-guardian-gl,
-.jj-guardian-fx {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-/* Twilight wash scrubbed in as the Enchanted Clearing is explored. */
-.jj-dusk {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(66% 46% at 30% 18%, rgba(255, 176, 112, 0.15), transparent 64%),
-    linear-gradient(
-      180deg,
-      rgba(18, 30, 74, 0.52) 0%,
-      rgba(15, 42, 72, 0.3) 44%,
-      rgba(8, 24, 36, 0.4) 100%
-    );
-  box-shadow: inset 0 0 180px rgba(10, 22, 52, 0.45);
-}
-
-/* Near-camera photographic fronds riding the shared wind clock. */
-.jj-fronds {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  overflow: hidden;
-  pointer-events: none;
-}
-.jj-frond {
-  position: absolute;
-  display: block;
-  width: clamp(118px, var(--frond-w, 22vw), 400px);
-  opacity: var(--frond-op, 0.86);
-  filter: blur(var(--frond-blur, 1px)) brightness(0.56) saturate(0.86)
-    drop-shadow(0 18px 22px rgba(0, 0, 0, 0.35));
-  pointer-events: none;
-  will-change: transform;
-  transform-origin: 50% 8%;
-}
-.jj-frond img {
-  display: block;
-  width: 100%;
-  height: auto;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-.jj-frond--tl {
-  top: -1.5%;
-  left: -2.5%;
-  transform-origin: 12% 6%;
-}
-.jj-frond--tr {
-  top: -1.5%;
-  right: -2.5%;
-  transform-origin: 88% 6%;
-}
-.jj-frond--bl {
-  bottom: -2%;
-  left: -2.5%;
-  transform-origin: 14% 94%;
-}
-.jj-frond--br {
-  bottom: -2%;
-  right: -2.5%;
-  transform-origin: 86% 94%;
-}
-
-/* Temple inscription — accessible hotspot pinned above content to the
-   temple stone (position transform is written by InscriptionHotspot). */
 .jj-inscription {
   position: fixed;
   left: 0;
@@ -1182,13 +721,13 @@ html[data-jungle-journey="on"] #journey-sanctuary {
   z-index: 44;
   display: grid;
   place-items: center;
-  width: clamp(28px, 2.8vw, 40px);
+  width: clamp(30px, 2.8vw, 42px);
   aspect-ratio: 1;
   margin: 0;
   padding: 0;
   border-radius: 999px;
   border: 1px solid rgba(255, 216, 152, 0.42);
-  background: rgba(10, 16, 14, 0.42);
+  background: rgba(10, 16, 14, 0.46);
   color: #ffd898;
   cursor: pointer;
   pointer-events: none;
@@ -1200,36 +739,43 @@ html[data-jungle-journey="on"] #journey-sanctuary {
     border-color 0.25s ease;
   -webkit-tap-highlight-color: transparent;
 }
+
 .jj-inscription[data-visible="true"] {
-  opacity: 0.86;
+  opacity: 0.9;
   visibility: visible;
   pointer-events: auto;
 }
+
 .jj-inscription:hover,
 .jj-inscription:focus-visible,
 .jj-inscription[data-open="true"] {
   opacity: 1;
   border-color: rgba(255, 224, 168, 0.9);
-  background: rgba(30, 19, 10, 0.7);
+  background: rgba(30, 19, 10, 0.72);
 }
+
 .jj-inscription:focus-visible {
   outline: 2px solid #ffd898;
   outline-offset: 3px;
 }
+
 .jj-inscription-glyph {
   display: block;
   width: 62%;
   height: 62%;
   filter: drop-shadow(0 0 6px rgba(255, 196, 120, 0.75));
 }
+
 .jj-inscription-glyph svg {
   display: block;
   width: 100%;
   height: 100%;
 }
+
 .jj-inscription[data-visible="true"] .jj-inscription-glyph {
   animation: jj-glyph-breathe 4.6s ease-in-out infinite alternate;
 }
+
 .jj-inscription-note {
   position: absolute;
   left: 50%;
@@ -1255,15 +801,18 @@ html[data-jungle-journey="on"] #journey-sanctuary {
     opacity 0.24s ease,
     transform 0.24s ease;
 }
+
 .jj-inscription-note em {
   font-style: italic;
 }
+
 .jj-inscription:hover .jj-inscription-note,
 .jj-inscription:focus-visible .jj-inscription-note,
 .jj-inscription[data-open="true"] .jj-inscription-note {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
 @keyframes jj-glyph-breathe {
   0% {
     opacity: 0.62;
@@ -1274,299 +823,10 @@ html[data-jungle-journey="on"] #journey-sanctuary {
     filter: drop-shadow(0 0 11px rgba(255, 206, 138, 0.95));
   }
 }
-[data-theme="light"] .jj-inscription {
-  display: none !important;
-}
 
-/* Cinematic encounter beats — extra breathing room at the start of the
-   temple, guardian, waterfall and clearing chapters. Hidden everywhere except
-   the quick-mode home journey (like .journey-waypoint). */
-.jj-encounter {
-  display: none;
-}
-html[data-jungle-journey="on"] .jj-encounter {
-  display: block;
-  position: relative;
-  width: 100%;
-  max-width: 82rem;
-  margin-inline: auto;
-  padding-inline: 1.25rem;
-}
-html[data-jungle-journey="on"] .jj-encounter--short {
-  height: clamp(190px, 27vh, 330px);
-}
-html[data-jungle-journey="on"] .jj-encounter--guardian {
-  height: clamp(400px, 64vh, 720px);
-}
-html[data-jungle-journey="on"] .jj-encounter--waterfall {
-  height: clamp(390px, 58vh, 650px);
-}
-@media (min-width: 768px) {
-  html[data-jungle-journey="on"] .jj-encounter {
-    padding-inline: 2rem;
-  }
-}
-.jj-encounter-inner {
-  position: absolute;
-  inset-inline: 1.25rem;
-  bottom: clamp(0.5rem, 5vh, 2.5rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  text-align: center;
-  pointer-events: none;
-}
-@media (min-width: 768px) {
-  .jj-encounter-inner {
-    inset-inline: 2rem 44%;
-    align-items: flex-start;
-    text-align: left;
-  }
-  .jj-encounter-note {
-    border-radius: 18px;
-  }
-}
-.jj-encounter-note {
-  margin: 0;
-  max-width: 34rem;
-  padding: 0.55rem 1rem;
-  border-radius: 999px;
-  border: 1px solid rgba(163, 217, 214, 0.13);
-  background: rgba(5, 18, 16, 0.62);
-  color: rgba(240, 246, 238, 0.9);
-  font-family: var(--font-display);
-  font-size: clamp(0.82rem, 0.78rem + 0.2vw, 0.95rem);
-  line-height: 1.5;
-  letter-spacing: -0.005em;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
-}
-/* Tighten the first section after an encounter beat so the chapter keeps moving. */
-html[data-theme="dark"][data-jungle-journey="on"] .jj-encounter + section {
-  padding-top: clamp(1.25rem, 2.6vw, 2.25rem) !important;
-}
-
-/* Guardian acknowledgement — in-flow inside the encounter beat; keyboard
-   accessible, never hovering over portfolio content. */
-.jj-guardian-cue {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.75rem;
-  padding: 0.5rem 1.05rem;
-  border-radius: 999px;
-  border: 1px solid rgba(213, 185, 138, 0.42);
-  background: rgba(5, 18, 16, 0.82);
-  color: #f5eddc;
-  font-family: var(--font-jakarta);
-  font-size: 0.78rem;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  pointer-events: auto;
-  box-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.95);
-  transition:
-    border-color 0.25s ease,
-    background-color 0.25s ease,
-    transform 0.25s ease;
-}
-.jj-guardian-cue svg {
-  color: #d5b98a;
-}
-.jj-guardian-cue:hover {
-  border-color: rgba(240, 214, 168, 0.9);
-  background: rgba(14, 30, 24, 0.92);
-  transform: translateY(-1px);
-}
-.jj-guardian-cue:focus-visible {
-  outline: 2px solid #f0d6a8;
-  outline-offset: 3px;
-}
-
-/* Environment dock: ambience toggle + volume + skip intro. */
-.jj-dock {
-  position: fixed;
-  left: clamp(0.65rem, 1.4vw, 1.5rem);
-  bottom: clamp(0.65rem, 1.4vw, 1.5rem);
-  z-index: 46;
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.22rem;
-  border-radius: 999px;
-  border: 1px solid rgba(163, 217, 214, 0.16);
-  background: rgba(5, 20, 19, 0.82);
-  color: var(--ink);
-  box-shadow: 0 16px 38px -22px rgba(0, 0, 0, 0.95);
-  font-family: var(--font-jakarta);
-}
-.jj-dock button,
-.jj-dock a {
-  -webkit-tap-highlight-color: transparent;
-}
-.jj-dock-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  min-height: 2.5rem;
-  padding: 0 0.7rem 0 0.62rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: rgba(226, 240, 236, 0.78);
-  font-size: 0.74rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 0.22s ease,
-    color 0.22s ease,
-    border-color 0.22s ease;
-}
-.jj-dock-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.06);
-}
-.jj-dock-btn:focus-visible,
-.jj-dock-more:focus-visible,
-.jj-dock-skip:focus-visible,
-.jj-dock-panel input:focus-visible {
-  outline: 2px solid #6fe3d2;
-  outline-offset: 2px;
-}
-.jj-dock-btn.is-on {
-  color: #effffb;
-  border-color: rgba(111, 227, 210, 0.5);
-  background: rgba(111, 227, 210, 0.14);
-}
-.jj-dock-btn.is-armed {
-  color: #fff6e4;
-  border-color: rgba(213, 185, 138, 0.55);
-  background: rgba(213, 185, 138, 0.14);
-  animation: jj-dock-arm 1.8s ease-in-out infinite alternate;
-}
-@keyframes jj-dock-arm {
-  0% {
-    box-shadow: 0 0 0 0 rgba(213, 185, 138, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 4px rgba(213, 185, 138, 0.12);
-  }
-}
-.jj-dock-state {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.14rem 0.36rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(226, 240, 236, 0.65);
-  font-family: var(--font-tech);
-  font-size: 0.45rem;
-  letter-spacing: 0.14em;
-  line-height: 1.4;
-}
-.jj-dock-btn.is-on .jj-dock-state {
-  background: #6fe3d2;
-  color: #04231f;
-}
-.jj-dock-btn.is-armed .jj-dock-state {
-  background: #d5b98a;
-  color: #1c1308;
-}
-.jj-dock-more {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  border: 0;
-  background: transparent;
-  color: rgba(226, 240, 236, 0.72);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-.jj-dock-more:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.06);
-}
-.jj-dock-bars {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  padding: 2px;
-  border-radius: 4px;
-  border: 1px solid currentColor;
-}
-.jj-dock-bars i {
-  display: block;
-  width: 4px;
-  min-height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-}
-.jj-dock-skip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  min-height: 2.5rem;
-  padding: 0 0.72rem 0 0.62rem;
-  margin-left: 0.05rem;
-  border-left: 1px solid rgba(163, 217, 214, 0.14);
-  border-radius: 0 999px 999px 0;
-  color: rgba(226, 236, 228, 0.74);
-  font-size: 0.72rem;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.2s ease;
-}
-.jj-dock-skip:hover {
-  color: #ffffff;
-}
-.jj-dock-panel {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 0.65rem);
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: min(19rem, calc(100vw - 1.6rem));
-  padding: 0.9rem 0.98rem;
-  border-radius: 1.1rem;
-  border: 1px solid rgba(163, 217, 214, 0.2);
-  background: rgba(5, 19, 18, 0.95);
-  color: #e9f4f0;
-  box-shadow: 0 22px 54px -26px rgba(0, 0, 0, 0.98);
-}
-.jj-dock-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  font-family: var(--font-tech);
-  font-size: 0.5rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #d5b98a;
-}
-.jj-dock-panel input[type="range"] {
-  width: 100%;
-  height: 1.35rem;
-  accent-color: #6fe3d2;
-  cursor: pointer;
-}
-.jj-dock-panel-note {
-  margin: 0;
-  color: rgba(212, 234, 228, 0.64);
-  font-size: 0.68rem;
-  line-height: 1.55;
-}
-[data-theme="light"] .jj-dock {
-  display: none !important;
-}
-
-/* Portfolio Sanctuary directory cards. */
+/* ==================================================================
+   Sanctuary directory cards + footer surface
+   ================================================================== */
 .sanctuary-card {
   gap: 0.6rem;
   transition:
@@ -1574,14 +834,17 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-encounter + section {
     border-color 0.25s ease,
     background-color 0.25s ease;
 }
+
 .sanctuary-card:hover {
   transform: translateY(-3px);
   border-color: rgba(240, 201, 135, 0.45);
 }
+
 .sanctuary-card:focus-visible {
   outline: 2px solid #f0c987;
   outline-offset: 3px;
 }
+
 .sanctuary-card-icon {
   display: grid;
   place-items: center;
@@ -1592,6 +855,7 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-encounter + section {
   background: rgba(240, 201, 135, 0.09);
   color: #f0c987;
 }
+
 .sanctuary-card-label {
   margin-left: auto;
   font-family: var(--font-tech);
@@ -1600,15 +864,85 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-encounter + section {
   text-transform: uppercase;
   color: rgba(230, 236, 225, 0.62);
 }
+
 .sanctuary-card-arrow {
   color: #f0c987;
   transition: transform 0.25s ease;
 }
+
 .sanctuary-card:hover .sanctuary-card-arrow {
   transform: translate(2px, -2px);
 }
 
-@media (max-width: 639px) {
+html[data-theme="dark"][data-jungle-journey="on"] .footer-surface {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(3, 11, 9, 0) 0%,
+    rgba(3, 11, 9, 0.84) 7%,
+    rgba(3, 11, 9, 0.96) 22%,
+    #030b09 100%
+  );
+}
+
+html[data-theme="dark"][data-jungle-journey="on"] .footer-surface::before {
+  display: none;
+}
+
+/* Keep anchor jumps clear of the fixed navbar. */
+html[data-jungle-journey="on"] #journey-entrance,
+html[data-jungle-journey="on"] #journey-clearing,
+html[data-jungle-journey="on"] #journey-archive,
+html[data-jungle-journey="on"] #journey-workshop,
+html[data-jungle-journey="on"] #journey-waterfall,
+html[data-jungle-journey="on"] #journey-journal,
+html[data-jungle-journey="on"] #journey-sanctuary {
+  scroll-margin-top: 4.5rem;
+}
+
+/* ==================================================================
+   Light theme: journey chrome is absent; wrappers collapse to plain flow
+   ================================================================== */
+html[data-theme="light"] .jj-hud,
+html[data-theme="light"] .jj-dock,
+html[data-theme="light"] .jj-inscription {
+  display: none !important;
+}
+
+/* ==================================================================
+   Responsive
+   ================================================================== */
+@media (max-width: 767px) {
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter {
+    min-height: 104svh;
+    padding-block: clamp(5rem, 10vh, 6.5rem);
+    padding-inline: 0.75rem;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="entrance"] {
+    padding-block: 4.6rem 1.4rem;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-panel {
+    padding: 1.05rem;
+    border-radius: 1.5rem;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-panel--hero {
+    padding: 1.15rem;
+  }
+
+  /* On phones the fixed dock and WhatsApp bubble own the bottom edge; the
+     hero scroll cue hides there and the panel keeps its natural height. */
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-panel #hero > .shell {
+    padding-bottom: 0.6rem !important;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-panel #hero > a[href="#about"] {
+    display: none;
+  }
+
   .jj-dock-state {
     display: none;
   }
@@ -1620,40 +954,105 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-encounter + section {
     padding-inline: 0.55rem;
     font-size: 0.68rem;
   }
-  .jj-frond {
-    width: clamp(96px, calc(var(--frond-w, 22vw) * 1.35), 240px);
-  }
-  .jj-encounter-inner {
-    top: 0.9rem;
-    bottom: auto;
-  }
-  html[data-jungle-journey="on"] .jj-encounter--short {
-    height: clamp(300px, 46vh, 420px);
-  }
-  html[data-jungle-journey="on"] .jj-encounter--waterfall {
-    height: clamp(360px, 52vh, 520px);
-  }
   .jj-inscription-note {
     bottom: auto;
     top: calc(100% + 12px);
   }
-  .jj-encounter-note {
-    border-radius: 18px;
+  .jj-chapter[data-jj-chapter="sanctuary"] {
+    padding-bottom: 5.5rem;
+  }
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter--sanctuary .jj-arch-band {
+    height: clamp(150px, 26vh, 260px);
   }
 }
 
+/* Compact dock on very narrow phones so it never wraps over content. */
+@media (max-width: 400px) {
+  .jj-dock-skip {
+    padding-inline: 0.45rem;
+    font-size: 0.64rem;
+  }
+  .jj-dock-btn {
+    font-size: 0.67rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter {
+    padding-inline: 1.5rem;
+    padding-block: 6rem;
+  }
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter--sanctuary .jj-arch-band {
+    display: none;
+  }
+}
+
+/* Narrow layouts stack an open full-width scene frame above each panel so
+   the forest and its landmarks are seen before the chapter text arrives. */
+@media (max-width: 1023px) {
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter {
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: 100svh;
+    padding-inline: 0.75rem;
+    padding-block: 4.6rem 2rem;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="entrance"] {
+    padding-block: 4.6rem 1.4rem;
+  }
+
+  /* The sanctuary already carries its own open arch frame above the panel. */
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter--sanctuary .jj-arch-band {
+    display: none;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-scene-band {
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    height: clamp(240px, 38svh, 420px);
+  }
+
+  /* Keep the opening hero CTA above the fold on phones/tablets. */
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter[data-jj-chapter="entrance"] .jj-scene-band {
+    display: none;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-scene-band + .jj-panel {
+    margin-top: 0.9rem;
+  }
+
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-chapter .jj-panel {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-theme="dark"][data-jungle-journey="on"] .jj-scene-band {
+    height: clamp(300px, 50svh, 520px);
+  }
+}
+
+/* ==================================================================
+   Reduced motion
+   ================================================================== */
 @media (prefers-reduced-motion: reduce) {
   .jj-dock-btn.is-armed,
   .jj-inscription[data-visible="true"] .jj-inscription-glyph {
     animation: none !important;
   }
-  html[data-jungle-journey="on"] .jj-guardian-cue {
-    display: none;
-  }
+  .jj-hud-link,
+  .jj-hud-dot,
+  .jj-hud-label,
+  .jj-guardian-cue,
+  .jj-sanctuary-card,
   .sanctuary-card,
   .sanctuary-card-arrow {
     transition: none !important;
   }
+  .jj-guardian-cue:hover,
   .sanctuary-card:hover {
     transform: none;
   }

@@ -16,7 +16,7 @@ online.
 - **zod** for API validation; **JSON file stores** in `data/` back every collection;
   uploads go to `data/media/`
 - **motion** (`motion/react`) for entrance/layout animation, **lucide-react** for icons
-- **gsap** (`gsap` + `@gsap/react` + `ScrollTrigger`) for the scroll-driven 2D Living Forest journey on the quick-mode home page
+- **gsap** (`gsap` + `@gsap/react` + `ScrollTrigger`) for the scroll-driven Living Forest journey on the quick-mode home page
 - Fonts via `next/font/google`: Space Grotesk (display), Inter (body), Newsreader (editorial)
 
 ## Getting started
@@ -252,59 +252,66 @@ generated at request time and return a real **404** status with the themed
   dialogue line, static counters, and `ThemeToggle` skips `startViewTransition`.
 - Purely decorative motion classes (`.anim-drift`, `.anim-float`, `.anim-pulse`,
   `.anim-beam`) are CSS-only and low-cost.
-- **2D Living Forest journey (quick mode, `/`)**: `src/components/jungle/` —
-  `JungleJourney.tsx` (GSAP + ScrollTrigger camera, chapter layers, encounters),
-  `world.ts` (single world controller: wind clock, event scheduler, pointer),
-  `forestScenes.ts` (six-chapter config), `audio.ts` + `AmbienceControls.tsx`
-  (synthesised soundscape), `TempleFx.tsx`, `GuardianFx.tsx`, `ClearingFx.tsx`,
-  `EntranceFx.tsx`, `WaterfallFx.tsx` + `waterfallShader.ts`, `InscriptionHotspot.tsx`,
-  `GuardianCue.tsx`, `WindFronds.tsx`, `JungleSpores.tsx`, `JourneyHud.tsx`,
-  `SanctuaryDirectory.tsx`, and `src/app/jungle-journey.css`.
-  The home page's real portfolio content is grouped into six chapters — **Entering
-  the Forest** (Hero), **The Forgotten Temple** (About), **The Guardian's Territory**
-  (Skills + Services), **The Waterfall Discovery** (Work), **The Enchanted Clearing**
-  (Process + Insights) and **The Portfolio Sanctuary** (Final CTA + directory of
-  every portfolio room). Content, routes and anchors are unchanged; chapters add
-  short cinematic encounter beats before their content.
-  **Two clocks:** ScrollTrigger scrubs one camera playhead per chapter (arrival
-  settle out of foreground foliage → four-depth forward travel with the foreground
-  passing fastest; rays, key light, a blue-dusk wash in the clearing and a mist veil
-  are scrubbed with it) and reports progress to `world.ts`. The environment runs on
-  its own clock and keeps moving when scrolling stops:
-  - **Creatures & set pieces:** a photographic cut-out Forest Guardian rigged as an
-    eleven-bone WebGL2 skinned 2.5D character (walk, graze, observe, notice/approach
-    the pointer cautiously, bow + antler glow on tap or the accessible
-    "Acknowledge the guardian" cue, guide/leave/return); a photographic kingfisher
-    that perches, looks around, takes off and flies between temple perches; a
-    procedurally animated temple oil lamp (turbulent flame, wind-shaped lean, wisp
-    smoke, embers, warm light pool) plus a carved inscription hotspot; butterflies on
-    curved autonomous flights that settle on flowers; a rare translucent Water Spirit
-    gliding through the waterfall mist with ripples and bubbles; two lantern-moth
-    Forest Spirits in the Enchanted Clearing (peer, obey a shy radius, flee when
-    approached, reappear elsewhere); a distant Guardian silhouette in the entrance.
-  - **Atmosphere:** shared wind-gust wave driving near-camera real fronds, canopy
-    sway, particles, mist, flame/smoke and audio; volumetric rays, haze, key-light
-    breathing, drifting SVG bird flocks, fireflies, glowing flora, a dusk wash and a
-    low-res ambience canvas (spores, dust, pollen, leaves).
-  - **Waterfall:** WebGL flow/pool shader over the photographed cascades (white-water
-    pixel isolation, three flow layers + ribbons, bounded photo advection, pool
-    ripples/glints/foam/reflections) and Canvas 2D mist/spray with mist surges. It
-    pauses when covered/hidden, falls back to the plate if WebGL is unavailable or
-    lost, and degrades render scale if frames run long.
-  - **Audio:** optional, 100 % Web Audio synthesis (wind, leaves, forest, waterfall,
-    temple fire, quiet original pad, birds, splashes, chimes), scene-mixed with
-    progress-dependent waterfall level, visible toggle + volume + "Skip intro" in a
-    bottom-left dock; no autoplay, session-persisted, and after a reload it stays
-    armed until the visitor explicitly clicks the ambience control again.
-  - **Performance/accessibility:** RGBA-free DOM transforms on statically promoted
-    layers, per-chapter canvases that only run on warm/live chapters and pause in
-    hidden tabs, reduced particle counts and 30fps caps on phones, no layout shift,
-    hidden in light theme, and full `prefers-reduced-motion` support (no GSAP, static
-    artwork, still lamp/bird/guardian/glow frames, no animation loops). Assets and
-    licences are catalogued in `ASSETS.md` (photographic plates, CC0/CC BY-SA cut-outs
-    for the Guardian, kingfisher, lamp and fronds); the asset pipeline lives in
-    `scripts/forest-photo/` and `scripts/living-forest/`. Explore (3D), light theme
-    and every other quick-mode route keep their existing behaviour.
+- **The Forgotten Jungle — Living Forest journey (quick mode, `/`)**: the quick
+  home page is a continuous, real-time **Three.js WebGL2 forest** behind seven
+  server-rendered chapters. `src/components/jungle/JungleJourney.tsx` owns the
+  GSAP + ScrollTrigger chapter → camera-station mapping, pointer/tap forwarding
+  and the HUD/ambience/inscription portals; `src/components/jungle/world3d/`
+  holds the world (`JungleWorld.ts` orchestrator, `environment.ts`, `forest.ts`,
+  `water.ts`, `life.ts`, `guardian.ts`, `shaders.ts`, `config.ts`); `world.ts`
+  remains the single world controller (wind clock, event schedule, pointer);
+  `forestScenes.ts` defines the seven chapters; `audio.ts` +
+  `AmbienceControls.tsx` provide the synthesised soundscape; `InscriptionHotspot.tsx`,
+  `GuardianCue.tsx`, `JourneyHud.tsx` and `SanctuaryDirectory.tsx` are HTML
+  overlays; `src/app/jungle-journey.css` styles the fixed canvas and the
+  forest-glass content panels.
+  The portfolio content is grouped into seven chapters — **The Forgotten
+  Entrance** (Hero), **The Explorer's Clearing** (About), **The Ancient Archive**
+  (Skills + Guardian cue + inscription), **The Hidden Workshop** (Services),
+  **The Waterfall Crossing** (Work), **The Explorer's Journal** (Process +
+  Insights) and **The Portfolio Sanctuary** (Final CTA + directory of every
+  portfolio room). Copy, links, section ids, routes, API and the separate 3D
+  Explore world are unchanged.
+  - **One continuous world:** a single fixed canvas and perspective camera travel
+    along one trail of seven stations. Chapters hold their station with a slight
+    push-in while reading, then ease to the next station as the chapter ends;
+    the camera damping makes slow and fast scrolls read as one continuous move.
+    The seven content panels are self-contained near-opaque forest-glass cards
+    above the canvas, so adjacent chapter content can never leak into the active
+    scene; each panel alternates left/right (Sanctuary centered with an open
+    gateway frame above).
+  - **Depth & lighting:** procedural tapered trunk meshes with buttress fins and
+    branched crowns, instanced canopy/fern/bush cards with wind sway, Poly Haven
+    CC0 GLTF plants/rocks/roots/logs, reassembled CC0 modular-fort ruins (archive
+    facade, workshop slab, lantern gateway) and brass lanterns with emissive
+    flames + warm point lights; ACES tone mapping, PCF shadow mapping from a warm
+    sun following the chapter focus, hemisphere fill, HDRI PMREM environment,
+    exponential haze, sky dome, light shafts, dust motes and drifting leaves.
+  - **Waterfall:** four independently scrolling waterfall ribbons with foam/edge
+    noise over a PBR-displaced cliff, a lip spray sheet, a pool/stream shader with
+    ripples, reflections, impact plumes and foam rings, mist sprites and GPU
+    ballistic spray points, reacting to `mist-surge` / `water-spirit` events.
+  - **Alive environment:** butterflies (17/7), seven distant bird flocks,
+    fireflies, drifting leaves, a kingfisher that perches and glides between
+    logs, two `street_rat` GLB creatures, wind-gust wave driving all foliage, and
+    the Forest Guardian — a licensed photographic stag cut-out integrated as a
+    lit 2.5D billboard with breathing, pointer head-tracking, a slow bow,
+    acknowledgement rim pulse, ground contact shadow and tap/cue acknowledgement.
+  - **Audio:** optional 100 % Web Audio synthesis (wind, leaves, forest, waterfall,
+    lantern fire, quiet original pad, birds, splashes), scene-mixed for the seven
+    chapters, with visible toggle + volume + "Skip intro" in the bottom-left
+    dock; no autoplay, session-persisted.
+  - **Performance/accessibility:** one render loop (rAF, paused for hidden tabs
+    and reduced motion), DPR cap (1.25 phones / 1.5 desktop) with adaptive
+    resolution step-down, no post-processing passes or backdrop filters over the
+    canvas, instanced vegetation, lightweight HTML panels with all text in the
+    server DOM, `prefers-reduced-motion` renders one still frame per station with
+    no camera glides or loops, light theme skips WebGL entirely and restores the
+    normal paper portfolio, and phone/tablet layouts stack an open scene frame
+    above each chapter panel. Assets and licences are catalogued in `ASSETS.md`;
+    the asset pipeline lives in `scripts/forest-3d/` and `scripts/living-forest/`.
+    Explore (3D), light theme and every other quick-mode route keep their
+    existing behaviour.
 
 ## Accessibility & SEO
 

@@ -1,49 +1,61 @@
-# Living Forest — QA evidence
+# The Forgotten Jungle — QA evidence
 
 Run on 2026-12-23 against a production build (`npm run build && npm run start`,
-http://localhost:3000) on macOS, using Playwright headless Chromium with ANGLE
-Metal GPU acceleration. Mobile checks used a 390×844 touch viewport at DPR 2.
+http://localhost:3100) on macOS, using Playwright headless Chromium with ANGLE
+Metal GPU acceleration. Mobile checks used a 390×844 touch viewport at DPR 2
+(with a 390×844 DPR 1 run for FPS/overflow measurements).
+
+> The older `forest-world-*` files in this folder belong to the superseded
+> six-chapter photographic build (`5400383`). The `forgotten-jungle-*` files
+> below are the evidence for the current seven-chapter WebGL world.
 
 ## Static gates
 
 | Gate | Result |
 | --- | --- |
-| `npm run typecheck` (`tsc --noEmit`) | pass |
-| `npm run lint` (`eslint`) | pass, 0 warnings |
+| `npm run lint` (`eslint`) | pass, 0 errors / 0 warnings |
 | `npm run test:game` | pass, 9/9 |
+| `npm run build` (Next 16 production) | pass |
+| `tsc --noEmit` | only the 2 pre-existing `ProjectKind` errors from the unrelated uncommitted `src/data/projects.ts` (`demo` → `personal`) change; zero errors in Living Forest / page files |
 
 ## Runtime checks (production)
 
 | Check | Result |
 | --- | --- |
-| Desktop 1440×900, chapters temple / guardian / waterfall / clearing / sanctuary | 60.2–60.4 fps, p95 frame time 16.7–16.8 ms |
-| Desktop continuous full-page scroll (9 s) | 60.1 fps, p95 16.8 ms |
-| Mobile 390×844 (DPR 2, touch), guardian / waterfall / clearing | 60.3–60.4 fps, p95 16.7–16.8 ms |
-| Mobile horizontal overflow | none (`scrollWidth 390 = clientWidth 390`) |
-| Guarded desktop scroll overflow | none (`scrollWidth 1440 = clientWidth 1440`) |
+| Desktop 1440×900 FPS (entrance, waterfall) | 60 fps (3 s rAF sample) |
+| Mobile 390×844 FPS (entrance, waterfall) | 60 fps (3 s rAF sample) |
+| Desktop scroll height / horizontal overflow | 11007 px / none (`scrollWidth 1440 = clientWidth 1440`) |
+| Mobile scroll height / horizontal overflow | 17775 px / none (`scrollWidth 390 = clientWidth 390`) at every chapter |
 | Console / page errors during QA | none |
-| Reduced-motion (`prefers-reduced-motion: reduce`) | static chapter swapping, no animation loops, HUD/inscription/cue correctly static or hidden |
-| Ambience toggle | off → on, synthesised Web Audio graph, `aria-pressed` and visible state agree |
-| Volume slider | keyboard-operable (Home 0 / End 100, arrows), label updates, session-persisted |
-| "Skip intro" | lands on the Portfolio Sanctuary / directory |
-| Session restore | after reload shows **armed** ("Tap to start"); unrelated clicks do not start audio; clicking the ambience button starts sound |
-| Temple inscription hotspot | focusable/clickable, `aria-expanded` toggles, reveals note |
-| Guardian acknowledge cue | visible, clickable, triggers bow/antler-glow acknowledgement |
-| Rare Water Spirit | auto-appears in the waterfall mist with continuous animation |
-| Clearing spirits / fireflies / glowing flora | animate and react to pointer; continuous motion while page is still |
-| Explore (3D) quick smoke | `data-mode=immersive`, three.js canvas mounts, no page errors, Living Forest layers absent |
-| Light theme quick home | `data-theme=light`, portfolio H1 visible, no overflow, no page errors |
-| Portfolio routes `/about /services /skills /work /work/patenteguru /insights /contact` | HTTP 200, headings render, no page errors |
-| Unknown work slug `/work/definitely-not-real-slug-xyz` | HTTP 404 |
+| Seven chapters ↔ seven camera stations | active chapter, `.jj-world[data-jj-chapter]` and HUD label agree at every chapter (slow scroll through all seven) |
+| Fast scroll sweep | continuous chapter hand-off, no errors |
+| Adjacent-section leakage | at each chapter's reading position exactly one `.jj-panel` intersects the viewport; panels do not overlap in document space (`[]`) |
+| Scroll-stop life | 548,319 of 1,296,000 pixels changed over 1.6 s while stopped at the waterfall |
+| Inscription hotspot | projected onto the archive facade, visible only in archive, hover opens note, click pins it with `aria-expanded=true` |
+| Guardian cue / tap | in-panel accessible button + canvas raycast both emit `guardian-ack` (no errors) |
+| Reduced motion | `data-jj-reduced=true`, one still per station; switching chapter replaced >1.23M pixels (re-render), no loops/errors |
+| Light theme | `.jj-world`, HUD, dock, inscription and scene bands hidden; panel backgrounds reset to `none`; paper portfolio surfaces restored; no overflow/errors |
+| Explore (3D) regression | `data-mode=immersive`, boot veil lifts, one `main canvas`, no `.jj-world`/`.jj-chapter`, no errors |
+| Quick mode other route (`/work`) | unchanged photographic ecosystem mounts, no Living Forest canvas, no errors |
+| Mobile stacking | scene frame (422 px) above every chapter panel; entrance hero keeps CTAs above the fold; sanctuary single frame; no horizontal overflow |
+| Mobile `projectAnchor("inscription")` | hotspot visible on the facade during the archive scene frame |
 
 ## Evidence files
 
-- `forest-world-scenes-desktop.jpg` — six desktop chapters.
-- `forest-world-scenes-mobile.jpg` — six mobile chapters.
-- `forest-world-creatures.jpg` — detail crops: Guardian, temple lamp + kingfisher,
-  Water Spirit, Enchanted Clearing, inscription lore, Portfolio Sanctuary directory.
-- `forest-world-desktop-tour.mp4` — 50 s continuous scroll tour (1440×900 source, 1152×720 encode, no audio).
-- `forest-world-mobile-tour.mp4` — 33 s mobile scroll tour (390×844, no audio).
+- `forgotten-jungle-desktop.jpg` — seven desktop chapters (1440×900 captures).
+- `forgotten-jungle-mobile.jpg` — seven mobile chapters (390×844 @ DPR 2; scene
+  frame + panel top for chapters 2–7, full hero for 01).
+- `forgotten-jungle-environment.jpg` — static-environment composition check:
+  every station with panels/HUD/navigation hidden (1440×900).
+- `forgotten-jungle-sanctuary-gate.jpg` — desktop sanctuary arch frame above
+  the final panel.
+- `forgotten-jungle-inscription.jpg` — pinned inscription note on the archive
+  facade with the Guardian in frame.
+- `forgotten-jungle-light-theme.jpg` — light theme home (paper portfolio).
+- `forgotten-jungle-reduced-motion.jpg` — reduced-motion workshop still after
+  a chapter change.
+- `forgotten-jungle-desktop-tour.mp4` — 55 s continuous scroll tour with pauses
+  to show station life (1440×900 source, 1280×800 encode, no audio).
 
 ## Limits of this evidence
 
@@ -51,9 +63,14 @@ Metal GPU acceleration. Mobile checks used a 390×844 touch viewport at DPR 2.
   were not run.
 - Performance numbers are from this machine's GPU-backed headless Chromium, not
   a low-end device profile.
-- Audio was validated by engine/UI state and Web Audio construction, not by
-  listening tests (the recordings are intentionally silent).
-- Photorealism is visual: the scenery is graded photography with real-time
-  shader/canvas animation over it; the Guardian is a skinned 2.5D photographic
-  cut-out, not a full 3D mesh, and the waterfall motion is procedural over the
-  photographic plate.
+- Audio was validated by engine/UI state, not by listening tests (the recording
+  is silent).
+- The Guardian has no CC0 rigged deer/stag GLB available, so it remains a
+  licensed photographic 2.5D billboard with shader breathing, head tracking,
+  bow/acknowledgement motion and a contact shadow — deliberately not a cartoon
+  or mascot model.
+- The world is real-time Three.js geometry/shader work with CC0 PBR textures,
+  HDRI lighting and photographic foliage cards; it is not a baked UE5 scene.
+  The canopy/undergrowth cards read as layered stylised foliage at the edges.
+- The waterfall is a procedural multi-ribbon shader system (4 streams, pool,
+  mist, spray) rather than a fluid simulation; the pool reflection is analytic.

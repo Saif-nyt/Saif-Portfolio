@@ -25,137 +25,115 @@ their alpha and are shipped as WebP.
 The remaining Quick effects — haze, selective light shafts, scrims, spores and
 the flying silhouettes — are CSS/canvas, not downloaded media.
 
-### Quick home · Living Forest photographic plates
+### Quick home · The Forgotten Jungle (3D Living Forest)
 
-The scroll-driven home journey ships **photographic plates for eight
-landmarks** under `public/assets/forest/`: four depth layers (`sky`, `land`,
-`frame`, `fg`) × two art-directed crops (**desktop 3072×1728**, **mobile
-1290×2795**) × two formats (AVIF + WebP). Six landmarks carry the current
-six-chapter journey — `heart-tree`, `sanctuary` (temple), `guardian-glade`,
-`waterfall`, `enchanted-clearing`, `sanctuary-gate` — while
-`canopy-settlement` and `observatory` remain in the bundle as spare chapters
-(only plates referenced by `forestScenes.ts` are fetched at runtime). The
-previous illustrated `public/assets/jungle/` art and its generator were
-removed.
+The quick-mode home page renders **one continuous WebGL2 forest** behind seven
+server-rendered chapters (Hero, About, Skills + Guardian, Services, Work,
+Process + Insights, Final CTA + Sanctuary directory). The world lives in
+`src/components/jungle/world3d/` and is orchestrated by `JungleWorld.ts`; GSAP
+ScrollTrigger in `JungleJourney.tsx` maps the seven chapters to seven camera
+stations along one trail. All text stays in the accessible HTML panels; the
+canvas is decorative (`aria-hidden`), skipped entirely in the light theme, and
+renders a single still per station under `prefers-reduced-motion`.
 
-Each layer is a **real photograph at native resolution** (originals 2322–7952
-px on the long edge), graded onto one shared film curve so light, colour and
-depth agree across the chapter:
+The old six-chapter photographic plates (`public/assets/forest/`,
+`scripts/forest-photo/`) are no longer loaded on the home page. Four of their
+source photographs are reused to cut the canopy/fern foliage cards below.
 
-- `land` — the chapter's landmark photograph, sharpened with photographic
-  halation from its own clipped highlights.
-- `sky` — a *separate* distant photograph (light through the canopy, misty
-  ridges, a cloud sea, turquoise pools), heavily defocused and lifted: the
-  opaque backdrop parallax can never expose.
-- `frame` — the chapter's own canopy (or a dedicated canopy photograph for the
-  observatory), scaled 1.26×, anchored to the top edge behind an organic lobed
-  mask and defocused: foliage passing the camera.
-- `fg` — a dedicated undergrowth/wet-rock photograph where the landmark has
-  none of its own, anchored to the bottom edge behind a lobed mask, blurred and
-  darkened for near-camera bokeh.
-- Luminance-keyed **leaf cut-outs** from the real fern/palm photographs below
-  add a non-duplicated leaf edge to `frame` and `fg`.
+#### Poly Haven models, PBR textures and HDRI
 
-`scripts/forest-photo/build_plates.py` rebuilds the full set (desktop + mobile)
-from the staged full-resolution originals in `scripts/forest-photo/sources/`
-and writes 1440×810 review composites to `scripts/forest-photo/previews/`.
-The landmark's own source crop (vertical position `crop`, lateral position
-`fx`, `zoom`), the per-chapter grade (`wb`, split-tone shadows/highlights,
-atmospheric haze, bloom, clarity, vignette), cloud/frame/fg sources and leaf
-accents are all data in `LANDMARKS` in that script.
+Everything under `public/environment/forest3d/` is fetched by
+`scripts/forest-3d/fetch_polyhaven.py` from [Poly Haven](https://polyhaven.com/)
+under the **CC0** licence (1k glTF + 1k PBR maps converted to WebP):
 
-Source photographs are from [Pexels](https://www.pexels.com) under the
-[Pexels License](https://www.pexels.com/license/) and from
-[Unsplash](https://unsplash.com) under the
-[Unsplash License](https://unsplash.com/license). Both are free for commercial
-and non-commercial use, attribution is not required (credited here anyway),
-and the originals were cropped, composited and compressed locally — no
-external image is hotlinked at runtime. The CC BY-SA 2.0 Ta Som plate is an
-adaptation and carries the same licence.
-
-| Chapter / landmark | Plates under `public/assets/forest/` | Layer sources | Photographer / license |
-| --- | --- | --- | --- |
-| 01 · Entering the Forest (`heart-tree`) | `heart-tree-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Majestic Banyan Tree in Dense Forest Setting](https://www.pexels.com/photo/majestic-banyan-tree-in-dense-forest-setting-33353139/) (4608×3456) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Alex Agrico · BD Jewel, Pexels License |
-| 02 · The Forgotten Temple (`sanctuary`) | `sanctuary-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Ancient stone temple ruins in Cambodia](https://unsplash.com/photos/ancient-stone-temple-ruins-in-cambodia-diibnywdLNo) (4800×3200) · **sky** [Scenic Landscape with Waterfall](https://www.pexels.com/photo/scenic-landscape-with-waterfall-18175459/) (5172×3448) · frame/fg derived from land | Far Chinberdiev (Unsplash License) · Himash Shavinda (Pexels License) |
-| 03 · The Guardian's Territory (`guardian-glade`) | `guardian-glade-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Tall Banyan Trees in the Forest](https://www.pexels.com/photo/tall-banyan-trees-in-the-forest-13687882/) (7952×5304) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Xuân Thống Trần · BD Jewel, Pexels License |
-| 04 · The Waterfall Discovery (`waterfall`) | `waterfall-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Waterfalls streaming in bay of tropical forest](https://www.pexels.com/photo/waterfalls-streaming-in-bay-of-tropical-forest-5984861/) (5472×3648) · **sky** [Serene Kuang Si Waterfall in Laos](https://www.pexels.com/photo/serene-kuang-si-waterfall-in-laos-31504654/) (5472×3078) · **fg** Scenic Landscape with Waterfall (5172×3448) · frame derived from land | Milada Vigerova · Mykhailo Petrushchak · Himash Shavinda, Pexels License |
-| 05 · The Enchanted Clearing (`enchanted-clearing`) | `enchanted-clearing-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Serene Kuang Si Waterfall in Laos](https://www.pexels.com/photo/serene-kuang-si-waterfall-in-laos-31504654/) (5472×3078) · **sky** [Mountains emerge from a sea of clouds at sunrise](https://unsplash.com/photos/mountains-emerge-from-a-sea-of-clouds-at-sunrise-e1GwbuNrstg) (4000×6000) · frame/fg derived from land | Mykhailo Petrushchak (Pexels License) · Santosh Ghimire (Unsplash License) |
-| 06 · The Portfolio Sanctuary (`sanctuary-gate`) | `sanctuary-gate-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Ta Som (38526732540)](https://commons.wikimedia.org/wiki/File:Ta_Som_(38526732540).jpg) (6000×4000) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Mig Gilbert, **CC BY-SA 2.0** (Wikimedia Commons) · BD Jewel, Pexels License |
-| Spare · The Canopy Settlement (`canopy-settlement`) | `canopy-settlement-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Wooden Hanging Bridge in the Forest](https://www.pexels.com/photo/wooden-hanging-bridge-in-the-forest-6356310/) (4896×3264) · **sky** [Tall Banyan Trees in the Forest](https://www.pexels.com/photo/tall-banyan-trees-in-the-forest-13687882/) (7952×5304) · frame/fg derived from land | Mo Eid · Xuân Thống Trần, Pexels License |
-| Spare · The Forest Observatory (`observatory`) | `observatory-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Silhouette of Mountains](https://www.pexels.com/photo/silhouette-of-mountains-10178910/) (6000×4000) · **sky** [Mountains emerge from a sea of clouds at sunrise](https://unsplash.com/photos/mountains-emerge-from-a-sea-of-clouds-at-sunrise-e1GwbuNrstg) (4000×6000) · **frame** Majestic Walking Ficus (5760×3840) · **fg** [Green ferns on a black background](https://unsplash.com/photos/green-ferns-on-a-black-background-hnysCJrPpkc) | Ivan Larin (Pexels License) · Santosh Ghimire · BD Jewel (Pexels License) · Kendal (Unsplash License) |
-
-Leaf accents composited into the `frame` / `fg` plates (luminance/chroma
-masked, blurred and tinted to the scene):
-
-| Source file | Source photograph | Author / license |
+| Local path | Source asset | Runtime use |
 | --- | --- | --- |
-| `fern-black` | [Green ferns on a black background](https://unsplash.com/photos/green-ferns-on-a-black-background-hnysCJrPpkc) | Kendal, Unsplash License |
-| `palm` | [A close up of some leaves](https://unsplash.com/photos/a-close-up-of-some-leaves-9ijFYBf9hj4) | Colin + Meg, Unsplash License |
-| `fern-single` | [Photo of green fern plant](https://unsplash.com/photos/photo-of-green-fern-plant-vfMcy-DkvIA) | Jack Cohen, Unsplash License |
-| `fern-bush` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-lkpW4VC_dqI) | Sebastian Hans, Unsplash License |
-| `fern-dark` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-dSqWwzrLJaQ) | hannah grace, Unsplash License |
+| `models/fern_02/` | Poly Haven `fern_02` | 88/34 instanced forest-floor ferns (desktop/mobile) |
+| `models/calathea_orbifolia_01/` | Poly Haven `calathea_orbifolia_01` | Broad-leaf understory clumps |
+| `models/anthurium_botany_01/` | Poly Haven `anthurium_botany_01` | Tall understory leaves |
+| `models/periwinkle_plant/`, `shrub_02/`, `shrub_03/`, `nettle_plant/`, `weed_plant_02/`, `grass_medium_01/` | Poly Haven vegetation set | Layered ground cover, shrubs and trail grasses |
+| `models/rock_moss_set_01/`, `rock_moss_set_02/` | Poly Haven mossy rock sets | Trail rocks, archive glade stones, pool rim and stream banks |
+| `models/root_cluster_02/`, `dead_tree_trunk/` | Poly Haven root cluster and dead trunk | Buttress roots at the archive/journal trees and fallen logs |
+| `models/modular_fort_01/` | Poly Haven modular fort kit | Reassembled as the Ancient Archive facade, Hidden Workshop fallen slab and Sanctuary gateway |
+| `models/brass_diya_lantern/` | Poly Haven brass diya lantern | Four lantern props (archive, workshop, gate ×2) with emissive flame meshes and warm point lights |
+| `models/street_rat/` | Poly Haven street rat | Two small forest-floor creatures scurrying between ferns |
+| `textures/{bark_brown_02,forest_ground_04,mossy_sandstone,cliff_side}/` | Poly Haven PBR sets | Bark, terrain, stone ruins/plinths and waterfall cliff |
+| `hdri/forest_slope_1k.hdr` | Poly Haven `forest_slope` HDRI (1k) | PMREM image-based lighting and ambient reflections |
 
-### Quick home · Living Forest creatures, props & fronds
+Tree trunks, branches, canopy placement, the waterfall cliff silhouette, pool
+and stream ribbons, mist, spray, butterflies, birds, drifting leaves, fireflies,
+dust motes, light shafts, sky dome and the Guardian contact shadow are procedural
+Three.js geometry/shaders written in `world3d/` — no other model or texture
+files are loaded.
 
-The interactive wildlife and set pieces are cut out from licensed photographs by
-`scripts/living-forest/build_assets.py` (macOS Vision foreground-instance matte
-via `tools/foreground_mask.swift`, then colour-graded and trimmed) and stored as
-alpha WebP under `public/environment/living-forest/`:
+#### Foliage cards
+
+`scripts/forest-3d/build_foliage.py` cuts eight 768×768 RGBA WebP cards from
+the project's existing licensed forest photographs and writes them to
+`public/environment/forest3d/foliage/` (`canopy-a/b/c`, `palm-a/b`,
+`fern-card`, `fern-card-b`, `bush-dark`). The runtime uses the canopy cards for
+the overhead roof and the fern/bush cards as crossed upright understory
+clumps.
+
+| Card(s) | Source photograph | Author / license |
+| --- | --- | --- |
+| `canopy-a`, `canopy-b`, `canopy-c` | [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (`canopy-light.jpg`) | BD Jewel, Pexels License |
+| `palm-a`, `palm-b` (unused spare cards) | [A close up of some leaves](https://unsplash.com/photos/a-close-up-of-some-leaves-9ijFYBf9hj4) | Colin + Meg, Unsplash License |
+| `fern-card`, `fern-card-b` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-lkpW4VC_dqI) | Sebastian Hans, Unsplash License |
+| `bush-dark` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-dSqWwzrLJaQ) | hannah grace, Unsplash License |
+
+#### Photographic cut-outs
+
+The photographic creatures remain under
+`public/environment/living-forest/creatures/` (built by
+`scripts/living-forest/build_assets.py`):
 
 | Output | Source | Author / license | Use |
 | --- | --- | --- | --- |
-| `creatures/guardian.webp` | [Autumn Rutting Season in Richmond Park (29939420145)](https://commons.wikimedia.org/wiki/File:Autumn_Rutting_Season_in_Richmond_Park_(29939420145).jpg) (4608×3456) | Heather Smithers, **CC BY-SA 2.0** (Wikimedia Commons) | The Forest Guardian — skinned 2.5D character in the Guardian's Territory, and the distant silhouette in Entering the Forest. Adapted (matte, grade, rig) and released under CC BY-SA 2.0. |
-| `creatures/kingfisher.webp` | [Kingfisher… (29742549228)](https://commons.wikimedia.org/wiki/File:Kingfisher..._(29742549228).jpg) (7500×4045) | lensnmatter, **CC0** (Wikimedia Commons) | The Ancient Temple Bird — perched pose |
-| `creatures/kingfisher-flight.webp` | [White-throated Kingfisher flight](https://commons.wikimedia.org/wiki/File:White-throated_Kingfisher_flight.jpg) (4093×2729) | Sunuwargr, **CC BY-SA 4.0** (Wikimedia Commons) | Temple bird flight pose. Adapted and released under CC BY-SA 4.0. |
-| `creatures/diya.webp` | [Lamp Pots](https://commons.wikimedia.org/wiki/File:Lamp_Pots.jpg) (6000×4000) | Utpal Deka, **CC BY-SA 4.0** (Wikimedia Commons) | The temple's traditional oil lamp (original flame painted out; the flame in the scene is procedurally animated). Adapted and released under CC BY-SA 4.0. |
-| `fx/frond-{a,b,c}.webp` | `fern-single`, `fern-bush`, `palm` from the forest-photo sources above | Jack Cohen, Sebastian Hans, Colin + Meg (Unsplash License) | Real near-camera foliage fronds moved by the wind system |
+| `creatures/guardian.webp` | [Autumn Rutting Season in Richmond Park (29939420145)](https://commons.wikimedia.org/wiki/File:Autumn_Rutting_Season_in_Richmond_Park_(29939420145).jpg) | Heather Smithers, **CC BY-SA 2.0** | The Forest Guardian — a depth-integrated 2.5D billboard in the archive glade with shader breathing, head tracking, a slow bow, an acknowledgement rim pulse and a ground contact shadow. Adapted and released under CC BY-SA 2.0. |
+| `creatures/kingfisher.webp` | [Kingfisher… (29742549228)](https://commons.wikimedia.org/wiki/File:Kingfisher..._(29742549228).jpg) | lensnmatter, **CC0** | Journal-grove bird perched on the fallen log |
+| `creatures/kingfisher-flight.webp` | [White-throated Kingfisher flight](https://commons.wikimedia.org/wiki/File:White-throated_Kingfisher_flight.jpg) | Sunuwargr, **CC BY-SA 4.0** | Short glide pose between perches. Adapted and released under CC BY-SA 4.0. |
+| `creatures/diya.webp` | [Lamp Pots](https://commons.wikimedia.org/wiki/File:Lamp_Pots.jpg) | Utpal Deka, CC BY-SA 4.0 | Spare cut-out, not loaded by the current journey |
 
-Original sources are kept in `scripts/living-forest/sources/`; intermediate
-matte previews live in the git-ignored `scripts/living-forest/work/`.
+#### Procedural runtime systems (`src/components/jungle/world3d/`)
 
-### Quick home · procedural runtime layers
+- `config.ts` — seven camera stations, trail/stream curves, analytic terrain,
+  pool/falls/cliff/gate/guardian/inscription anchors and landmark placement.
+- `environment.ts` — sky dome, sun + hemisphere lighting, PMREM HDRI baking,
+  terrain, waterfall cliff, warm light shafts, dust motes, fog and exposure rig.
+- `forest.ts` — procedural tapered/luffed trunks with buttress fins and merged
+  limbs, instanced canopy/understory cards with wind sway, GLTF plant/rock/root/log
+  scattering, reassembled ruins, lanterns with emissive flames and point lights.
+- `water.ts` + `shaders.ts` — four independent waterfall ribbons, lip spray sheet,
+  pool and stream surface shader (ripples, foam, reflections, fall-impact plume),
+  mist sprites and GPU ballistic spray points.
+- `life.ts` — butterfly flocks, distant bird flocks, fireflies, drifting leaves,
+  kingfisher perch/glide animation and the two `street_rat` creatures.
+- `guardian.ts` — Guardian billboard shader, damped facing, pointer look, bow +
+  acknowledgement pulse, raycast hit test and contact shadow.
+- `instancing.ts` + `assets.ts` — GLTF/PBR/HDRI loading, material fixing, wind
+  injection and instancing helpers.
+- `JungleWorld.ts` — renderer (ACES, PCF shadows, adaptive resolution), damped
+  camera path (hold → glide between stations, subtle pointer parallax), weather
+  interpolation, anchor projection (inscription/guardian), tap raycasting and
+  world-event reactions. Reduced motion renders a static still per station.
 
-Everything else layered over the plates is procedural — no further image, video
-or audio files are downloaded at runtime:
+#### Audio and UI
 
-- **World controller** (`world.ts`) — one clock and event scheduler for wind
-  gusts (a travelling wave sampled by every animated system), scene state,
-  pointer/tap, and scene-aware environmental events (firefly bloom, spirit
-  appearances, bird takeoffs/flocks, leaf falls, distant silhouettes, water
-  spirit, mist surges, inscription chime).
-- **`GuardianFx.tsx`** — a WebGL2 skinned 2.5D character: eleven 2D bones
-  (body, neck, head+antlers, four two-segment legs), smooth 3-weight skinning,
-  four-beat walk, grazing, head look-at, cautious approach, bow/glow response,
-  antler bioluminescence, spores, contact shadow and butterflies. Falls back to
-  a static 2D sprite if WebGL2 or the cut-out is unavailable.
-- **`TempleFx.tsx`** — Canvas 2D procedural oil-lamp flame (wind-shaped
-  turbulence, wisp smoke, embers, warm light pool — no static orange image),
-  kingfisher perch/takeoff/flight state machine, butterflies and the little
-  spirit. **`InscriptionHotspot.tsx`** pins the accessible carved-glyph button
-  above content to the temple stone.
-- **`WaterfallFx.tsx` + `waterfallShader.ts` + `life/waterSpirit.ts`** — WebGL
-  cascade/pool shader, Canvas 2D mist/spray, and the rare translucent Water
-  Spirit with surface ripples and bubbles. Falls back to the graded plate and
-  mist if WebGL is unavailable or the context is lost.
-- **`ClearingFx.tsx`** — bioluminescent flora, firefly swarm with bloom waves,
-  two "lantern moth" little forest spirits (`life/spirits.ts`), and
-  butterflies.
-- **`EntranceFx.tsx`** — butterflies and the distant Guardian silhouette with a
-  soft canopy backlight.
-- **`JungleSpores.tsx`** — one 1× canvas at ~30fps for fireflies/spores, dust,
-  pollen and wind-blown leaves driven by the shared wind clock.
-- **`WindFronds.tsx`** and CSS keyframes in `jungle-journey.css` — real
-  photographic fronds on the wind wave, canopy/foreground sway, pointer-depth
-  parallax, volumetric rays, haze, key-light breathing and distant SVG birds.
-  All pause on covered/cold chapters and under `prefers-reduced-motion`.
-- **Nature soundscape** (`audio.ts`, `AmbienceControls.tsx`) — 100 % synthesised
-  in the browser with the Web Audio API (wind, leaf rustle, forest bed,
-  waterfall body/rumble/hiss, lamp crackle, a quiet original pad, birds,
-  splashes, chimes). No recordings, no autoplay; explicit toggle + volume +
-  session persistence.
-- **Photographic cut-outs, original audio and procedural creatures** are the
-  only third-party-derived material; the CC BY-SA assets above carry their
-  attribution and share-alike terms here.
+- **Nature soundscape** (`audio.ts`, `AmbienceControls.tsx`) — unchanged: 100 %
+  synthesised Web Audio API (wind, leaves, forest bed, waterfall, lantern fire,
+  quiet pad, birds, splashes), scene-mixed for the seven chapters. No autoplay;
+  explicit toggle + volume + "Skip intro" in the bottom-left dock.
+- **HUD** (`JourneyHud.tsx`), **Guardian cue** (`GuardianCue.tsx`), **waterfall /
+  sanctuary notes**, **Sanctuary directory** (`SanctuaryDirectory.tsx`) and the
+  **Inscription hotspot** (`InscriptionHotspot.tsx`, projected each frame from
+  the 3D archive anchor) are HTML overlays above the canvas.
+- **Performance / accessibility:** one fixed WebGL canvas, DPR cap (1.25 phones /
+  1.5 desktop) with adaptive step-down, shadows at 1024/2048, instanced GLTFs/cards,
+  no backdrop filters over the canvas, panels with near-opaque forest-glass
+  backgrounds, full `prefers-reduced-motion` still mode, light-theme skip (plain
+  paper portfolio surfaces restored), and all portfolio content, routes, anchors
+  and forms preserved in the server HTML.
 
 ## Design rationale
 
