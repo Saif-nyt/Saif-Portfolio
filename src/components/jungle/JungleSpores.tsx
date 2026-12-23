@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { JOURNEY_SCENES, type JourneySceneId } from "./forestScenes";
+import { forestWorld } from "./world";
 
 /**
  * Living Forest ambience canvas: drifting fireflies / bioluminescent spores,
@@ -29,6 +30,20 @@ export function JungleSpores({ scene = "entrance" }: { scene?: JourneySceneId })
       JOURNEY_SCENES.find((item) => item.id === scene)?.atmosphere ?? JOURNEY_SCENES[0].atmosphere;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = motionQuery.matches;
+    const offWorld = forestWorld.on((evt) => {
+      if (evt.type === "leaves" || evt.type === "gust") {
+        leafBoost = Math.max(leafBoost, evt.type === "leaves" ? 1 : (evt.strength ?? 0.5) * 1.1);
+        // shake a few fresh leaves loose from the canopy
+        const fresh = evt.type === "leaves" ? 2 + Math.floor(Math.random() * 2) : 1;
+        for (let i = 0; i < fresh && leaves.length > 0 && i < leaves.length; i++) {
+          const leaf = leaves[Math.floor(Math.random() * leaves.length)];
+          if (leaf.y > 40) {
+            respawnLeaf(leaf);
+            leaf.y = -20 - Math.random() * 40;
+          }
+        }
+      }
+    });
     let width = 0;
     let height = 0;
     let mobile = false;
@@ -74,6 +89,7 @@ export function JungleSpores({ scene = "entrance" }: { scene?: JourneySceneId })
     let motes: Mote[] = [];
     let dust: Dust[] = [];
     let leaves: Leaf[] = [];
+    let leafBoost = 0;
 
     const makeSprite = (size: number, stops: Array<[number, string]>) => {
       const sprite = document.createElement("canvas");
@@ -200,9 +216,11 @@ export function JungleSpores({ scene = "entrance" }: { scene?: JourneySceneId })
     };
 
     const update = (dt: number, t: number) => {
-      // Slowly wandering wind, shared by dust and leaves.
-      const windX = 7 + 5 * Math.sin(t * 0.13) + 3 * Math.sin(t * 0.31 + 1.2);
-      const windY = 1.5 * Math.sin(t * 0.17 + 0.5);
+      // Wind comes from the shared world clock; gusts arrive as events.
+      leafBoost = Math.max(0, leafBoost - dt * 0.35);
+      const windNow = forestWorld.windAt(t, 0.4, 0.5);
+      const windX = 2 + windNow * 17 + 3 * Math.sin(t * 0.13 + 0.8);
+      const windY = 1.5 * Math.sin(t * 0.17 + 0.5) + (windNow - 0.4) * 2.2;
 
       for (const p of motes) {
         p.y -= p.rise * dt;
@@ -226,16 +244,16 @@ export function JungleSpores({ scene = "entrance" }: { scene?: JourneySceneId })
       }
 
       for (const leaf of leaves) {
-        leaf.y += leaf.vy * dt;
-        leaf.x += (windX * 1.6 + Math.sin(t * 0.8 + leaf.phase) * leaf.sway) * dt;
-        leaf.rot += leaf.spin * dt;
-        leaf.tumble += leaf.tumbleSpeed * dt;
+        leaf.y += leaf.vy * (1 + leafBoost * 0.7) * dt;
+        leaf.x += (windX * 1.6 + Math.sin(t * 0.8 + leaf.phase) * leaf.sway) * (1 + leafBoost * 0.6) * dt;
+        leaf.rot += leaf.spin * (1 + leafBoost) * dt;
+        leaf.tumble += leaf.tumbleSpeed * (1 + leafBoost * 0.8) * dt;
         if (leaf.y > height + 34 || leaf.x > width + 40) respawnLeaf(leaf);
       }
     };
 
     const draw = (t: number, still: boolean) => {
-      const windX = 7 + 5 * Math.sin(t * 0.13) + 3 * Math.sin(t * 0.31 + 1.2);
+      const windX = 2 + forestWorld.windAt(t, 0.4, 0.5) * 17 + 3 * Math.sin(t * 0.13 + 0.8);
       ctx.clearRect(0, 0, width, height);
       ctx.globalCompositeOperation = "source-over";
 
@@ -346,6 +364,7 @@ export function JungleSpores({ scene = "entrance" }: { scene?: JourneySceneId })
 
     return () => {
       stop();
+      offWorld();
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
       motionQuery.removeEventListener("change", onMotionChange);

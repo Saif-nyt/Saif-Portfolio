@@ -27,13 +27,16 @@ the flying silhouettes — are CSS/canvas, not downloaded media.
 
 ### Quick home · Living Forest photographic plates
 
-The scroll-driven home journey ships **80 photographic plates** under
-`public/assets/forest/`: five landmarks × four depth layers (`sky`, `land`,
+The scroll-driven home journey ships **photographic plates for eight
+landmarks** under `public/assets/forest/`: four depth layers (`sky`, `land`,
 `frame`, `fg`) × two art-directed crops (**desktop 3072×1728**, **mobile
-1290×2795**) × two formats (AVIF + WebP). The rendered plates total ~7.8 MB
-AVIF (the format every current browser picks) and ~18 MB WebP fallback; the
-previous illustrated `public/assets/jungle/` art and the old generator scripts
-were removed.
+1290×2795**) × two formats (AVIF + WebP). Six landmarks carry the current
+six-chapter journey — `heart-tree`, `sanctuary` (temple), `guardian-glade`,
+`waterfall`, `enchanted-clearing`, `sanctuary-gate` — while
+`canopy-settlement` and `observatory` remain in the bundle as spare chapters
+(only plates referenced by `forestScenes.ts` are fetched at runtime). The
+previous illustrated `public/assets/jungle/` art and its generator were
+removed.
 
 Each layer is a **real photograph at native resolution** (originals 2322–7952
 px on the long edge), graded onto one shared film curve so light, colour and
@@ -67,15 +70,19 @@ Source photographs are from [Pexels](https://www.pexels.com) under the
 [Unsplash License](https://unsplash.com/license). Both are free for commercial
 and non-commercial use, attribution is not required (credited here anyway),
 and the originals were cropped, composited and compressed locally — no
-external image is hotlinked at runtime.
+external image is hotlinked at runtime. The CC BY-SA 2.0 Ta Som plate is an
+adaptation and carries the same licence.
 
 | Chapter / landmark | Plates under `public/assets/forest/` | Layer sources | Photographer / license |
 | --- | --- | --- | --- |
-| 01 · The Ancient Heart Tree (`heart-tree`) | `heart-tree-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Majestic Banyan Tree in Dense Forest Setting](https://www.pexels.com/photo/majestic-banyan-tree-in-dense-forest-setting-33353139/) (4608×3456) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Alex Agrico · BD Jewel, Pexels License |
-| 02 · The Canopy Settlement (`canopy-settlement`) | `canopy-settlement-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Wooden Hanging Bridge in the Forest](https://www.pexels.com/photo/wooden-hanging-bridge-in-the-forest-6356310/) (4896×3264) · **sky** [Tall Banyan Trees in the Forest](https://www.pexels.com/photo/tall-banyan-trees-in-the-forest-13687882/) (7952×5304) · frame/fg derived from land | Mo Eid · Xuân Thống Trần, Pexels License |
-| 03 · The Forgotten Sanctuary (`sanctuary`) | `sanctuary-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Ancient stone temple ruins in Cambodia](https://unsplash.com/photos/ancient-stone-temple-ruins-in-cambodia-diibnywdLNo) (4800×3200) · **sky** [Scenic Landscape with Waterfall](https://www.pexels.com/photo/scenic-landscape-with-waterfall-18175459/) (5172×3448) · frame/fg derived from land | Far Chinberdiev (Unsplash License) · Himash Shavinda (Pexels License) |
-| 04 · The Waterfall Crossing (`waterfall`) | `waterfall-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Waterfalls streaming in bay of tropical forest](https://www.pexels.com/photo/waterfalls-streaming-in-bay-of-tropical-forest-5984861/) (5472×3648) · **sky** [Serene Kuang Si Waterfall in Laos](https://www.pexels.com/photo/serene-kuang-si-waterfall-in-laos-31504654/) (5472×3078) · **fg** Scenic Landscape with Waterfall (5172×3448) · frame derived from land | Milada Vigerova · Mykhailo Petrushchak · Himash Shavinda, Pexels License |
-| 05 · The Forest Observatory (`observatory`) | `observatory-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Silhouette of Mountains](https://www.pexels.com/photo/silhouette-of-mountains-10178910/) (6000×4000) · **sky** [Mountains emerge from a sea of clouds at sunrise](https://unsplash.com/photos/mountains-emerge-from-a-sea-of-clouds-at-sunrise-e1GwbuNrstg) (4000×6000) · **frame** Majestic Walking Ficus (5760×3840) · **fg** Green ferns on a black background | Ivan Larin (Pexels License) · Santosh Ghimire · BD Jewel · Kendal (Unsplash License) |
+| 01 · Entering the Forest (`heart-tree`) | `heart-tree-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Majestic Banyan Tree in Dense Forest Setting](https://www.pexels.com/photo/majestic-banyan-tree-in-dense-forest-setting-33353139/) (4608×3456) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Alex Agrico · BD Jewel, Pexels License |
+| 02 · The Forgotten Temple (`sanctuary`) | `sanctuary-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Ancient stone temple ruins in Cambodia](https://unsplash.com/photos/ancient-stone-temple-ruins-in-cambodia-diibnywdLNo) (4800×3200) · **sky** [Scenic Landscape with Waterfall](https://www.pexels.com/photo/scenic-landscape-with-waterfall-18175459/) (5172×3448) · frame/fg derived from land | Far Chinberdiev (Unsplash License) · Himash Shavinda (Pexels License) |
+| 03 · The Guardian's Territory (`guardian-glade`) | `guardian-glade-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Tall Banyan Trees in the Forest](https://www.pexels.com/photo/tall-banyan-trees-in-the-forest-13687882/) (7952×5304) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Xuân Thống Trần · BD Jewel, Pexels License |
+| 04 · The Waterfall Discovery (`waterfall`) | `waterfall-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Waterfalls streaming in bay of tropical forest](https://www.pexels.com/photo/waterfalls-streaming-in-bay-of-tropical-forest-5984861/) (5472×3648) · **sky** [Serene Kuang Si Waterfall in Laos](https://www.pexels.com/photo/serene-kuang-si-waterfall-in-laos-31504654/) (5472×3078) · **fg** Scenic Landscape with Waterfall (5172×3448) · frame derived from land | Milada Vigerova · Mykhailo Petrushchak · Himash Shavinda, Pexels License |
+| 05 · The Enchanted Clearing (`enchanted-clearing`) | `enchanted-clearing-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Serene Kuang Si Waterfall in Laos](https://www.pexels.com/photo/serene-kuang-si-waterfall-in-laos-31504654/) (5472×3078) · **sky** [Mountains emerge from a sea of clouds at sunrise](https://unsplash.com/photos/mountains-emerge-from-a-sea-of-clouds-at-sunrise-e1GwbuNrstg) (4000×6000) · frame/fg derived from land | Mykhailo Petrushchak (Pexels License) · Santosh Ghimire (Unsplash License) |
+| 06 · The Portfolio Sanctuary (`sanctuary-gate`) | `sanctuary-gate-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Ta Som (38526732540)](https://commons.wikimedia.org/wiki/File:Ta_Som_(38526732540).jpg) (6000×4000) · **sky** [Majestic Walking Ficus](https://www.pexels.com/photo/majestic-walking-ficus-18049605/) (5760×3840) · frame/fg derived from land | Mig Gilbert, **CC BY-SA 2.0** (Wikimedia Commons) · BD Jewel, Pexels License |
+| Spare · The Canopy Settlement (`canopy-settlement`) | `canopy-settlement-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Wooden Hanging Bridge in the Forest](https://www.pexels.com/photo/wooden-hanging-bridge-in-the-forest-6356310/) (4896×3264) · **sky** [Tall Banyan Trees in the Forest](https://www.pexels.com/photo/tall-banyan-trees-in-the-forest-13687882/) (7952×5304) · frame/fg derived from land | Mo Eid · Xuân Thống Trần, Pexels License |
+| Spare · The Forest Observatory (`observatory`) | `observatory-{desktop,mobile}-{sky,land,frame,fg}.{avif,webp}` | **land** [Silhouette of Mountains](https://www.pexels.com/photo/silhouette-of-mountains-10178910/) (6000×4000) · **sky** [Mountains emerge from a sea of clouds at sunrise](https://unsplash.com/photos/mountains-emerge-from-a-sea-of-clouds-at-sunrise-e1GwbuNrstg) (4000×6000) · **frame** Majestic Walking Ficus (5760×3840) · **fg** [Green ferns on a black background](https://unsplash.com/photos/green-ferns-on-a-black-background-hnysCJrPpkc) | Ivan Larin (Pexels License) · Santosh Ghimire · BD Jewel (Pexels License) · Kendal (Unsplash License) |
 
 Leaf accents composited into the `frame` / `fg` plates (luminance/chroma
 masked, blurred and tinted to the scene):
@@ -88,23 +95,67 @@ masked, blurred and tinted to the scene):
 | `fern-bush` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-lkpW4VC_dqI) | Sebastian Hans, Unsplash License |
 | `fern-dark` | [Green fern plants](https://unsplash.com/photos/green-fern-plants-dSqWwzrLJaQ) | hannah grace, Unsplash License |
 
-No illustrated/vector forest art is loaded by the home journey, and the runtime adds
-no extra image assets beyond these plates. Everything layered over them is procedural:
+### Quick home · Living Forest creatures, props & fronds
 
-- `WaterfallFx.tsx` + `waterfallShader.ts` — the Waterfall Crossing's land plate is
-  re-drawn through a WebGL fragment shader that isolates the white-water pixels by
-  colour and animates only those (three flow layers, coherent ribbons, bounded
-  advection of the photograph's own cascade texture, plunge-pool refraction, glints,
-  shoreline foam and reflection streaks). A stacked Canvas 2D layer adds additive mist
-  puffs and ballistic spray droplets. If WebGL is unavailable the graded plate shows
-  unchanged and the mist layer still runs.
-- `JungleSpores.tsx` — one 1× canvas at ~30fps for fireflies/spores, dust, pollen and
-  occasional wind-blown leaves, with density/palette taken from each chapter's
-  `atmosphere` config in `forestScenes.ts`.
-- CSS keyframes in `jungle-journey.css` — canopy/foreground sway on uneven gusts,
-  pointer-depth parallax, volumetric light rays, drifting haze, breathing key light and
-  distant bird silhouettes (inline SVG). All pause on covered/cold chapters and are
-  disabled under `prefers-reduced-motion`.
+The interactive wildlife and set pieces are cut out from licensed photographs by
+`scripts/living-forest/build_assets.py` (macOS Vision foreground-instance matte
+via `tools/foreground_mask.swift`, then colour-graded and trimmed) and stored as
+alpha WebP under `public/environment/living-forest/`:
+
+| Output | Source | Author / license | Use |
+| --- | --- | --- | --- |
+| `creatures/guardian.webp` | [Autumn Rutting Season in Richmond Park (29939420145)](https://commons.wikimedia.org/wiki/File:Autumn_Rutting_Season_in_Richmond_Park_(29939420145).jpg) (4608×3456) | Heather Smithers, **CC BY-SA 2.0** (Wikimedia Commons) | The Forest Guardian — skinned 2.5D character in the Guardian's Territory, and the distant silhouette in Entering the Forest. Adapted (matte, grade, rig) and released under CC BY-SA 2.0. |
+| `creatures/kingfisher.webp` | [Kingfisher… (29742549228)](https://commons.wikimedia.org/wiki/File:Kingfisher..._(29742549228).jpg) (7500×4045) | lensnmatter, **CC0** (Wikimedia Commons) | The Ancient Temple Bird — perched pose |
+| `creatures/kingfisher-flight.webp` | [White-throated Kingfisher flight](https://commons.wikimedia.org/wiki/File:White-throated_Kingfisher_flight.jpg) (4093×2729) | Sunuwargr, **CC BY-SA 4.0** (Wikimedia Commons) | Temple bird flight pose. Adapted and released under CC BY-SA 4.0. |
+| `creatures/diya.webp` | [Lamp Pots](https://commons.wikimedia.org/wiki/File:Lamp_Pots.jpg) (6000×4000) | Utpal Deka, **CC BY-SA 4.0** (Wikimedia Commons) | The temple's traditional oil lamp (original flame painted out; the flame in the scene is procedurally animated). Adapted and released under CC BY-SA 4.0. |
+| `fx/frond-{a,b,c}.webp` | `fern-single`, `fern-bush`, `palm` from the forest-photo sources above | Jack Cohen, Sebastian Hans, Colin + Meg (Unsplash License) | Real near-camera foliage fronds moved by the wind system |
+
+Original sources are kept in `scripts/living-forest/sources/`; intermediate
+matte previews live in the git-ignored `scripts/living-forest/work/`.
+
+### Quick home · procedural runtime layers
+
+Everything else layered over the plates is procedural — no further image, video
+or audio files are downloaded at runtime:
+
+- **World controller** (`world.ts`) — one clock and event scheduler for wind
+  gusts (a travelling wave sampled by every animated system), scene state,
+  pointer/tap, and scene-aware environmental events (firefly bloom, spirit
+  appearances, bird takeoffs/flocks, leaf falls, distant silhouettes, water
+  spirit, mist surges, inscription chime).
+- **`GuardianFx.tsx`** — a WebGL2 skinned 2.5D character: eleven 2D bones
+  (body, neck, head+antlers, four two-segment legs), smooth 3-weight skinning,
+  four-beat walk, grazing, head look-at, cautious approach, bow/glow response,
+  antler bioluminescence, spores, contact shadow and butterflies. Falls back to
+  a static 2D sprite if WebGL2 or the cut-out is unavailable.
+- **`TempleFx.tsx`** — Canvas 2D procedural oil-lamp flame (wind-shaped
+  turbulence, wisp smoke, embers, warm light pool — no static orange image),
+  kingfisher perch/takeoff/flight state machine, butterflies and the little
+  spirit. **`InscriptionHotspot.tsx`** pins the accessible carved-glyph button
+  above content to the temple stone.
+- **`WaterfallFx.tsx` + `waterfallShader.ts` + `life/waterSpirit.ts`** — WebGL
+  cascade/pool shader, Canvas 2D mist/spray, and the rare translucent Water
+  Spirit with surface ripples and bubbles. Falls back to the graded plate and
+  mist if WebGL is unavailable or the context is lost.
+- **`ClearingFx.tsx`** — bioluminescent flora, firefly swarm with bloom waves,
+  two "lantern moth" little forest spirits (`life/spirits.ts`), and
+  butterflies.
+- **`EntranceFx.tsx`** — butterflies and the distant Guardian silhouette with a
+  soft canopy backlight.
+- **`JungleSpores.tsx`** — one 1× canvas at ~30fps for fireflies/spores, dust,
+  pollen and wind-blown leaves driven by the shared wind clock.
+- **`WindFronds.tsx`** and CSS keyframes in `jungle-journey.css` — real
+  photographic fronds on the wind wave, canopy/foreground sway, pointer-depth
+  parallax, volumetric rays, haze, key-light breathing and distant SVG birds.
+  All pause on covered/cold chapters and under `prefers-reduced-motion`.
+- **Nature soundscape** (`audio.ts`, `AmbienceControls.tsx`) — 100 % synthesised
+  in the browser with the Web Audio API (wind, leaf rustle, forest bed,
+  waterfall body/rumble/hiss, lamp crackle, a quiet original pad, birds,
+  splashes, chimes). No recordings, no autoplay; explicit toggle + volume +
+  session persistence.
+- **Photographic cut-outs, original audio and procedural creatures** are the
+  only third-party-derived material; the CC BY-SA assets above carry their
+  attribution and share-alike terms here.
 
 ## Design rationale
 

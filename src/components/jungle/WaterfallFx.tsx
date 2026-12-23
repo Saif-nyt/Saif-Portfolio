@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { WATERFALL_FRAGMENT_SHADER, WATERFALL_VERTEX_SHADER } from "./waterfallShader";
+import { forestWorld } from "./world";
+import { makeCoverMap, type CoverMap } from "./life/draw";
+import { WaterSpirit } from "./life/waterSpirit";
 
 /**
  * Living waterfall layer — mounted inside the Waterfall Crossing chapter's
@@ -199,6 +202,10 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
     const mists: MistParticle[] = [];
     const drops: DropParticle[] = [];
     let emittersPx: EmitterPx[] = [];
+    const spirit = new WaterSpirit();
+    let mistSurge = 0;
+    let spiritSeen = false;
+    let mistMap: CoverMap = makeCoverMap(1, 1, mobile);
 
     const mistSprite = makeSprite(128, [
       [0, "rgba(232, 246, 246, 1)"],
@@ -475,6 +482,7 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
       }
 
       if (glReady) resizeGL();
+      mistMap = makeCoverMap(cssW, cssH, mobile);
 
       // Mist canvas: 1x backing store (soft additive glows gain nothing from retina).
       const mw = Math.max(2, Math.round(cssW));
@@ -515,12 +523,19 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
       const H = mistBackingH;
       if (W < 2 || H < 2) return;
       ctx.clearRect(0, 0, W, H);
-      const wind = -ptr.x * 12 * (mobile ? 0.7 : 1);
+      const worldWind = forestWorld.windAt(elapsed, 1.4, 0.55);
+      const wind = -ptr.x * 12 * (mobile ? 0.7 : 1) + (worldWind - 0.4) * 26;
+      const surge = mistSurge;
+
+      // Rare water spirit first, so the mist puffs drift across its body.
+      spirit.update(dt, elapsed, mistMap, worldWind);
+      spirit.draw(ctx, elapsed, mistMap);
+
       ctx.globalCompositeOperation = "lighter";
 
-      // Ballistic spray droplets.
+      // Ballistic spray droplets (a little livelier during mist surges).
       for (const d of drops) {
-        d.age += dt;
+        d.age += dt * (1 + surge * 0.6);
         if (d.age >= d.life) seedDrop(d, false);
         d.vy += 150 * dt;
         d.vx += wind * 0.35 * dt;
@@ -529,13 +544,13 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
         const k = d.age / d.life;
         const env = Math.min(1, k * 6) * (1 - k);
         const s = d.size * (0.7 + 0.5 * (1 - k));
-        ctx.globalAlpha = Math.min(0.95, env * revealing * 0.95);
+        ctx.globalAlpha = Math.min(0.95, env * revealing * (0.95 + surge * 0.35));
         ctx.drawImage(dropSprite, d.x - s, d.y - s, s * 2, s * 2);
       }
 
       // Rising, spreading mist puffs.
       for (const p of mists) {
-        p.age += dt;
+        p.age += dt * (1 + surge * 0.45);
         if (p.age >= p.life) {
           seedMist(p, false);
           continue;
@@ -543,10 +558,10 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
         const k = p.age / p.life;
         p.x +=
           (p.vx + wind * (0.35 + k * 0.85) + Math.sin(p.age * 0.9 + p.seed) * p.sway) * dt;
-        p.y += p.vy * (1 - k * 0.35) * dt;
+        p.y += p.vy * (1 - k * 0.35) * (1 + surge * 0.55) * dt;
         const env = Math.min(1, k * 5) * (1 - k) * (1 - k * 0.25);
         const r = p.size * (0.55 + k * 1.05);
-        ctx.globalAlpha = Math.min(0.45, p.alpha * env * revealing);
+        ctx.globalAlpha = Math.min(0.55, p.alpha * env * revealing * (1 + surge * 0.55));
         ctx.drawImage(mistSprite, p.x - r, p.y - r * 0.68, r * 2, r * 1.36);
       }
 
@@ -587,6 +602,11 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
         }
       }
 
+      mistSurge = Math.max(0, mistSurge - dt * 0.3);
+      if (!spiritSeen && elapsed > 6.5 && revealing > 0.7) {
+        spiritSeen = true;
+        spirit.trigger(mobile);
+      }
       if (glReady) drawGL();
       drawMist(dt);
     };
@@ -635,6 +655,11 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
       glCanvas.style.display = "none";
       landImg.addEventListener("load", onLandLoad, { once: true });
     }
+
+    const offWorld = forestWorld.on((evt) => {
+      if (evt.type === "water-spirit") spirit.trigger(mobile);
+      else if (evt.type === "mist-surge") mistSurge = Math.min(1, 0.7 + (evt.strength ?? 0.3) * 0.4);
+    });
 
     const finePointer = window.matchMedia("(pointer: fine)").matches;
     if (finePointer) {
@@ -687,6 +712,7 @@ export function WaterfallFx({ awake, reduced }: WaterfallFxProps) {
       window.removeEventListener("pointermove", onPointerMove);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("visibilitychange", onVisibility);
+      offWorld();
       mobileQuery.removeEventListener("change", onModeChange);
       landImg.removeEventListener("load", onLandLoad);
       glCanvas.removeEventListener("webglcontextlost", onContextLost);

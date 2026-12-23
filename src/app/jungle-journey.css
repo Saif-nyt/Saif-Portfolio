@@ -490,6 +490,14 @@ html[data-theme="dark"][data-jungle-journey="on"] body::after {
   display: none !important;
 }
 
+.jj-world[data-jj-reduced="true"] .jj-inscription-glyph {
+  animation: none !important;
+}
+
+.jj-world[data-jj-reduced="true"] .jj-frond {
+  will-change: auto;
+}
+
 /* ------------------------------------------------------------------- HUD */
 .jj-hud {
   --jj-accent-rgb: 111, 227, 210;
@@ -835,10 +843,11 @@ html[data-jungle-journey="on"] #hero {
 }
 
 html[data-jungle-journey="on"] #journey-entrance,
-html[data-jungle-journey="on"] #journey-explorer,
-html[data-jungle-journey="on"] #journey-skills,
-html[data-jungle-journey="on"] #journey-forest,
-html[data-jungle-journey="on"] #journey-final {
+html[data-jungle-journey="on"] #journey-temple,
+html[data-jungle-journey="on"] #journey-guardian,
+html[data-jungle-journey="on"] #journey-waterfall,
+html[data-jungle-journey="on"] #journey-clearing,
+html[data-jungle-journey="on"] #journey-sanctuary {
   scroll-margin-top: 4.5rem;
 }
 
@@ -1079,5 +1088,573 @@ html[data-jungle-journey="on"] #journey-final {
 
   .jj-sway {
     transform: none !important;
+  }
+}
+
+
+/* ==================================================================
+   MASTER BRIEF · Living Forest world layers
+   ================================================================== */
+
+/* Wildlife / set-piece canvases mounted inside each chapter's land plate. */
+.jj-life-canvas,
+.jj-guardian-gl,
+.jj-guardian-fx {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Twilight wash scrubbed in as the Enchanted Clearing is explored. */
+.jj-dusk {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(66% 46% at 30% 18%, rgba(255, 176, 112, 0.15), transparent 64%),
+    linear-gradient(
+      180deg,
+      rgba(18, 30, 74, 0.52) 0%,
+      rgba(15, 42, 72, 0.3) 44%,
+      rgba(8, 24, 36, 0.4) 100%
+    );
+  box-shadow: inset 0 0 180px rgba(10, 22, 52, 0.45);
+}
+
+/* Near-camera photographic fronds riding the shared wind clock. */
+.jj-fronds {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.jj-frond {
+  position: absolute;
+  display: block;
+  width: clamp(118px, var(--frond-w, 22vw), 400px);
+  opacity: var(--frond-op, 0.86);
+  filter: blur(var(--frond-blur, 1px)) brightness(0.56) saturate(0.86)
+    drop-shadow(0 18px 22px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+  will-change: transform;
+  transform-origin: 50% 8%;
+}
+.jj-frond img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.jj-frond--tl {
+  top: -1.5%;
+  left: -2.5%;
+  transform-origin: 12% 6%;
+}
+.jj-frond--tr {
+  top: -1.5%;
+  right: -2.5%;
+  transform-origin: 88% 6%;
+}
+.jj-frond--bl {
+  bottom: -2%;
+  left: -2.5%;
+  transform-origin: 14% 94%;
+}
+.jj-frond--br {
+  bottom: -2%;
+  right: -2.5%;
+  transform-origin: 86% 94%;
+}
+
+/* Temple inscription — accessible hotspot pinned above content to the
+   temple stone (position transform is written by InscriptionHotspot). */
+.jj-inscription {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 44;
+  display: grid;
+  place-items: center;
+  width: clamp(28px, 2.8vw, 40px);
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 216, 152, 0.42);
+  background: rgba(10, 16, 14, 0.42);
+  color: #ffd898;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.jj-inscription[data-visible="true"] {
+  opacity: 0.86;
+  visibility: visible;
+  pointer-events: auto;
+}
+.jj-inscription:hover,
+.jj-inscription:focus-visible,
+.jj-inscription[data-open="true"] {
+  opacity: 1;
+  border-color: rgba(255, 224, 168, 0.9);
+  background: rgba(30, 19, 10, 0.7);
+}
+.jj-inscription:focus-visible {
+  outline: 2px solid #ffd898;
+  outline-offset: 3px;
+}
+.jj-inscription-glyph {
+  display: block;
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 0 6px rgba(255, 196, 120, 0.75));
+}
+.jj-inscription-glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.jj-inscription[data-visible="true"] .jj-inscription-glyph {
+  animation: jj-glyph-breathe 4.6s ease-in-out infinite alternate;
+}
+.jj-inscription-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  width: max-content;
+  max-width: min(272px, 68vw);
+  padding: 0.6rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 216, 152, 0.28);
+  background: rgba(6, 13, 12, 0.95);
+  color: #f4ecdb;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  pointer-events: none;
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease;
+}
+.jj-inscription-note em {
+  font-style: italic;
+}
+.jj-inscription:hover .jj-inscription-note,
+.jj-inscription:focus-visible .jj-inscription-note,
+.jj-inscription[data-open="true"] .jj-inscription-note {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@keyframes jj-glyph-breathe {
+  0% {
+    opacity: 0.62;
+    filter: drop-shadow(0 0 4px rgba(255, 196, 120, 0.5));
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 11px rgba(255, 206, 138, 0.95));
+  }
+}
+[data-theme="light"] .jj-inscription {
+  display: none !important;
+}
+
+/* Cinematic encounter beats — extra breathing room at the start of the
+   temple, guardian, waterfall and clearing chapters. Hidden everywhere except
+   the quick-mode home journey (like .journey-waypoint). */
+.jj-encounter {
+  display: none;
+}
+html[data-jungle-journey="on"] .jj-encounter {
+  display: block;
+  position: relative;
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+html[data-jungle-journey="on"] .jj-encounter--short {
+  height: clamp(190px, 27vh, 330px);
+}
+html[data-jungle-journey="on"] .jj-encounter--guardian {
+  height: clamp(400px, 64vh, 720px);
+}
+html[data-jungle-journey="on"] .jj-encounter--waterfall {
+  height: clamp(390px, 58vh, 650px);
+}
+@media (min-width: 768px) {
+  html[data-jungle-journey="on"] .jj-encounter {
+    padding-inline: 2rem;
+  }
+}
+.jj-encounter-inner {
+  position: absolute;
+  inset-inline: 1.25rem;
+  bottom: clamp(0.5rem, 5vh, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .jj-encounter-inner {
+    inset-inline: 2rem 44%;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .jj-encounter-note {
+    border-radius: 18px;
+  }
+}
+.jj-encounter-note {
+  margin: 0;
+  max-width: 34rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(163, 217, 214, 0.13);
+  background: rgba(5, 18, 16, 0.62);
+  color: rgba(240, 246, 238, 0.9);
+  font-family: var(--font-display);
+  font-size: clamp(0.82rem, 0.78rem + 0.2vw, 0.95rem);
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
+}
+/* Tighten the first section after an encounter beat so the chapter keeps moving. */
+html[data-theme="dark"][data-jungle-journey="on"] .jj-encounter + section {
+  padding-top: clamp(1.25rem, 2.6vw, 2.25rem) !important;
+}
+
+/* Guardian acknowledgement — in-flow inside the encounter beat; keyboard
+   accessible, never hovering over portfolio content. */
+.jj-guardian-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
+  border: 1px solid rgba(213, 185, 138, 0.42);
+  background: rgba(5, 18, 16, 0.82);
+  color: #f5eddc;
+  font-family: var(--font-jakarta);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.95);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    transform 0.25s ease;
+}
+.jj-guardian-cue svg {
+  color: #d5b98a;
+}
+.jj-guardian-cue:hover {
+  border-color: rgba(240, 214, 168, 0.9);
+  background: rgba(14, 30, 24, 0.92);
+  transform: translateY(-1px);
+}
+.jj-guardian-cue:focus-visible {
+  outline: 2px solid #f0d6a8;
+  outline-offset: 3px;
+}
+
+/* Environment dock: ambience toggle + volume + skip intro. */
+.jj-dock {
+  position: fixed;
+  left: clamp(0.65rem, 1.4vw, 1.5rem);
+  bottom: clamp(0.65rem, 1.4vw, 1.5rem);
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.22rem;
+  border-radius: 999px;
+  border: 1px solid rgba(163, 217, 214, 0.16);
+  background: rgba(5, 20, 19, 0.82);
+  color: var(--ink);
+  box-shadow: 0 16px 38px -22px rgba(0, 0, 0, 0.95);
+  font-family: var(--font-jakarta);
+}
+.jj-dock button,
+.jj-dock a {
+  -webkit-tap-highlight-color: transparent;
+}
+.jj-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 2.5rem;
+  padding: 0 0.7rem 0 0.62rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(226, 240, 236, 0.78);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease;
+}
+.jj-dock-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+.jj-dock-btn:focus-visible,
+.jj-dock-more:focus-visible,
+.jj-dock-skip:focus-visible,
+.jj-dock-panel input:focus-visible {
+  outline: 2px solid #6fe3d2;
+  outline-offset: 2px;
+}
+.jj-dock-btn.is-on {
+  color: #effffb;
+  border-color: rgba(111, 227, 210, 0.5);
+  background: rgba(111, 227, 210, 0.14);
+}
+.jj-dock-btn.is-armed {
+  color: #fff6e4;
+  border-color: rgba(213, 185, 138, 0.55);
+  background: rgba(213, 185, 138, 0.14);
+  animation: jj-dock-arm 1.8s ease-in-out infinite alternate;
+}
+@keyframes jj-dock-arm {
+  0% {
+    box-shadow: 0 0 0 0 rgba(213, 185, 138, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 4px rgba(213, 185, 138, 0.12);
+  }
+}
+.jj-dock-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.36rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(226, 240, 236, 0.65);
+  font-family: var(--font-tech);
+  font-size: 0.45rem;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+}
+.jj-dock-btn.is-on .jj-dock-state {
+  background: #6fe3d2;
+  color: #04231f;
+}
+.jj-dock-btn.is-armed .jj-dock-state {
+  background: #d5b98a;
+  color: #1c1308;
+}
+.jj-dock-more {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: rgba(226, 240, 236, 0.72);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.jj-dock-more:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+.jj-dock-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 2px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+.jj-dock-bars i {
+  display: block;
+  width: 4px;
+  min-height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.jj-dock-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.5rem;
+  padding: 0 0.72rem 0 0.62rem;
+  margin-left: 0.05rem;
+  border-left: 1px solid rgba(163, 217, 214, 0.14);
+  border-radius: 0 999px 999px 0;
+  color: rgba(226, 236, 228, 0.74);
+  font-size: 0.72rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.jj-dock-skip:hover {
+  color: #ffffff;
+}
+.jj-dock-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.65rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(19rem, calc(100vw - 1.6rem));
+  padding: 0.9rem 0.98rem;
+  border-radius: 1.1rem;
+  border: 1px solid rgba(163, 217, 214, 0.2);
+  background: rgba(5, 19, 18, 0.95);
+  color: #e9f4f0;
+  box-shadow: 0 22px 54px -26px rgba(0, 0, 0, 0.98);
+}
+.jj-dock-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: var(--font-tech);
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #d5b98a;
+}
+.jj-dock-panel input[type="range"] {
+  width: 100%;
+  height: 1.35rem;
+  accent-color: #6fe3d2;
+  cursor: pointer;
+}
+.jj-dock-panel-note {
+  margin: 0;
+  color: rgba(212, 234, 228, 0.64);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+[data-theme="light"] .jj-dock {
+  display: none !important;
+}
+
+/* Portfolio Sanctuary directory cards. */
+.sanctuary-card {
+  gap: 0.6rem;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+.sanctuary-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(240, 201, 135, 0.45);
+}
+.sanctuary-card:focus-visible {
+  outline: 2px solid #f0c987;
+  outline-offset: 3px;
+}
+.sanctuary-card-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 1px solid rgba(240, 201, 135, 0.36);
+  background: rgba(240, 201, 135, 0.09);
+  color: #f0c987;
+}
+.sanctuary-card-label {
+  margin-left: auto;
+  font-family: var(--font-tech);
+  font-size: 0.5rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(230, 236, 225, 0.62);
+}
+.sanctuary-card-arrow {
+  color: #f0c987;
+  transition: transform 0.25s ease;
+}
+.sanctuary-card:hover .sanctuary-card-arrow {
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 639px) {
+  .jj-dock-state {
+    display: none;
+  }
+  .jj-dock-btn {
+    padding-inline: 0.55rem;
+    font-size: 0.7rem;
+  }
+  .jj-dock-skip {
+    padding-inline: 0.55rem;
+    font-size: 0.68rem;
+  }
+  .jj-frond {
+    width: clamp(96px, calc(var(--frond-w, 22vw) * 1.35), 240px);
+  }
+  .jj-encounter-inner {
+    top: 0.9rem;
+    bottom: auto;
+  }
+  html[data-jungle-journey="on"] .jj-encounter--short {
+    height: clamp(300px, 46vh, 420px);
+  }
+  html[data-jungle-journey="on"] .jj-encounter--waterfall {
+    height: clamp(360px, 52vh, 520px);
+  }
+  .jj-inscription-note {
+    bottom: auto;
+    top: calc(100% + 12px);
+  }
+  .jj-encounter-note {
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jj-dock-btn.is-armed,
+  .jj-inscription[data-visible="true"] .jj-inscription-glyph {
+    animation: none !important;
+  }
+  html[data-jungle-journey="on"] .jj-guardian-cue {
+    display: none;
+  }
+  .sanctuary-card,
+  .sanctuary-card-arrow {
+    transition: none !important;
+  }
+  .sanctuary-card:hover {
+    transform: none;
   }
 }

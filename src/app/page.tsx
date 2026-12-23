@@ -7,6 +7,8 @@ import { AboutPreview } from "@/components/sections/AboutPreview";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { Hero } from "@/components/sections/Hero";
 import { JourneyWaypoint } from "@/components/jungle/JourneyWaypoint";
+import { SanctuaryDirectory } from "@/components/jungle/SanctuaryDirectory";
+import { GuardianCue } from "@/components/jungle/GuardianCue";
 import { ProcessTrail } from "@/components/sections/ProcessTrail";
 import { ServiceCard } from "@/components/services/ServiceCard";
 import { SkillsEcosystem } from "@/components/skills/SkillsEcosystem";
@@ -24,9 +26,12 @@ import { getCachedProjects } from "@/server/projects-cache";
 /**
  * Home = Arrival Valley.
  *
- * The server-rendered `fallback` is the real portfolio: it is what ships in
- * the HTML (SEO / no-JS / no-WebGL) and what "Quick portfolio" mode shows.
- * Explore mode swaps it for the 3D valley on the client.
+ * The server-rendered `fallback` is the real portfolio: it ships in the HTML
+ * (SEO / no-JS / no-WebGL) and is what Quick mode shows. For the Living Forest
+ * journey its content is grouped into six chapters — Entering the Forest,
+ * The Forgotten Temple, The Guardian's Territory, The Waterfall Discovery,
+ * The Enchanted Clearing and The Portfolio Sanctuary. Every section, link and
+ * piece of copy is unchanged; only the environmental framing around them is.
  */
 export default async function HomePage() {
   const [projects, articles, services, skillGroups, processSteps] = await Promise.all([
@@ -45,21 +50,33 @@ export default async function HomePage() {
     <ArrivalLocation
       fallback={
         <div className="journey-root" data-journey-root>
+          {/* 01 — Entering the Forest */}
           <div id="journey-entrance" data-journey-zone="entrance">
             <Hero />
           </div>
 
-          <div id="journey-explorer" data-journey-zone="explorer">
-            <JourneyWaypoint number="02" title="The Canopy Settlement" note="Roots & Story" />
+          {/* 02 — The Forgotten Temple */}
+          <div id="journey-temple" data-journey-zone="temple">
+            <JourneyWaypoint number="02" title="The Forgotten Temple" note="Roots & Story" />
+            <div className="jj-encounter jj-encounter--short" aria-hidden="true" />
             <AboutPreview />
           </div>
 
-          <div id="journey-skills" data-journey-zone="skills">
+          {/* 03 — The Guardian's Territory */}
+          <div id="journey-guardian" data-journey-zone="guardian">
             <JourneyWaypoint
               number="03"
-              title="The Forgotten Sanctuary"
+              title="The Guardian's Territory"
               note="Capabilities & Services"
             />
+            <div className="jj-encounter jj-encounter--guardian">
+              <div className="jj-encounter-inner">
+                <p className="jj-encounter-note">
+                  A guardian keeps watch beneath the old roots. Move gently — it may come closer.
+                </p>
+                <GuardianCue />
+              </div>
+            </div>
             {skillGroups.length > 0 ? <SkillsEcosystem groups={skillGroups} /> : null}
 
             <section
@@ -104,12 +121,21 @@ export default async function HomePage() {
             </section>
           </div>
 
-          <div id="journey-forest" data-journey-zone="forest">
+          {/* 04 — The Waterfall Discovery */}
+          <div id="journey-waterfall" data-journey-zone="waterfall">
             <JourneyWaypoint
               number="04"
-              title="The Waterfall Crossing"
-              note="Work, Process & Field Notes"
+              title="The Waterfall Discovery"
+              note="Selected Work"
             />
+            <div className="jj-encounter jj-encounter--waterfall">
+              <div className="jj-encounter-inner">
+                <p className="jj-encounter-note">
+                  The water remembers every traveller. Stay a moment — something rare may rise
+                  through the mist.
+                </p>
+              </div>
+            </div>
 
             <section
               id="work"
@@ -152,6 +178,16 @@ export default async function HomePage() {
                 </div>
               </div>
             </section>
+          </div>
+
+          {/* 05 — The Enchanted Clearing */}
+          <div id="journey-clearing" data-journey-zone="clearing">
+            <JourneyWaypoint
+              number="05"
+              title="The Enchanted Clearing"
+              note="Process & Field Notes"
+            />
+            <div className="jj-encounter jj-encounter--short" aria-hidden="true" />
 
             <ProcessTrail steps={processSteps} />
 
@@ -202,13 +238,15 @@ export default async function HomePage() {
             </section>
           </div>
 
-          <div id="journey-final" data-journey-zone="final">
+          {/* 06 — The Portfolio Sanctuary */}
+          <div id="journey-sanctuary" data-journey-zone="sanctuary">
             <JourneyWaypoint
-              number="05"
-              title="The Forest Observatory"
+              number="06"
+              title="The Portfolio Sanctuary"
               note="Let's Build Together"
             />
             <FinalCta />
+            <SanctuaryDirectory />
           </div>
         </div>
       }

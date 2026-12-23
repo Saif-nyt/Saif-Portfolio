@@ -46,3 +46,9 @@ next-env.d.ts
 
 # local QA captures
 /screenshots
+
+# Living Forest asset-pipeline intermediates (matte previews, caches)
+/scripts/living-forest/work/
+
+# Python bytecode
+__pycache__/
