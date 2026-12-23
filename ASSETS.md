@@ -120,20 +120,23 @@ The photographic creatures remain under
 
 #### Audio and UI
 
-- **Ambience** (`audio.ts`, `AmbienceControls.tsx`) — primary source is the
-  official YouTube IFrame embed of
-  [*Forest In 4K — The Healing Power Of Nature Sounds*](https://youtu.be/eNUpTV9BGac)
-  by **Scenic Scenes** (YouTube). No audio or video file is downloaded or
-  re-hosted; a clipped 1×1 off-screen player streams the film's sound after the
-  visitor's explicit click (the API/iframe is only created after the first
-  pointer/hover/focus interaction and is loaded paused; nothing autoplays). The
-  dock shows `Forest film` when the stream is playing, and the volume slider
-  controls the player volume. If the embed is blocked, offline, or errors, the
-  engine automatically falls back to the 100 % synthesised Web Audio API
-  soundscape (wind, leaves, forest bed, waterfall, lantern fire, quiet original
-  pad, birds, splashes, chimes — scene-mixed for the seven chapters) and labels
-  it `Ambience on`. The panel links to the original film for credit. Session
-  state persists ("Tap to start" after reload) until the next explicit click.
+- **Ambience (2D world only)** (`audio.ts`, `AmbienceControls.tsx`) — primary
+  source is the official YouTube IFrame embed of
+  [*Forest Sounds | Woodland Ambience, Bird Song*](https://youtu.be/xNN7iTA57jM)
+  by **The Guild of Ambience** (YouTube). No audio or video file is downloaded
+  or re-hosted; a clipped 1×1 off-screen player streams the sound. Sound is on
+  by default: the dock shows `Sound on` until the visitor's first gesture
+  starts playback (browsers block audible autoplay), and the sound button mutes
+  / unmutes in one click. The volume slider controls the player volume. If the
+  embed is blocked, offline, or errors, the engine automatically falls back to
+  the 100 % synthesised Web Audio API soundscape (wind, leaves, forest bed,
+  waterfall, lantern fire, quiet original pad, birds, splashes, chimes —
+  scene-mixed for the seven chapters) and labels it `Ambience on`. The playing
+  state shows `Forest film`; the panel links to the original video for credit.
+  The player is created only inside the 2D Living Forest (quick home), and on
+  unmount (switching to 3D Explore / another route) or light theme it is paused
+  and fully torn down, so the 2D ambience never sounds in the 3D world. The
+  "Skip intro" dock link has been removed; session mute preference persists.
 - **HUD** (`JourneyHud.tsx`), **Guardian cue** (`GuardianCue.tsx`), **waterfall /
   sanctuary notes**, **Sanctuary directory** (`SanctuaryDirectory.tsx`) and the
   **Inscription hotspot** (`InscriptionHotspot.tsx`, projected each frame from

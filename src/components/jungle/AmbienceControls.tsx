@@ -1,18 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronDown, Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX } from "lucide-react";
+import { useTheme } from "@/lib/theme";
 import { ambientAudio, FILM_AUDIO, type AmbientAudioSnapshot } from "./audio";
 
-const SERVER_SNAPSHOT: AmbientAudioSnapshot = { enabled: false, armed: false, volume: 0.65, source: "idle" };
+const SERVER_SNAPSHOT: AmbientAudioSnapshot = {
+  enabled: true,
+  armed: true,
+  volume: 0.65,
+  source: "idle",
+};
 
 /**
  * Always-visible environment dock (quick-mode home):
- *  - Ambience toggle with clearly distinct muted / on / armed states
- *  - Volume slider (session-persisted, smoothly ramped)
- *  - "Skip intro" jump to the Portfolio Sanctuary for visitors who want the
- *    content immediately.
- * Audio only starts from an explicit gesture.
+ *  - Sound toggle: on by default, one click mutes / unmutes.
+ *  - Volume slider (session-persisted, smoothly ramped).
+ *
+ * Sound is on by default; browsers require a user gesture before audible
+ * playback, so the first pointerdown / key press anywhere outside the dock
+ * starts the forest film audio automatically. Clicking the sound button before
+ * that mutes instead. The dock keeps the player paused until a gesture and
+ * suspends all sound when the 2D world unmounts or the light theme is active.
  */
 export function AmbienceControls() {
   const snap = useSyncExternalStore(
@@ -22,25 +31,63 @@ export function AmbienceControls() {
   );
   const [open, setOpen] = useState(false);
   const dockRef = useRef<HTMLDivElement>(null);
+  const light = useTheme() === "light";
 
+  /* Restore session choice, warm the paused film player, suspend in light. */
   useEffect(() => {
     ambientAudio.restoreSession();
-    // Warm the paused YouTube player once the visitor shows intent (pointer
-    // near the dock or any first interaction) so the ambience click can start
-    // playback inside the gesture. Nothing plays and no sound is requested.
+    const prepared = () => {
+      if (document.documentElement.dataset.theme !== "light") ambientAudio.prepareFilm();
+    };
+    const timer = window.setTimeout(prepared, 900);
     const btn = dockRef.current?.querySelector<HTMLElement>(".jj-dock-btn");
-    const warm = () => ambientAudio.prepareFilm();
-    btn?.addEventListener("pointerenter", warm, { once: true });
-    btn?.addEventListener("focus", warm, { once: true });
-    btn?.addEventListener("touchstart", warm, { once: true, passive: true });
-    window.addEventListener("pointerdown", warm, { once: true, passive: true });
+    btn?.addEventListener("pointerenter", prepared, { once: true });
+    btn?.addEventListener("focus", prepared, { once: true });
+    btn?.addEventListener("touchstart", prepared, { once: true, passive: true });
     return () => {
-      btn?.removeEventListener("pointerenter", warm);
-      btn?.removeEventListener("focus", warm);
-      btn?.removeEventListener("touchstart", warm);
-      window.removeEventListener("pointerdown", warm);
+      window.clearTimeout(timer);
+      btn?.removeEventListener("pointerenter", prepared);
+      btn?.removeEventListener("focus", prepared);
+      btn?.removeEventListener("touchstart", prepared);
+      // Leaving the 2D world (3D Explore / another route): stop and remove the
+      // player completely so the 2D ambience never sounds in the 3D world.
+      ambientAudio.suspend();
+      ambientAudio.teardownFilm();
     };
   }, []);
+
+  /* Light theme has no dock: silence the 2D ambience and remove the player. */
+  const wasLightRef = useRef(light);
+  useEffect(() => {
+    if (light) {
+      ambientAudio.suspend();
+      ambientAudio.teardownFilm();
+      wasLightRef.current = true;
+      return;
+    }
+    if (wasLightRef.current) {
+      wasLightRef.current = false;
+      const timer = window.setTimeout(() => ambientAudio.prepareFilm(), 400);
+      return () => window.clearTimeout(timer);
+    }
+  }, [light]);
+
+  /* Default-on sound starts on the first gesture outside the dock controls. */
+  useEffect(() => {
+    if (!snap.enabled || !snap.armed) return;
+    const start = (event: Event) => {
+      if (document.documentElement.dataset.theme === "light") return;
+      const target = event.target as Element | null;
+      if (target && typeof target.closest === "function" && target.closest(".jj-dock")) return;
+      if (ambientAudio.getSnapshot().armed) ambientAudio.startEngine();
+    };
+    window.addEventListener("pointerdown", start, { capture: true, passive: true });
+    window.addEventListener("keydown", start, { capture: true });
+    return () => {
+      window.removeEventListener("pointerdown", start, { capture: true });
+      window.removeEventListener("keydown", start, { capture: true });
+    };
+  }, [snap.enabled, snap.armed]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,10 +106,11 @@ export function AmbienceControls() {
   }, [open]);
 
   const playingFilm = snap.enabled && !snap.armed && snap.source === "film";
+  const playingSynth = snap.enabled && !snap.armed && snap.source !== "film";
   const label = !snap.enabled
     ? "Ambience off"
     : snap.armed
-      ? "Tap to start"
+      ? "Sound on"
       : playingFilm
         ? "Forest film"
         : "Ambience on";
@@ -79,30 +127,20 @@ export function AmbienceControls() {
     >
       <button
         type="button"
-        className={`jj-dock-btn${snap.enabled && !snap.armed ? " is-on" : ""}${snap.armed ? " is-armed" : ""}`}
-        aria-pressed={snap.enabled && !snap.armed}
-        aria-label={
-          !snap.enabled
-            ? "Play forest ambience"
-            : snap.armed
-              ? "Start forest ambience"
-              : "Mute forest ambience"
-        }
+        className={`jj-dock-btn${playingFilm || playingSynth ? " is-on" : ""}${snap.armed ? " is-armed" : ""}`}
+        aria-pressed={playingFilm || playingSynth}
+        aria-label={snap.enabled ? "Mute forest ambience" : "Unmute forest ambience"}
         title={
-          snap.enabled && snap.armed
-            ? "Sound is ready — click to start the forest ambience"
-            : snap.enabled && playingFilm
-              ? "Forest film audio is on — click to mute"
-              : snap.enabled
-                ? "Sound is on — click to mute"
-                : "Sound is off — click to play the forest film audio"
+          !snap.enabled
+            ? "Sound is muted — click to play the forest film audio"
+            : snap.armed
+              ? "Sound is on by default — tap or press any key to start, or click to mute"
+              : playingFilm
+                ? "Forest film audio is on — click to mute"
+                : "Forest ambience is on — click to mute"
         }
         onClick={() => {
-          // If a previous session left sound armed, this explicit click starts
-          // it; otherwise toggle the ambience on or off.
-          const cur = ambientAudio.getSnapshot();
-          if (cur.enabled && cur.armed) ambientAudio.startEngine();
-          else ambientAudio.setEnabled(!cur.enabled);
+          ambientAudio.setEnabled(!ambientAudio.getSnapshot().enabled);
         }}
       >
         {snap.enabled ? (
@@ -130,19 +168,16 @@ export function AmbienceControls() {
         </span>
       </button>
 
-      <a
-        className="jj-dock-skip"
-        href="#journey-sanctuary"
-        title="Skip the forest introduction and jump to the Portfolio Sanctuary"
-      >
-        Skip intro
-        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-      </a>
-
       {open ? (
         <div id="jj-dock-volume" className="jj-dock-panel" role="group" aria-label="Ambience volume">
           <div className="jj-dock-panel-head">
-            <span>{snap.enabled && !snap.armed ? "Ambience volume" : "Ambience volume (sound off)"}</span>
+            <span>
+              {!snap.enabled
+                ? "Ambience volume (muted)"
+                : snap.armed
+                  ? "Ambience volume (starts on first tap)"
+                  : "Ambience volume"}
+            </span>
             <span className="tabular-nums">{Math.round(snap.volume * 100)}%</span>
           </div>
           <input
@@ -166,9 +201,9 @@ export function AmbienceControls() {
                 >
                   {FILM_AUDIO.author}
                 </a>{" "}
-                through the official YouTube player. No autoplay — sound only starts from your click.
+                through the official YouTube player. Click the sound button to mute.
               </>
-            ) : snap.enabled && !snap.armed ? (
+            ) : playingSynth ? (
               <>
                 The film stream could not start, so the synthesised forest soundscape (wind,
                 waterfall, fire, birds) is playing instead.{" "}
@@ -182,9 +217,10 @@ export function AmbienceControls() {
                 </a>
                 .
               </>
-            ) : (
+            ) : snap.enabled ? (
               <>
-                Plays the nature sounds from{" "}
+                Sound is on by default — browsers need one tap or key press before audio can
+                start. Interact with the page to play{" "}
                 <a
                   className="jj-dock-panel-link"
                   href={FILM_AUDIO.url}
@@ -193,7 +229,20 @@ export function AmbienceControls() {
                 >
                   {FILM_AUDIO.author}’s “{FILM_AUDIO.title}”
                 </a>{" "}
-                via YouTube, with a live-synthesised forest fallback. No autoplay.
+                via YouTube (with a live-synthesised forest fallback), or mute here.
+              </>
+            ) : (
+              <>
+                Sound is muted. Press the sound button to play{" "}
+                <a
+                  className="jj-dock-panel-link"
+                  href={FILM_AUDIO.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {FILM_AUDIO.author}’s “{FILM_AUDIO.title}”
+                </a>{" "}
+                via YouTube, with a synthesised forest fallback if it can’t load.
               </>
             )}
           </p>

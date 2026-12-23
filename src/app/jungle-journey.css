@@ -559,7 +559,6 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-note-text {
 
 .jj-dock-btn:focus-visible,
 .jj-dock-more:focus-visible,
-.jj-dock-skip:focus-visible,
 .jj-dock-panel input:focus-visible {
   outline: 2px solid #6fe3d2;
   outline-offset: 2px;
@@ -647,26 +646,6 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-note-text {
   min-height: 2px;
   border-radius: 1px;
   background: currentColor;
-}
-
-.jj-dock-skip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  min-height: 2.5rem;
-  padding: 0 0.72rem 0 0.62rem;
-  margin-left: 0.05rem;
-  border-left: 1px solid rgba(163, 217, 214, 0.14);
-  border-radius: 0 999px 999px 0;
-  color: rgba(226, 236, 228, 0.74);
-  font-size: 0.72rem;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.2s ease;
-}
-
-.jj-dock-skip:hover {
-  color: #ffffff;
 }
 
 .jj-dock-panel {
@@ -963,10 +942,6 @@ html[data-theme="light"] .jj-inscription {
     padding-inline: 0.55rem;
     font-size: 0.7rem;
   }
-  .jj-dock-skip {
-    padding-inline: 0.55rem;
-    font-size: 0.68rem;
-  }
   .jj-inscription-note {
     bottom: auto;
     top: calc(100% + 12px);
@@ -981,10 +956,6 @@ html[data-theme="light"] .jj-inscription {
 
 /* Compact dock on very narrow phones so it never wraps over content. */
 @media (max-width: 400px) {
-  .jj-dock-skip {
-    padding-inline: 0.45rem;
-    font-size: 0.64rem;
-  }
   .jj-dock-btn {
     font-size: 0.67rem;
   }

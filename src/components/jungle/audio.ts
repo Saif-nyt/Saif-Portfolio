@@ -6,10 +6,11 @@ import { forestWorld, type WorldEvent } from "./world";
 /**
  * Optional nature soundscape for the 2D Living Forest.
  *
- * Primary source: the official YouTube embed of Scenic Scenes' "Forest In 4K —
- * The Healing Power Of Nature Sounds" (video `eNUpTV9BGac`). We never download
- * or re-host the copyrighted recording — a clipped, off-screen YouTube IFrame
- * player streams it after the visitor's explicit click, and the existing
+ * Primary source (2D world only): the official YouTube embed of The Guild of
+ * Ambience's "Forest Sounds | Woodland Ambience, Bird Song" (video
+ * `xNN7iTA57jM`). We never download or re-host the copyrighted recording — a
+ * clipped, off-screen YouTube IFrame player streams it after the visitor's
+ * first gesture, and the existing
  * 100% synthesised Web Audio soundscape (wind, leaf rustle, forest bed,
  * waterfall body + rumble + hiss, temple lamp crackle, quiet original pad,
  * bird calls, water splashes and soft chimes) acts as an offline/blocked
@@ -21,10 +22,10 @@ import { forestWorld, type WorldEvent } from "./world";
  */
 
 export const FILM_AUDIO = {
-  id: "eNUpTV9BGac",
-  title: "Forest In 4K — The Healing Power Of Nature Sounds",
-  author: "Scenic Scenes",
-  url: "https://youtu.be/eNUpTV9BGac",
+  id: "xNN7iTA57jM",
+  title: "Forest Sounds | Woodland Ambience, Bird Song",
+  author: "The Guild of Ambience",
+  url: "https://youtu.be/xNN7iTA57jM",
 } as const;
 
 export type AmbienceSource = "idle" | "film" | "synth";
@@ -118,9 +119,11 @@ export class AmbientAudioEngine {
   private nextSplash = 0;
   private offWorld: (() => void) | null = null;
   private listeners = new Set<() => void>();
+  // Sound is on by default; `armed` stays true until the first user gesture
+  // (browsers block audible autoplay) or until the visitor explicitly mutes.
   private snapshot: AmbientAudioSnapshot = {
-    enabled: false,
-    armed: false,
+    enabled: true,
+    armed: true,
     volume: 0.65,
     source: "idle",
   };
@@ -168,15 +171,17 @@ export class AmbientAudioEngine {
       const volRaw = window.sessionStorage.getItem(SESSION_VOL);
       const vol = volRaw !== null ? Number.parseFloat(volRaw) : 0.65;
       if (Number.isFinite(vol)) this.publish({ volume: Math.min(1, Math.max(0, vol)) });
-      const on = window.sessionStorage.getItem(SESSION_ON) === "1";
-      if (on) {
-        // Restored from the active session: show the armed state so the
-        // visitor's next explicit click on the toggle starts audio (browsers
-        // require a gesture; no surprise autoplay from unrelated clicks).
+      // Sound is on by default; only an explicit mute ("0") persists as off.
+      const storedOff = window.sessionStorage.getItem(SESSION_ON) === "0";
+      if (storedOff) {
+        this.publish({ enabled: false, armed: false, source: "idle" });
+      } else {
+        // Enabled but waiting for the first user gesture (browsers require an
+        // interaction before audible playback can begin).
         this.publish({ enabled: true, armed: true, source: "idle" });
       }
     } catch {
-      /* storage blocked — start muted */
+      /* storage blocked — default sound-on intent remains armed */
     }
   }
 
@@ -466,6 +471,72 @@ export class AmbientAudioEngine {
     this.filmHost = null;
     this.filmApiPromise = null;
     if (this.snapshot.enabled && this.filmWanted) this.startSynth();
+  }
+
+  /**
+   * Pause every sound source without changing the visitor's on/off choice.
+   * Used when the 2D world unmounts (navigating to another route) or when the
+   * light theme hides the controls, so audio is never left playing without a
+   * visible mute button. Returning to the dark 2D world re-arms the default.
+   */
+  suspend(): void {
+    this.filmWanted = false;
+    this.filmPlaying = false;
+    if (this.filmFallbackTimer) {
+      window.clearTimeout(this.filmFallbackTimer);
+      this.filmFallbackTimer = 0;
+    }
+    try {
+      this.filmPlayer?.pauseVideo();
+    } catch {
+      /* ignore */
+    }
+    this.synthAudible = false;
+    const ctx = this.ctx;
+    if (ctx && this.master) {
+      this.master.gain.cancelScheduledValues(ctx.currentTime);
+      this.master.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+    }
+    const timer = this.timer;
+    if (timer) {
+      window.setTimeout(() => {
+        if (!this.synthAudible && this.timer === timer) {
+          window.clearInterval(timer);
+          this.timer = 0;
+        }
+      }, 700);
+    }
+    if (this.snapshot.enabled && (!this.snapshot.armed || this.snapshot.source !== "idle")) {
+      this.publish({ armed: true, source: "idle" });
+    }
+  }
+
+  /**
+   * Destroy the YouTube player and remove its host entirely. Called when the
+   * 2D world unmounts (switching to the 3D Explore world or another route) or
+   * when the light theme hides the 2D dock — so the 2D ambience never lingers
+   * in the 3D world, which keeps its own separate soundscape.
+   */
+  teardownFilm(): void {
+    this.filmWanted = false;
+    this.filmPlaying = false;
+    this.filmReady = false;
+    if (this.filmFallbackTimer) {
+      window.clearTimeout(this.filmFallbackTimer);
+      this.filmFallbackTimer = 0;
+    }
+    try {
+      this.filmPlayer?.destroy();
+    } catch {
+      /* ignore */
+    }
+    this.filmPlayer = null;
+    this.filmHost?.remove();
+    this.filmHost = null;
+    this.filmApiPromise = null;
+    if (this.snapshot.enabled && (!this.snapshot.armed || this.snapshot.source !== "idle")) {
+      this.publish({ armed: true, source: "idle" });
+    }
   }
 
   /* ----------------------------------------------------- synth fallback */
