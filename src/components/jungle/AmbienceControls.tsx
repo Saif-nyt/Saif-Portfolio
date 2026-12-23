@@ -33,19 +33,24 @@ export function AmbienceControls() {
   const dockRef = useRef<HTMLDivElement>(null);
   const light = useTheme() === "light";
 
-  /* Restore session choice, warm the paused film player, suspend in light. */
+  /* Restore session choice, warm on dock intent, suspend in light. */
   useEffect(() => {
     ambientAudio.restoreSession();
+    // No background YouTube load on page load: the paused player is warmed
+    // only when the visitor shows intent (hover/focus/touch on the sound
+    // button) or on their first gesture through startEngine(). This keeps
+    // the 2D world's own asset load and hero animation free of third-party
+    // network/main-thread work.
     const prepared = () => {
-      if (document.documentElement.dataset.theme !== "light") ambientAudio.prepareFilm();
+      if (document.documentElement.dataset.theme === "light") return;
+      if (!ambientAudio.getSnapshot().enabled) return;
+      ambientAudio.prepareFilm();
     };
-    const timer = window.setTimeout(prepared, 900);
     const btn = dockRef.current?.querySelector<HTMLElement>(".jj-dock-btn");
     btn?.addEventListener("pointerenter", prepared, { once: true });
     btn?.addEventListener("focus", prepared, { once: true });
     btn?.addEventListener("touchstart", prepared, { once: true, passive: true });
     return () => {
-      window.clearTimeout(timer);
       btn?.removeEventListener("pointerenter", prepared);
       btn?.removeEventListener("focus", prepared);
       btn?.removeEventListener("touchstart", prepared);

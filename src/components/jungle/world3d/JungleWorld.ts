@@ -31,9 +31,9 @@ export interface JungleWorldHandle {
 }
 
 const SCENE_ORDER: JourneySceneId[] = STATIONS.map((s) => s.id);
-const HOLD_END = 0.66;
+const HOLD_END = 0.6;
 const GLIDE_END = 1;
-const CAM_TAU = 0.3;
+const CAM_TAU = 0.34;
 const ENV_TAU = 0.42;
 const FOG_COLORS = STATIONS.map((s) => new THREE.Color(s.fog));
 const _targetCam = new THREE.Vector3();
@@ -49,6 +49,12 @@ const _inv = new THREE.Vector3();
 function smooth(t: number): number {
   const k = Math.max(0, Math.min(1, t));
   return k * k * (3 - 2 * k);
+}
+
+/** Quintic ease with zero velocity and acceleration at both ends. */
+function smoother(t: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * k * (k * (k * 6 - 15) + 10);
 }
 
 export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandle {
@@ -85,6 +91,9 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Shadow pass is throttled below; only refresh every 2nd/3rd frame unless
+  // the sun focus is moving during a camera glide.
+  renderer.shadowMap.autoUpdate = false;
 
   const initialW = Math.max(1, window.innerWidth);
   const initialH = Math.max(1, window.innerHeight);
@@ -130,18 +139,26 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
   let painted = false;
   let loadedSignalled = false;
   let readyFlag = false;
-
-  const readyDeadline = new Promise<void>((resolve) => {
-    window.setTimeout(resolve, 3200);
-  });
-
-  Promise.race([forest.ready.catch(() => undefined), readyDeadline]).then(() => {
-    readyFlag = true;
-    if (reduced && !disposed) renderStill();
-  });
+  let warmPending = false;
+  let warmed = false;
+  let lastViewAhead = 72;
 
   const texturesPromise = env.applyTextures().catch(() => undefined);
   const lightingPromise = applyEnvironmentLighting(scene, renderer).catch(() => undefined);
+
+  const readyDeadline = new Promise<void>((resolve) => {
+    window.setTimeout(resolve, 2800);
+  });
+
+  // Reveal only once the ground/cliff textures and first-paint foliage have
+  // decoded (or the deadline passes), so the hero never flashes untextured.
+  Promise.race([
+    Promise.all([forest.ready.catch(() => undefined), texturesPromise]).then(() => undefined),
+    readyDeadline,
+  ]).then(() => {
+    readyFlag = true;
+    if (reduced && !disposed) renderStill();
+  });
 
   Promise.allSettled([
     forest.loaded,
@@ -154,8 +171,12 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     if (!loadedSignalled) {
       loadedSignalled = true;
       options.onLoaded?.();
+      warmPending = true;
     }
-    if (reduced) renderStill();
+    if (reduced) {
+      renderStill();
+      warmUp();
+    }
   });
 
   /* ------------------------------------------------------------ scene state */
@@ -216,11 +237,12 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     const i = sceneIndex;
     const j = Math.min(STATIONS.length - 1, i + 1);
     const holdP = smooth(Math.min(1, progress / HOLD_END));
-    const g = smooth((progress - HOLD_END) / (GLIDE_END - HOLD_END));
+    const g = smoother((progress - HOLD_END) / (GLIDE_END - HOLD_END));
     const a = STATIONS[i];
     const b = STATIONS[j];
 
-    // Camera target: slight push-in while the visitor reads, then glide.
+    // Camera target: a slow push-in while the visitor reads, then a long
+    // quintic-eased glide to the next station (zero velocity at both ends).
     const lookA = isPortrait ? a.lookMobile : a.look;
     const lookB = isPortrait ? b.lookMobile : b.look;
 
@@ -229,7 +251,7 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     _dir.x /= flatLen;
     _dir.z /= flatLen;
 
-    const pushM = 0.55 * holdP * (1 - g);
+    const pushM = 0.7 * holdP * (1 - g);
     _targetCam.set(
       a.cam[0] + (b.cam[0] - a.cam[0]) * g + _dir.x * pushM,
       a.cam[1] + (b.cam[1] - a.cam[1]) * g,
@@ -270,7 +292,7 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
       // Limit teleport-speed flying when jumping several chapters at once.
       _tmpB.copy(_targetCam).sub(camPos);
       const dist = _tmpB.length();
-      const maxStep = 90 * dtTau;
+      const maxStep = 70 * dtTau;
       if (dist > maxStep && dist > 6) _tmpB.multiplyScalar(maxStep / dist);
       else _tmpB.set(0, 0, 0);
       if (dist > 6) {
@@ -278,7 +300,7 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
       } else {
         camPos.lerp(_targetCam, kc);
       }
-      const kl = 1 - Math.exp(-dtTau / 0.35);
+      const kl = 1 - Math.exp(-dtTau / 0.38);
       lookCur.lerp(_targetLook, kl);
 
       const ke = 1 - Math.exp(-dtTau / ENV_TAU);
@@ -312,6 +334,7 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     fog.color.copy(_fogCur);
     fog.density = fogDensityCur;
     if (scene.background instanceof THREE.Color) scene.background.copy(_fogCur);
+    env.skyMat.uniforms.uFogColor.value.copy(_fogCur);
     renderer.toneMappingExposure = exposureCur;
     env.sun.intensity = 2.5 * sunCur;
     env.hemi.intensity = 0.62 * hemiCur;
@@ -334,6 +357,12 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
       if (m.uniforms?.uTime) m.uniforms.uTime.value = t;
     }
     forest.update(t);
+    // Distance culling tracks the current fog density: stop drawing a chunk
+    // once fog has already swallowed it (~95%+ opacity) instead of at a fixed
+    // distance. Dense entrance/journal fog culls sooner; misty waterfall later.
+    const viewAhead = Math.min(isSmall ? 78 : 86, Math.max(42, (isSmall ? 1.5 : 1.65) / Math.max(0.018, fogDensityCur)));
+    lastViewAhead = viewAhead;
+    forest.setViewZ(camPos.z, viewAhead);
     water.update(t);
     life.update(t);
     guardian.update(t, dt, camera, {
@@ -343,6 +372,45 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     });
   };
 
+  /* ------------------------------------------------------ GPU pre-warm */
+  // Chunked meshes outside the opening view would otherwise upload their
+  // geometries/textures and compile shaders lazily the first time a scroll
+  // reveals them (a 200–450 ms hitch on mobile). One hidden pre-warm frame
+  // with frustum culling disabled uploads the whole world while the visitor
+  // is still reading the hero; the rendered image is identical.
+  let warmScheduled = 0;
+  let warmRendering = false;
+  const warmUp = () => {
+    if (warmed || disposed) return;
+    warmed = true;
+    const renderAll = () => {
+      if (disposed || warmRendering) return;
+      warmRendering = true;
+      forest.showAllChunks(true);
+      const saved: Array<[THREE.Object3D, boolean]> = [];
+      scene.traverse((o) => {
+        const r = o as THREE.Mesh;
+        if (r.isMesh || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite) {
+          saved.push([o, o.frustumCulled]);
+          o.frustumCulled = false;
+        }
+      });
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+      for (const [o, fc] of saved) o.frustumCulled = fc;
+      forest.setViewZ(camPos.z, lastViewAhead);
+      warmRendering = false;
+    };
+    // Prefer parallel shader compilation (KHR_parallel_shader_compile) so the
+    // 59 materials compile without one long blocking task; fall back to a
+    // synchronous compile inside compileAsync when the extension is absent.
+    try {
+      void renderer.compileAsync(scene, camera).then(renderAll, renderAll);
+    } catch {
+      renderAll();
+    }
+  };
+
   /* ------------------------------------------------------------- main loop */
 
   let raf = 0;
@@ -350,6 +418,12 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
   let frameCount = 0;
   let accumMs = 0;
   let qualitySteps = 0;
+  let shadowFrame = 0;
+  let lastShadowX = Number.NaN;
+  let lastShadowY = Number.NaN;
+  let lastShadowZ = Number.NaN;
+  let lastShadowSun = Number.NaN;
+  const shadowEvery = isSmall ? 3 : 2;
 
   const renderFrame = (nowMs: number) => {
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastMs) / 1000));
@@ -357,6 +431,35 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     const t = nowMs / 1000;
     applyWeather(t, dt);
     stepModules(t, dt);
+    if (warmPending && painted && !warmed) {
+      // Defer one idle beat so the first painted hero frames stay instant.
+      if (!warmScheduled) {
+        warmScheduled = window.setTimeout(() => {
+          warmScheduled = 0;
+          if (disposed || warmed) return;
+          warmUp();
+        }, 650);
+      }
+    } else if (warmPending && painted && warmed) {
+      warmPending = false;
+    }
+    // Refresh the sun shadow map every frame while the sun focus moves,
+    // otherwise at 1/2 (desktop) or 1/3 (mobile) rate for subtle wind shadows.
+    const focusMoved =
+      !Number.isFinite(lastShadowZ) ||
+      Math.abs(focusCur.x - lastShadowX) +
+        Math.abs(focusCur.y - lastShadowY) +
+        Math.abs(focusCur.z - lastShadowZ) >
+        0.04 ||
+      Math.abs(sunCur - lastShadowSun) > 0.008;
+    shadowFrame++;
+    renderer.shadowMap.needsUpdate = focusMoved || shadowFrame % shadowEvery === 0;
+    if (focusMoved) {
+      lastShadowX = focusCur.x;
+      lastShadowY = focusCur.y;
+      lastShadowZ = focusCur.z;
+      lastShadowSun = sunCur;
+    }
     renderer.render(scene, camera);
 
     if (!painted) {
@@ -403,6 +506,7 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     pointerSmoothed.set(0, 0);
     applyWeather(t, null);
     stepModules(t, 0.016);
+    renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     if (!painted) {
       painted = true;

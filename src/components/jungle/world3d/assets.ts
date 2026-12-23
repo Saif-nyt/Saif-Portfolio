@@ -90,16 +90,23 @@ export function applyWind<T extends THREE.MeshStandardMaterial>(
     invert?: boolean;
   },
 ): T {
-  const amp = opts.amp.toFixed(4);
-  const height = Math.max(0.001, opts.height).toFixed(4);
-  const bias = (opts.bias ?? 0).toFixed(4);
-  const flutter = (opts.flutter ?? 0.16).toFixed(4);
+  const amp = opts.amp;
+  const height = Math.max(0.001, opts.height);
+  const bias = opts.bias ?? 0;
+  const flutter = opts.flutter ?? 0.16;
   const yExpr = opts.invert ? "-transformed.y" : "transformed.y";
+  // Wind parameters are uniforms rather than baked GLSL constants, so every
+  // wind material sharing a texture configuration compiles ONE shader
+  // program instead of one per species/card (big startup-compile saving).
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.jjTime = uniforms.time;
     shader.uniforms.jjWind = uniforms.wind;
+    shader.uniforms.jjAmp = { value: amp };
+    shader.uniforms.jjHeight = { value: height };
+    shader.uniforms.jjBias = { value: bias };
+    shader.uniforms.jjFlutter = { value: flutter };
     shader.vertexShader =
-      "uniform float jjTime;\nuniform float jjWind;\n" +
+      "uniform float jjTime;\nuniform float jjWind;\nuniform float jjAmp;\nuniform float jjHeight;\nuniform float jjBias;\nuniform float jjFlutter;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -108,17 +115,17 @@ export function applyWind<T extends THREE.MeshStandardMaterial>(
   #ifdef USE_INSTANCING
     jjOrigin = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   #endif
-  float jjH = clamp(${yExpr} / ${height} + ${bias}, 0.0, 1.5);
+  float jjH = clamp(${yExpr} / jjHeight + jjBias, 0.0, 1.5);
   jjH *= jjH;
   float jjPh = jjOrigin.x * 0.55 + jjOrigin.z * 0.43;
   float jjSway = sin(jjTime * 1.45 + jjPh) * 0.62 + sin(jjTime * 2.9 + jjPh * 1.7 + 0.6) * 0.38;
   float jjFlut = sin(jjTime * 5.4 + jjPh * 2.3 + transformed.y * 9.0);
-  transformed.x += (jjSway * jjWind + jjFlut * ${flutter}) * jjH * ${amp};
-  transformed.z += cos(jjTime * 1.15 + jjPh * 1.3) * jjWind * jjH * ${amp} * 0.7;
+  transformed.x += (jjSway * jjWind + jjFlut * jjFlutter) * jjH * jjAmp;
+  transformed.z += cos(jjTime * 1.15 + jjPh * 1.3) * jjWind * jjH * jjAmp * 0.7;
 }`,
       );
   };
-  mat.customProgramCacheKey = () => `jjwind:${opts.key}`;
+  mat.customProgramCacheKey = () => `jjwind${opts.invert ? ":inv" : ""}`;
   mat.needsUpdate = true;
   return mat;
 }

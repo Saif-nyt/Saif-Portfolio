@@ -319,10 +319,18 @@ generated at request time and return a real **404** status with the themed
     server DOM, `prefers-reduced-motion` renders one still frame per station with
     no camera glides or loops, light theme skips WebGL entirely and restores the
     normal paper portfolio, and phone/tablet layouts stack an open scene frame
-    above each chapter panel. Assets and licences are catalogued in `ASSETS.md`;
-    the asset pipeline lives in `scripts/forest-3d/` and `scripts/living-forest/`.
-    Explore (3D), light theme and every other quick-mode route keep their
-    existing behaviour.
+    above each chapter panel. Production polish: 24 m Z-chunk distance/frustum
+    culling tied to live fog density (the sky horizon blends into the fog colour
+    so culling is invisible), unified wind shader programs (79 → 50), throttled
+    shadow-pass refresh (every frame while gliding, 1/2–1/3 rate at rest), an
+    idle GPU pre-warm pass (`compileAsync` + one unculled frame) so scrolling
+    never compiles/uploads lazily, optimised CC0 assets
+    (`scripts/forest-3d/optimize_assets.py`: 43 MB → 23.5 MB environment payload),
+    and the end-of-scroll footer is opaque so the fixed canvas never shows
+    through. See `scripts/living-forest/reviews/QA.md` for before/after numbers.
+    Assets and licences are catalogued in `ASSETS.md`; the asset pipeline lives in
+    `scripts/forest-3d/` and `scripts/living-forest/`. Explore (3D), light theme
+    and every other quick-mode route keep their existing behaviour.
 
 ## Accessibility & SEO
 

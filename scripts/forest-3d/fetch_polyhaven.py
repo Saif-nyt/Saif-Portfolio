@@ -29,7 +29,6 @@ MODELS = [
     "grass_medium_01",
     "rock_moss_set_01",
     "rock_moss_set_02",
-    "rock_face_01",
     "root_cluster_02",
     "dead_tree_trunk",
     "modular_fort_01",
@@ -106,8 +105,8 @@ def fetch_texture(tid: str, maps: dict[str, str], force: bool) -> None:
         dest = OUT / "textures" / f"{tid}_{key}.webp"
         if dest.exists() and not force:
             continue
-        meta = info[ph_key]["2k"]["jpg"]
-        save_webp(fetch(meta["url"]), dest, quality=88)
+        meta = info[ph_key]["1k"]["jpg"]
+        save_webp(fetch(meta["url"]), dest, quality=82)
     print(f"texture {tid}")
 
 
@@ -123,6 +122,8 @@ def fetch_hdri(hid: str, res: str, force: bool) -> None:
 
 
 def main() -> None:
+    """Fetch the CC0 pieces; run optimize_assets.py afterwards to trim the
+    unused root variants and normalise texture/foliage sizes."""
     force = "--force" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "LICENSE.txt").write_text(

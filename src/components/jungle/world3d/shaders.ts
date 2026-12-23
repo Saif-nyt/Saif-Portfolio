@@ -25,6 +25,7 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
       uHorizon: { value: new THREE.Color("#36534b") },
       uSunDir: { value: new THREE.Vector3(-0.42, 0.68, -0.6).normalize() },
       uSunColor: { value: new THREE.Color("#ffe2b8") },
+      uFogColor: { value: new THREE.Color("#10251e") },
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
@@ -38,11 +39,17 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
       uniform vec3 uHorizon;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
+      uniform vec3 uFogColor;
       varying vec3 vDir;
       void main() {
         vec3 dir = normalize(vDir);
         float h = clamp(dir.y, 0.0, 1.0);
         vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.62, h));
+        // Blend the eye-level horizon into the live fog colour so distance
+        // culling at the fog limit is invisible: a hidden far chunk leaves
+        // exactly the same misty tone as a fully fogged one.
+        float haze = 1.0 - smoothstep(0.015, 0.13, dir.y);
+        col = mix(col, uFogColor, haze);
         float s = max(dot(dir, normalize(uSunDir)), 0.0);
         col += uSunColor * (pow(s, 24.0) * 0.55 + pow(s, 220.0) * 1.6);
         gl_FragColor = vec4(col, 1.0);

@@ -31,6 +31,10 @@ export interface ForestHandles {
   /** Everything (GLTF plants, rocks, ruins, lanterns) has settled. */
   loaded: Promise<void>;
   update: (t: number) => void;
+  /** Toggle spatial chunks around the camera Z (distance culling into fog). */
+  setViewZ: (camZ: number, viewAhead?: number) => void;
+  /** Temporarily reveal every chunk (used once to pre-upload GPU resources). */
+  showAllChunks: (on: boolean) => void;
   /** Set once after the async world settles, for disposal. */
   dispose: () => void;
 }
@@ -230,6 +234,31 @@ export function buildForest(
   const lowDetail = mobile;
   const rng = makeRng(90210);
 
+  /* -------------------------------------------------- spatial chunk culling */
+  // The trail runs along -Z. Instanced vegetation/trunks are grouped into
+  // ~30 m Z chunks that are hidden when further than ~78 m ahead or ~18 m
+  // behind the camera (at that distance FogExp2 has already swallowed them),
+  // and each instanced mesh keeps frustum culling + a real bounding sphere.
+  const CHUNK_SIZE = 24;
+  const VIEW_AHEAD = mobile ? 66 : 72;
+  const VIEW_BEHIND = mobile ? 8 : 10;
+  const chunkMap = new Map<number, { group: THREE.Group; zMin: number; zMax: number }>();
+  const chunkFor = (z: number): THREE.Group => {
+    const key = Math.floor(z / CHUNK_SIZE);
+    let entry = chunkMap.get(key);
+    if (!entry) {
+      const chunkGroup = new THREE.Group();
+      chunkGroup.name = `chunk:${key}`;
+      chunkGroup.matrixAutoUpdate = false;
+      chunkGroup.updateMatrix();
+      const zMin = key * CHUNK_SIZE;
+      chunkMap.set(key, { group: chunkGroup, zMin: zMin - 6, zMax: zMin + CHUNK_SIZE + 6 });
+      group.add(chunkGroup);
+      entry = chunkMap.get(key)!;
+    }
+    return entry.group;
+  };
+
   /* ---------------------------------------------------- procedural trunks */
 
   const trunkSpecs: Record<string, TrunkSpec> = {
@@ -334,21 +363,31 @@ export function buildForest(
     const list = treeBuckets[kind];
     if (list.length === 0) continue;
     const spec = trunkSpecs[kind];
-    const im = new THREE.InstancedMesh(trunkGeos[kind], barkMat, list.length);
-    list.forEach((tree, i) => {
-      const y = tree.y ?? groundH(tree.x, tree.z) - 0.25;
-      dummy.position.set(tree.x, y, tree.z);
-      dummy.rotation.set(0, tree.rot, 0);
-      dummy.scale.set(tree.r / spec.r, tree.h / spec.h, tree.r / spec.r);
-      dummy.updateMatrix();
-      im.setMatrixAt(i, dummy.matrix);
-    });
-    im.instanceMatrix.needsUpdate = true;
-    im.castShadow = true;
-    im.receiveShadow = true;
-    im.frustumCulled = false;
-    im.name = `trunks:${kind}`;
-    group.add(im);
+    const byChunk = new Map<THREE.Group, TreeInst[]>();
+    for (const tree of list) {
+      const chunk = chunkFor(tree.z);
+      const bucket = byChunk.get(chunk);
+      if (bucket) bucket.push(tree);
+      else byChunk.set(chunk, [tree]);
+    }
+    for (const [chunk, trees] of byChunk) {
+      const im = new THREE.InstancedMesh(trunkGeos[kind], barkMat, trees.length);
+      trees.forEach((tree, i) => {
+        const y = tree.y ?? groundH(tree.x, tree.z) - 0.25;
+        dummy.position.set(tree.x, y, tree.z);
+        dummy.rotation.set(0, tree.rot, 0);
+        dummy.scale.set(tree.r / spec.r, tree.h / spec.h, tree.r / spec.r);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.frustumCulled = true;
+      im.computeBoundingSphere();
+      im.name = `trunks:${kind}`;
+      chunk.add(im);
+    }
   }
 
   /* ---------------------------------------------------------- foliage cards */
@@ -594,14 +633,15 @@ export function buildForest(
   };
 
   const buildCards = async () => {
+    const activeCardNames = cardNames.filter((name) => cardBuckets[name].length > 0);
     const textures = await Promise.all(
-      cardNames.map((name) =>
+      activeCardNames.map((name) =>
         cardTexLoader.loadAsync(`${ASSET_BASE}/foliage/${name}.webp`).catch(() => null),
       ),
     );
     textures.forEach((tex, i) => {
       if (!tex) return;
-      const name = cardNames[i];
+      const name = activeCardNames[i];
       const palm = name.startsWith("palm");
       const upright = name.startsWith("fern") || name === "bush-dark" || palm;
       const source = cardBuckets[name];
@@ -646,29 +686,36 @@ export function buildForest(
         bias: upright ? 0 : 0.62,
         flutter: cardAmp[name] * 0.35,
       });
-      const im = new THREE.InstancedMesh(
-        upright ? cardGeometry : cardGeometryCentered,
-        mat,
-        placements.length,
-      );
+      const geometry = upright ? cardGeometry : cardGeometryCentered;
+      const casts = !lowDetail && name.startsWith("canopy");
+      const byChunk = new Map<THREE.Group, typeof placements>();
+      for (const p of placements) {
+        const chunk = chunkFor(p.z);
+        const bucket = byChunk.get(chunk);
+        if (bucket) bucket.push(p);
+        else byChunk.set(chunk, [p]);
+      }
       const col = new THREE.Color();
-      placements.forEach((p, idx) => {
-        dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(p.rotX, p.rotY, p.rotZ, "YXZ");
-        dummy.scale.set(p.sx, p.sy, 1);
-        dummy.updateMatrix();
-        im.setMatrixAt(idx, dummy.matrix);
-        col.setRGB(p.shade, p.shade * (0.97 + (idx % 5) * 0.012), p.shade * 0.94);
-        im.setColorAt(idx, col);
-      });
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      const casts = !lowDetail && (name.startsWith("canopy") || name === "palm-a");
-      im.castShadow = casts;
-      im.receiveShadow = false;
-      im.frustumCulled = false;
-      im.name = `cards:${name}`;
-      group.add(im);
+      for (const [chunk, chunkPlacements] of byChunk) {
+        const im = new THREE.InstancedMesh(geometry, mat, chunkPlacements.length);
+        chunkPlacements.forEach((p, idx) => {
+          dummy.position.set(p.x, p.y, p.z);
+          dummy.rotation.set(p.rotX, p.rotY, p.rotZ, "YXZ");
+          dummy.scale.set(p.sx, p.sy, 1);
+          dummy.updateMatrix();
+          im.setMatrixAt(idx, dummy.matrix);
+          col.setRGB(p.shade, p.shade * (0.97 + (idx % 5) * 0.012), p.shade * 0.94);
+          im.setColorAt(idx, col);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.castShadow = casts;
+        im.receiveShadow = false;
+        im.frustumCulled = true;
+        im.computeBoundingSphere();
+        im.name = `cards:${name}`;
+        chunk.add(im);
+      }
     });
   };
 
@@ -1046,6 +1093,7 @@ export function buildForest(
       anisotropy: anisot,
       ground: groundH,
       yOffset: spec.yOffset ?? -0.02,
+      chunkFor,
       foliage: spec.foliage,
       alphaTest: 0.4,
       castShadow: spec.castShadow,
@@ -1069,6 +1117,7 @@ export function buildForest(
       anisotropy: anisot,
       ground: groundH,
       yOffset: -0.16,
+      chunkFor,
       foliage: false,
       castShadow: !lowDetail,
       receiveShadow: true,
@@ -1084,6 +1133,7 @@ export function buildForest(
       anisotropy: anisot,
       ground: groundH,
       yOffset: -0.03,
+      chunkFor,
       foliage: false,
       castShadow: !lowDetail,
       receiveShadow: true,
@@ -1097,6 +1147,7 @@ export function buildForest(
     instanceGltf(gltf, list, group, {
       anisotropy: anisot,
       ground: groundH,
+      chunkFor,
       foliage: false,
       castShadow: true,
       receiveShadow: true,
@@ -1458,6 +1509,20 @@ export function buildForest(
     await Promise.allSettled(tasks.map((t) => Promise.resolve(t).catch(() => undefined)));
   })();
 
+  const setViewZ = (camZ: number, viewAhead = VIEW_AHEAD) => {
+    const ahead = Math.min(96, Math.max(40, viewAhead));
+    for (const entry of chunkMap.values()) {
+      const visible = entry.zMax >= camZ - ahead && entry.zMin <= camZ + VIEW_BEHIND;
+      if (entry.group.visible !== visible) entry.group.visible = visible;
+    }
+  };
+
+  const showAllChunks = (on: boolean) => {
+    if (on) {
+      for (const entry of chunkMap.values()) entry.group.visible = true;
+    }
+  };
+
   const update = (t: number) => {
     for (const l of lanterns) {
       const a = 0.86 + 0.09 * Math.sin(t * 7.3 + l.phase) + 0.05 * Math.sin(t * 13.1 + l.phase * 2.1);
@@ -1478,5 +1543,5 @@ export function buildForest(
     void createContactShadowMaterial;
   };
 
-  return { group, ready, loaded, update, dispose };
+  return { group, ready, loaded, update, setViewZ, showAllChunks, dispose };
 }

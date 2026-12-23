@@ -44,7 +44,13 @@ source photographs are reused to cut the canopy/fern foliage cards below.
 
 Everything under `public/environment/forest3d/` is fetched by
 `scripts/forest-3d/fetch_polyhaven.py` from [Poly Haven](https://polyhaven.com/)
-under the **CC0** licence (1k glTF + 1k PBR maps converted to WebP):
+under the **CC0** licence (1k glTF + PBR maps converted to WebP), then trimmed
+and re-encoded by `scripts/forest-3d/optimize_assets.py`: shared PBR maps are
+1024 px WebP q82, per-model 1K textures WebP q80, foliage cards 640 px WebP q82,
+and `root_cluster_02.gltf/.bin` is reduced to the three tree-root variants (d, f,
+e) actually placed in the scene (11.5 MB → 2.35 MB). Together with removing the
+unused `rock_face_01` model this brings the runtime environment payload from
+~43 MB to ~23.5 MB with no visible quality change.
 
 | Local path | Source asset | Runtime use |
 | --- | --- | --- |
@@ -53,7 +59,7 @@ under the **CC0** licence (1k glTF + 1k PBR maps converted to WebP):
 | `models/anthurium_botany_01/` | Poly Haven `anthurium_botany_01` | Tall understory leaves |
 | `models/periwinkle_plant/`, `shrub_02/`, `shrub_03/`, `nettle_plant/`, `weed_plant_02/`, `grass_medium_01/` | Poly Haven vegetation set | Layered ground cover, shrubs and trail grasses |
 | `models/rock_moss_set_01/`, `rock_moss_set_02/` | Poly Haven mossy rock sets | Trail rocks, archive glade stones, pool rim and stream banks |
-| `models/root_cluster_02/`, `dead_tree_trunk/` | Poly Haven root cluster and dead trunk | Buttress roots at the archive/journal trees and fallen logs |
+| `models/root_cluster_02/` (trimmed to variants d/f/e), `dead_tree_trunk/` | Poly Haven root cluster and dead trunk | Buttress roots at the archive/journal trees and fallen logs |
 | `models/modular_fort_01/` | Poly Haven modular fort kit | Reassembled as the Ancient Archive facade, Hidden Workshop fallen slab and Sanctuary gateway |
 | `models/brass_diya_lantern/` | Poly Haven brass diya lantern | Four lantern props (archive, workshop, gate ×2) with emissive flame meshes and warm point lights |
 | `models/street_rat/` | Poly Haven street rat | Two small forest-floor creatures scurrying between ferns |
@@ -69,9 +75,11 @@ files are loaded.
 #### Foliage cards
 
 `scripts/forest-3d/build_foliage.py` cuts eight 768×768 RGBA WebP cards from
-the project's existing licensed forest photographs and writes them to
+the project's existing licensed forest photographs and
+`scripts/forest-3d/optimize_assets.py` re-encodes them to 640 px WebP q82 under
 `public/environment/forest3d/foliage/` (`canopy-a/b/c`, `palm-a/b`,
-`fern-card`, `fern-card-b`, `bush-dark`). The runtime uses the canopy cards for
+`fern-card`, `fern-card-b`, `bush-dark`). The runtime fetches only cards that
+have placements (the palm cards are unused spares), uses the canopy cards for
 the overhead roof and the fern/bush cards as crossed upright understory
 clumps.
 

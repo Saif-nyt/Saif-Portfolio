@@ -38,6 +38,8 @@ export interface InstanceOpts {
   tint?: THREE.ColorRepresentation;
   /** Material tweak applied before the first render. */
   patch?: (mat: THREE.MeshStandardMaterial) => void;
+  /** Optional spatial-chunk target (keyed by world Z) for culling. */
+  chunkFor?: (z: number) => THREE.Object3D;
 }
 
 function variantRoots(gltf: GLTF): THREE.Object3D[] {
@@ -65,8 +67,11 @@ const _rootInv = new THREE.Matrix4();
 const _rel = new THREE.Matrix4();
 
 /**
- * Turns one GLTF model into a handful of InstancedMeshes (one per mesh per
- * variant node) driven by world placements.
+ * Turns one GLTF model into InstancedMeshes (one per mesh per variant, or per
+ * variant × spatial chunk when `chunkFor` is provided) driven by placements.
+ * Materials are shared across every variant/chunk of the model, and chunked
+ * meshes keep frustum culling enabled with a real bounding sphere so invisible
+ * parts of the forest never reach the GPU.
  */
 export function instanceGltf(
   gltf: GLTF,
@@ -88,15 +93,24 @@ export function instanceGltf(
   const ground = opts.ground ?? (() => 0);
   const created: THREE.InstancedMesh[] = [];
   const tintColor = opts.tint !== undefined ? new THREE.Color(opts.tint) : null;
+  const materialCache = new Map<THREE.Material, THREE.MeshStandardMaterial>();
 
-  for (const [variant, list] of byVariant) {
+  for (const [variant, variantList] of byVariant) {
     const root = roots[variant];
     _rootInv.copy(root.matrixWorld).invert();
-    const materialCache = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     const meshes: THREE.Mesh[] = [];
     root.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
     });
+
+    // Split this variant's placements into spatial chunks when requested.
+    const groups = new Map<THREE.Object3D, Placement[]>();
+    for (const p of variantList) {
+      const target = opts.chunkFor ? opts.chunkFor(p.z) : parent;
+      const list = groups.get(target);
+      if (list) list.push(p);
+      else groups.set(target, [p]);
+    }
 
     for (const mesh of meshes) {
       const source = mesh.material as THREE.MeshStandardMaterial;
@@ -122,37 +136,35 @@ export function instanceGltf(
         materialCache.set(source, mat);
       }
 
-      const im = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
       _rel.copy(_rootInv).multiply(mesh.matrixWorld);
-      for (let i = 0; i < list.length; i++) {
-        const p = list[i];
-        const s = p.scale ?? 1;
-        const y = p.y !== undefined ? p.y : ground(p.x, p.z) + (opts.yOffset ?? 0);
-        _pos.set(p.x, y, p.z);
-        _euler.set(p.rotX ?? 0, p.rotY ?? 0, p.rotZ ?? 0, "YXZ");
-        _quat.setFromEuler(_euler);
-        _scl.set(s, s, s);
-        _mat.compose(_pos, _quat, _scl);
-        _world.copy(_mat).multiply(_rel);
-        im.setMatrixAt(i, _world);
+      for (const [target, list] of groups) {
+        const im = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
+        for (let i = 0; i < list.length; i++) {
+          const p = list[i];
+          const s = p.scale ?? 1;
+          const y = p.y !== undefined ? p.y : ground(p.x, p.z) + (opts.yOffset ?? 0);
+          _pos.set(p.x, y, p.z);
+          _euler.set(p.rotX ?? 0, p.rotY ?? 0, p.rotZ ?? 0, "YXZ");
+          _quat.setFromEuler(_euler);
+          _scl.set(s, s, s);
+          _mat.compose(_pos, _quat, _scl);
+          _world.copy(_mat).multiply(_rel);
+          im.setMatrixAt(i, _world);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        im.castShadow = opts.castShadow ?? false;
+        im.receiveShadow = opts.receiveShadow ?? false;
+        im.frustumCulled = Boolean(opts.chunkFor);
+        if (opts.chunkFor) im.computeBoundingSphere();
+        im.name = `inst:${mesh.name || "mesh"}`;
+        target.add(im);
+        created.push(im);
       }
-      im.instanceMatrix.needsUpdate = true;
-      im.castShadow = opts.castShadow ?? false;
-      im.receiveShadow = opts.receiveShadow ?? false;
-      im.frustumCulled = false;
-      im.name = `inst:${mesh.name || "mesh"}`;
-      parent.add(im);
-      created.push(im);
     }
   }
   return created;
 }
 
-/**
- * Finds a named piece inside a GLTF (e.g. fort modules). Multi-primitive nodes
- * arrive from GLTFLoader as a named Group of unnamed child meshes, so match
- * any object (Group or Mesh) rather than only Meshes.
- */
 export function findPiece(gltf: GLTF, suffix: string): THREE.Object3D | null {
   let found: THREE.Object3D | null = null;
   const needle = suffix.toLowerCase();

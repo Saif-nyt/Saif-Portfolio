@@ -869,13 +869,11 @@ html[data-theme="dark"][data-jungle-journey="on"] .jj-note-text {
 html[data-theme="dark"][data-jungle-journey="on"] .footer-surface {
   position: relative;
   z-index: 2;
-  background: linear-gradient(
-    180deg,
-    rgba(3, 11, 9, 0) 0%,
-    rgba(3, 11, 9, 0.84) 7%,
-    rgba(3, 11, 9, 0.96) 22%,
-    #030b09 100%
-  );
+  /* Fully opaque from the footer's top edge: the fixed WebGL canvas must
+     never show through / flicker beneath a translucent scrolling footer at
+     the end of the page. The tonal transition is baked into the gradient. */
+  background: linear-gradient(180deg, #0a1814 0%, #06110e 16%, #030b09 42%, #030b09 100%);
+  border-top: 1px solid rgba(206, 228, 208, 0.09);
 }
 
 html[data-theme="dark"][data-jungle-journey="on"] .footer-surface::before {

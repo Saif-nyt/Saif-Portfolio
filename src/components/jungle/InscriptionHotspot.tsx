@@ -14,38 +14,32 @@ import { forestWorld } from "./world";
  */
 export function InscriptionHotspot({ focused }: { focused: boolean }) {
   const btnRef = useRef<HTMLButtonElement>(null);
-  const focusedRef = useRef(focused);
   const pinnedRef = useRef(false);
   const hoverRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
 
-  useEffect(() => {
-    focusedRef.current = focused;
-    if (!focused) {
-      pinnedRef.current = false;
-      hoverRef.current = false;
-    }
-  }, [focused]);
-
+  // Only poll/project while the archive chapter is active — zero per-frame
+  // work on the other six chapters.
   useEffect(() => {
     const btn = btnRef.current;
     if (!btn) return;
+    if (!focused) {
+      pinnedRef.current = false;
+      hoverRef.current = false;
+      btn.dataset.visible = "false";
+      return;
+    }
     let raf = 0;
-    let disposed = false;
+    let lastX = Number.NaN;
+    let lastY = Number.NaN;
 
     const setAttr = (name: string, value: string) => {
       if (btn.dataset[name] !== value) btn.dataset[name] = value;
     };
 
     const loop = () => {
-      raf = 0;
-      if (disposed) return;
       raf = requestAnimationFrame(loop);
-      if (!focusedRef.current) {
-        setAttr("visible", "false");
-        return;
-      }
       const anchor = projectAnchor("inscription");
       if (!anchor || !anchor.visible) {
         setAttr("visible", "false");
@@ -66,15 +60,22 @@ export function InscriptionHotspot({ focused }: { focused: boolean }) {
           anchor.y < r.bottom + 36;
       }
 
-      btn.style.transform = `translate3d(${anchor.x.toFixed(1)}px, ${anchor.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      if (
+        !Number.isFinite(lastX) ||
+        Math.abs(anchor.x - lastX) > 0.2 ||
+        Math.abs(anchor.y - lastY) > 0.2
+      ) {
+        lastX = anchor.x;
+        lastY = anchor.y;
+        btn.style.transform = `translate3d(${anchor.x.toFixed(1)}px, ${anchor.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      }
       setAttr("visible", covered ? "false" : "true");
     };
     raf = requestAnimationFrame(loop);
     return () => {
-      disposed = true;
       if (raf) cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [focused]);
 
   const openNote = () => {
     if (!pinnedRef.current && !hoverRef.current) return;
