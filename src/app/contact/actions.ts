@@ -8,12 +8,14 @@ import {
   isHoneypotFilled,
   readField,
   recordRateLimit,
+  sanitizeLine,
   validateInquiry,
 } from "@/lib/contact";
 import type { ContactFormState, ContactValues } from "@/lib/contact";
 import { isEmailConfigured, sendContactEmail } from "@/lib/email";
-import { SITE } from "@/lib/site";
-import { isMongoConfigured, storeContactInquiry } from "@/server/mongodb";
+import { SITE, SITE_URL } from "@/lib/site";
+import { storeContactInquiry } from "@/server/inquiries";
+import { isMongoConfigured } from "@/server/mongodb";
 
 const MESSAGES = {
   honeypot: "Thanks — your message has been received.",
@@ -36,20 +38,33 @@ function rateLimitMessage(retryAfterSeconds: number): string {
   return `A few messages have already been sent from this device. Please wait about ${minutes} ${unit} before trying again, or email ${SITE.email} directly.`;
 }
 
-function buildEmail(values: ContactValues): { subject: string; text: string } {
-  const subject = `New project inquiry from ${values.name}`;
+function buildEmail(
+  values: ContactValues,
+  meta: { id: string; sourcePage: string },
+): { subject: string; text: string } {
+  const preview =
+    values.description.length > 420
+      ? `${values.description.slice(0, 420).trimEnd()}…`
+      : values.description;
+  const subject = `New inquiry — ${values.service} — ${values.name}`;
   const text = [
-    "New contact form submission from the portfolio website.",
+    "NEW PORTFOLIO SUBMISSION",
     "",
-    `Name: ${values.name}`,
+    `Sender: ${values.name}`,
     `Email: ${values.email}`,
+    `Inquiry: ${values.service}`,
     `Company or website: ${values.company || "Not provided"}`,
-    `Service required: ${values.service}`,
     `Budget: ${values.budget || "Not provided"}`,
     `Timeline: ${values.timeline || "Not provided"}`,
+    `Source page: ${meta.sourcePage}`,
+    `Received: ${new Date().toISOString()}`,
     "",
-    "Project description:",
-    values.description,
+    "Message preview:",
+    preview,
+    "",
+    `Open securely in the admin dashboard: ${SITE_URL}/admin/inbox?open=${encodeURIComponent(meta.id)}`,
+    "",
+    "Reply directly to this email to answer the sender.",
   ].join("\n");
   return { subject, text };
 }
@@ -99,8 +114,12 @@ export async function submitInquiry(
 
   recordRateLimit(keys);
 
+  const rawSource = sanitizeLine(readField(formData, "sourcePath"), 160);
+  const sourcePage = /^\/[A-Za-z0-9\-._~/?=&%]*$/.test(rawSource) ? rawSource : "/contact";
+
+  let stored: { id: string; duplicate: boolean };
   try {
-    await storeContactInquiry(values);
+    stored = await storeContactInquiry(values, { sourcePage });
   } catch (error) {
     console.error("contact form submission could not be saved", {
       errorName: error instanceof Error ? error.name : "UnknownError",
@@ -108,11 +127,17 @@ export async function submitInquiry(
     return { status: "error", message: MESSAGES.saveFailure, values: { ...values } };
   }
 
+  // Idempotent duplicate (same email + message within 5 minutes): the first
+  // copy is already stored and notified, so acknowledge without duplicating.
+  if (stored.duplicate) {
+    return { status: "success", message: MESSAGES.success };
+  }
+
   if (!isEmailConfigured()) {
     return { status: "success", message: MESSAGES.savedWithoutEmail };
   }
 
-  const email = buildEmail(values);
+  const email = buildEmail(values, { id: stored.id, sourcePage });
   const result = await sendContactEmail({
     subject: email.subject,
     text: email.text,

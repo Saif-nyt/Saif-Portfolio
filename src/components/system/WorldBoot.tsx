@@ -12,6 +12,12 @@ import { useEffect } from "react";
 export function WorldBoot() {
   useEffect(() => {
     const root = document.documentElement;
+    if (window.location.pathname.startsWith("/admin")) {
+      root.dataset.worldReady = "true";
+      return () => {
+        delete root.dataset.worldReady;
+      };
+    }
     let mode = root.dataset.mode;
     try {
       const raw = window.localStorage.getItem("nebula:mode");

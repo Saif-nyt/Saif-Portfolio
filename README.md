@@ -13,8 +13,10 @@ online.
 
 - **Next.js 16.4** (App Router) with `cacheComponents` + Partial Prefetching + React Compiler
 - **TypeScript**, **Tailwind CSS v4** (CSS-first config in `src/app/globals.css`)
-- **zod** for API validation; **JSON file stores** in `data/` back every collection;
+- **zod** for API validation; **JSON file stores** in `data/` back every content collection;
   uploads go to `data/media/`
+- **MongoDB** (`mongodb` driver) persists contact-form submissions and powers the private
+  admin dashboard at `/admin` (bcrypt auth, hashed server-side sessions, rate limiting)
 - **motion** (`motion/react`) for entrance/layout animation, **lucide-react** for icons
 - **gsap** (`gsap` + `@gsap/react` + `ScrollTrigger`) for the scroll-driven Living Forest journey on the quick-mode home page
 - Fonts via `next/font/google`: Space Grotesk (display), Inter (body), Newsreader (editorial)
@@ -42,33 +44,223 @@ npx tsc --noEmit   # typecheck (next build runs it too)
 
 ## Environment configuration
 
-Copy `.env.example` to `.env.local`. All variables are optional; the site builds and runs
-without any of them.
+Copy `.env.example` to `.env.local`. The site builds and its public pages run without any
+variables; MongoDB is required to save contact submissions and enable the admin dashboard.
+Never commit real credentials.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap, OG image, JSON-LD | `http://localhost:3000` |
-| `ADMIN_API_TOKEN` | Bearer token authorising **all** write endpoints (`POST`/`PATCH`/`PUT`/`DELETE`) including media uploads | unset → writes answer `503 admin_disabled` |
-| `RESEND_API_KEY` | Enables real contact-form delivery via the Resend HTTP API (server-side only — never prefix with `NEXT_PUBLIC_`) | unset → form reports `unconfigured` |
-| `CONTACT_TO_EMAIL` | Inquiry delivery address | `saifulislamnyt@gmail.com` |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap, OG image, JSON-LD and the secure admin link inside notification emails | `http://localhost:3000` |
+| `ADMIN_API_TOKEN` | Bearer token authorising **all** content write endpoints (`POST`/`PATCH`/`PUT`/`DELETE`) including media uploads — separate from admin dashboard login | unset → writes answer `503 admin_disabled` |
+| `MONGODB_URI` | Server-side MongoDB connection string for submissions, admin sessions, accounts and login attempts | unset → contact form cannot save; admin cannot sign in |
+| `MONGODB_DB` | MongoDB database name | `portfolio` |
+| `ADMIN_EMAIL` | Only authorised administrator email | `saifulislamnyt@gmail.com` |
+| `ADMIN_PASSWORD_HASH` | bcrypt hash (`$2b$12$…`, 60 chars) of the admin password. In a local `.env` file escape `$` as `\$`; paste literally in the Vercel dashboard | unset → use a provisioned `admin_users` account |
+| `ADMIN_SESSION_DAYS` | Admin session lifetime in days (1–30) | `7` |
+| `RESEND_API_KEY` | Optional Resend HTTP API key for contact notification emails (server-side only) | unset → submissions still save in MongoDB; no email is sent |
+| `CONTACT_TO_EMAIL` | Notification recipient | `saifulislamnyt@gmail.com` |
 | `CONTACT_FROM_EMAIL` | Sender identity | `Portfolio Website <onboarding@resend.dev>` |
-| `CONTACT_REPLY_TO` | Fixed reply-to header | visitor's own email |
+| `CONTACT_REPLY_TO` | Fixed reply-to header when not using the visitor's email | visitor's own email |
 | `META_TEST_MODE` | Unlocks the CAPI dry-run endpoint `POST /api/meta/test` (validates an event, echoes what would be sent — never contacts Meta) | unset → endpoint answers `404` |
 | `META_PIXEL_ID` | Pixel id echoed in the dry-run response | `YOUR_PIXEL_ID` |
 
 Set `NEXT_PUBLIC_SITE_URL` to the real production origin before deploying so canonical
-links and the sitemap are correct.
+links, the sitemap and email notification links are correct.
 
 ## Contact form (honest by design)
 
-- **No backend key → no fake success.** Without `RESEND_API_KEY` the form returns status
-  `unconfigured`, states plainly that nothing was sent, and offers the mailto + WhatsApp
-  fallbacks (`src/lib/contact.ts`, `src/lib/email.ts`, `src/app/contact/actions.ts`).
-- Server-side validation with typed field errors, honeypot field `company_website`,
-  minimum 3-second completion time, and an in-memory sliding-window rate limit
-  (3 per 10 minutes, keyed by IP and email — per server instance, resets on restart).
-- Client: `useActionState`, focus moved to first error / status region, `aria-busy` submit,
-  values preserved on validation failure (`src/components/contact/ContactForm.tsx`).
+- **Saved in MongoDB before success.** Every valid submission is persisted to the
+  `contact_inquiries` collection with `name`, `email`, `phone`, `subject`, `message`,
+  `additionalFields`, `source`, `sourcePage`, `status` (`new`), `createdAt`, `updatedAt`
+  and a `dedupeKey`. The visitor only sees the success state after the write succeeds.
+  Without `MONGODB_URI` the form reports that nothing was saved and offers the mailto +
+  WhatsApp fallbacks; database errors show a clear retryable error (`src/app/contact/actions.ts`,
+  `src/server/inquiries.ts`).
+- **Resend notification is optional.** When `RESEND_API_KEY` is set, a new submission
+  emails sender name/email, inquiry subject, source page, message preview and a secure
+  `SITE_URL/admin/inbox?open=<id>` link. Email failure never rolls back or hides the
+  saved submission; the visitor is told the notification could not be sent.
+- **Spam, abuse and duplicate protection:** server-side validation with typed field errors,
+  honeypot field `company_website`, minimum 3-second completion time, an in-memory sliding
+  window rate limit (3 per 10 minutes, keyed by IP and email — per server instance), and
+  idempotent duplicate protection: the same email + message within 5 minutes is
+  acknowledged without inserting or emailing a second copy.
+- **Legacy records preserved:** older documents with top-level `company`/`service`/`budget`/
+  `timeline`/`description` are normalised into the same inbox view without losing any
+  original field (`normalizeSubmission`).
+- **All portfolio forms wired:** `ContactForm` (used on `/contact` and inside the 3D
+  Explore contact codex) sends the hidden `sourcePath`, validated to a safe page path
+  before storage. Client: `useActionState`, focus moved to the error/status region,
+  `aria-busy` submit, values preserved on failure (`src/components/contact/ContactForm.tsx`).
+
+## Admin dashboard (`/admin`)
+
+A private, mobile-responsive dark SaaS console for managing contact submissions. It is
+completely separate from the public content APIs and the demo `/dashboard` page.
+
+### Routes and APIs
+
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `/admin/login` | public | Email + password sign-in, show/hide password, rate-limit and configuration states |
+| `/admin` | session | Overview: total, new/unread, read, replied, received today and this month (real counts) plus recent activity |
+| `/admin/inbox` | session | Paginated submissions list with server-side search, status/date filters, newest/oldest sort and detail drawer |
+| `/admin/archived` | session | Archived submissions only, with the same search/date/sort/pagination |
+| `/admin/settings` | session | Account email, password source, session lifetime/expiry, database/email service status and logout — never secrets or hashes |
+| `GET /api/admin/submissions` | session cookie | `q`, `status`, `from`, `to`, `sort`, `page`, `limit` → `{ items, meta }` |
+| `GET /api/admin/submissions/[id]` | session cookie | Full normalised submission |
+| `PATCH /api/admin/submissions/[id]` | session cookie + same-origin | Change status to `new`, `read`, `replied` or `archived` |
+| `DELETE /api/admin/submissions/[id]` | session cookie + same-origin | Permanently delete a submission |
+
+### Inbox features
+
+- Server-side pagination (25 per page, max 100), token search over name, email, subject
+  and message, status filter, UTC date range, newest/oldest sort, abort/stale guards and
+  explicit loading, empty, error and retry states.
+- Detail drawer shows every field: sender, email, phone, subject/inquiry, full message,
+  source form, source page, received/updated timestamps, status, and all additional or
+  future/legacy form fields (nested objects, arrays and booleans rendered safely as text).
+- Actions: mark as read, mark as unread, mark as replied, archive, restore to inbox,
+  copy email, `mailto:` reply with quoted subject, and delete with inline confirmation.
+- Responsive layout: table rows on desktop become cards on phones; the sidebar becomes a
+  drawer with focus handling, body scroll lock, `Escape`/backdrop close and focus restore.
+  Overview recent activity links directly to `/admin/inbox?open=<id>`.
+- Visual tokens live in `src/app/admin/admin.css` (`#0B1110` background, `#101A17` sidebar,
+  `#17231F` cards, `#36C9A0` accent, `#F2F5F3` text, `#9BAAA3` secondary text,
+  `rgba(255,255,255,0.08)` borders). Public portfolio chrome and the 2D/3D worlds are not
+  mounted or shown on admin routes.
+
+### Database configuration
+
+Use the existing `MONGODB_URI` / `MONGODB_DB` (MongoDB Atlas or any MongoDB deployment):
+
+| Collection | Contents |
+| --- | --- |
+| `contact_inquiries` | Canonical submissions: `_id`, `name`, `email`, `phone`, `subject`, `message`, `additionalFields`, `source`, `sourcePage`, `status`, `createdAt`, `updatedAt`, `dedupeKey`. Legacy top-level fields are preserved and normalised on read. Indexed on `createdAt`, `status + createdAt`, `dedupeKey + createdAt`. |
+| `admin_users` | Optional provisioned admin account: `email` (unique), `passwordHash` (bcrypt), `role`, timestamps |
+| `admin_sessions` | SHA-256 hash of each random session token, `email`, timestamps and TTL-expiring `expiresAt` |
+| `admin_login_attempts` | Hashed per-IP/per-email failure counters with `lockedUntil` and a 1-day TTL |
+
+Schema/normalisation, storage, search and stats live in `src/server/inquiries.ts`; the
+shared Mongo connection is `src/server/mongodb.ts`. Data survives Vercel deploys because it
+lives in MongoDB, never in `localStorage` or the repository.
+
+### Admin account initialisation
+
+Passwords are never hardcoded or stored in plain text. Choose one of:
+
+```bash
+# Option A — environment hash (recommended for serverless/Vercel)
+ADMIN_PASSWORD='a-long-unique-password-12+' npm run admin:provision -- --hash-only
+# → copy the printed $2b$12$... hash into ADMIN_PASSWORD_HASH.
+# In a local .env file escape "$" as "\$" (Next.js expands $VAR); Vercel dashboard values are literal.
+
+# Option B — provision a database admin account (upsert into admin_users)
+ADMIN_PASSWORD='a-long-unique-password-12+' npm run admin:provision
+# Re-run to rotate. Reads MONGODB_URI / MONGODB_DB / ADMIN_EMAIL from env or .env.local.
+```
+
+The script (`scripts/admin/provision.mjs`) requires a 12+ character password, uses bcrypt
+cost 12, upserts `{ email, passwordHash, role: "admin", createdAt, updatedAt }` and never
+logs the password or hash. If both sources exist, the `admin_users` document takes
+precedence. `ADMIN_EMAIL` defaults to `saifulislamnyt@gmail.com`. There is no public
+registration and no signup route.
+
+### Security model
+
+- **Authentication:** bcrypt comparison (constant-time dummy hash for unknown accounts),
+  random 256-bit session tokens stored only as SHA-256 hashes, `HttpOnly` + `SameSite=Lax`
+  cookie, `Secure` automatically on HTTPS/production, 7-day TTL (configurable 1–30 days),
+  server-side revocation on logout.
+- **Authorisation on every layer:** `src/proxy.ts` performs an early cookie redirect for
+  `/admin/*` (login excepted) and `401` for `/api/admin/*`; the admin route-group layout
+  calls `requireAdminPage()` against MongoDB; every API handler calls `requireAdminApi()`.
+  Hiding links is never treated as access control.
+- **CSRF / same-origin:** mutating admin APIs require same-origin `Origin` (or
+  `Sec-Fetch-Site: same-origin`), Server Actions validate origin, and cookies are
+  `SameSite=Lax`.
+- **Brute-force protection:** persistent per-IP and per-email counters in MongoDB; 5
+  failures lock for 15 minutes, 10 failures lock for 60 minutes. Responses are generic
+  except explicit lockout/unconfigured states.
+- **Headers and indexing:** `/admin*` and `/api/admin*` send `Cache-Control: private,
+  no-store, max-age=0`; admin pages send `X-Frame-Options: DENY`, `frame-ancestors 'none'`,
+  `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; metadata is
+  `noindex, nofollow, nocache` and `robots.txt` disallows `/admin` and `/dashboard`.
+- **Data hygiene:** server validation on login/status/query params, safe text rendering
+  (no `dangerouslySetInnerHTML`), strict `_id` handling, no credentials/hashes/submission
+  content in logs, `.env*` gitignored (only `.env.example` placeholder committed).
+
+### Key admin files
+
+| Path | Role |
+| --- | --- |
+| `src/proxy.ts` | Early admin/API cookie guard |
+| `src/server/mongodb.ts` | Shared Mongo client/database helpers |
+| `src/server/admin-auth.ts` | Password verification, sessions, cookies, lockouts, page auth, origin checks |
+| `src/server/admin-api.ts` | JSON/error/no-store envelopes and API guard |
+| `src/server/inquiries.ts` | Canonical + legacy submission normalisation, storage, dedupe, search, stats, update, delete |
+| `src/lib/admin-types.ts` | Shared admin types, status labels, field labels, UTC formatters, safe redirect helper |
+| `src/app/admin/actions.ts` | Login/logout Server Actions |
+| `src/app/admin/login/page.tsx` + `src/components/admin/LoginForm.tsx` | Sign-in UI |
+| `src/app/admin/(panel)/layout.tsx` + `src/components/admin/AdminShell.tsx` | Guarded shell/sidebar/mobile drawer |
+| `src/app/admin/(panel)/page.tsx`, `inbox/page.tsx`, `archived/page.tsx`, `settings/page.tsx` | Console pages |
+| `src/components/admin/InboxView.tsx` | Inbox/Archived client UI, filters, pagination, drawer and actions |
+| `src/app/admin/admin.css` | Admin design tokens and responsive styles |
+| `src/app/api/admin/submissions/**` | Protected list/detail/update/delete APIs |
+| `scripts/admin/provision.mjs` | One-time admin password hash / DB account provisioning |
+| `next.config.ts` | Admin/API security headers (alongside existing media headers) |
+| `src/app/robots.ts` | Disallows `/admin` and `/dashboard` |
+
+### Vercel deployment
+
+1. Import the repository in Vercel (Next.js preset, build `npm run build`).
+2. Create a MongoDB Atlas cluster/database (e.g. `portfolio`), allow Vercel network
+   access, and set `MONGODB_URI` + `MONGODB_DB`. Both contact submissions and admin
+   sessions persist across deploys.
+3. Set `ADMIN_EMAIL=saifulislamnyt@gmail.com`, generate a bcrypt hash with
+   `ADMIN_PASSWORD='…' npm run admin:provision -- --hash-only` and set
+   `ADMIN_PASSWORD_HASH` (paste the literal hash — no escaping needed in Vercel). Or run
+   Option B against the production database to create `admin_users`.
+4. Set `NEXT_PUBLIC_SITE_URL=https://saif-nyt.vercel.app` (or your custom domain) so the
+   email notification links point to the deployed admin inbox.
+5. Optionally set `RESEND_API_KEY`, `CONTACT_TO_EMAIL` (defaults to
+   `saifulislamnyt@gmail.com`), `CONTACT_FROM_EMAIL` and `CONTACT_REPLY_TO` for email
+   notifications. Set `ADMIN_API_TOKEN` separately only if you use the content write APIs.
+6. Deploy, open `/admin/login`, sign in and verify `/admin/settings` reports MongoDB and
+   admin sign-in as ready. Sessions are HTTPS-only there (`Secure` cookie).
+7. Note: the JSON content stores in `data/` are read-only on Vercel's serverless
+   filesystem; content write APIs still require a writable Node host. Contact submissions
+   and the admin console work on Vercel because they use MongoDB.
+
+### Verification performed
+
+- `npm run typecheck`, `npm run lint`, `npm run build` and `npm run test:game` pass.
+- Production `next start` + local MongoDB + headless Chromium Playwright checks:
+  - Core admin/security workflow **50/50**: unauthenticated redirects and `401` APIs,
+    login rate-limit lockout persistence, correct login and cookie flags (`HttpOnly`,
+    `SameSite=Lax`, hashed token in DB), empty overview zeros, settings status without
+    secrets, contact form timing/honeypot/validation, save-before-success, idempotent
+    duplicate, overview stats/recent activity, inbox detail with all fields, copy email,
+    `mailto:` reply, mark read/unread/replied/archive/restore, refresh persistence,
+    archived list, delete confirmation/cancel/confirm, cross-origin `403`, invalid
+    id/status/filter errors, logout session revocation and old-token rejection.
+  - Seeded large-data + responsive workflow **32/32**: 32 mixed canonical/legacy/archived
+    submissions, exact overview stats, 25/page pagination and page 2, newest/oldest sort,
+    search by name/email/message, status/date filters, legacy and nested/unknown field
+    preservation, deep-link drawer, archived search, and mobile `390×844` drawer/cards/
+    status action with no horizontal overflow. Desktop `1440×900` and mobile console
+    showed zero console/page errors.
+  - Public portfolio regression **13/13**: 2D quick home Living Forest journey reload,
+    quick routes (`/about`, `/services`, `/work`, `/insights`, `/contact`), contact
+    `sourcePath`, existing `/dashboard`, first-visit 3D Explore world and `/contact`,
+    and admin routes staying free of the 2D/3D worlds.
+  - Provisioning script: `--hash-only`, DB upsert/rotation with bcrypt, short-password
+    rejection, and login with a DB-provisioned account against a clean database.
+  - Failure paths: with an invalid Resend key the submission still saved and the visitor
+    was told the notification failed; with MongoDB unreachable the visitor received a
+    clear "not saved" error and nothing was inserted.
+  - Redirect handling: `next` preserved after login (`/admin/inbox`), and external/
+    protocol-relative `next` values sanitised to `/admin`.
 
 ## Backend API
 
@@ -196,8 +388,14 @@ cards/case study and the 3D Vault exhibit all read the same `data/projects.json`
 /insights             Article index (from API)
 /insights/[slug]      Article pages with table of contents
 /contact              Contact form + direct channels + WhatsApp
+/admin                Private admin overview (session required)
+/admin/login          Admin sign-in (public, noindex)
+/admin/inbox          Admin submissions inbox (search/filter/sort/pagination/detail drawer)
+/admin/archived       Archived submissions
+/admin/settings       Admin account, session and connected-service status
 /media/[file]         Uploaded media (runtime data/media/)
 /api/projects · /api/articles · /api/services · /api/skills · /api/process · /api/settings · /api/media
+/api/admin/submissions · /api/admin/submissions/[id]   Session-protected inbox APIs
 /sitemap.xml · /robots.txt · /opengraph-image · not-found
 ```
 
@@ -352,13 +550,21 @@ generated at request time and return a real **404** status with the themed
 
 ## Deploy
 
-Standard Next.js deployment on a **host with a writable filesystem** (Railway, Fly.io,
-Render, a VPS/Docker, or any Node server) so API writes and media uploads work at
-runtime. Set `NEXT_PUBLIC_SITE_URL` and (optionally) `RESEND_API_KEY`, `CONTACT_*` and
-`ADMIN_API_TOKEN` in the host's environment.
+Two deployment shapes are supported:
 
-- Without `ADMIN_API_TOKEN` the API is read-only (503 on writes).
-- On read-only hosts (e.g. serverless static) the site and all GET endpoints work, but
-  writes answer honestly instead of pretending; update `data/*.json` in the repo and
-  redeploy to publish changes.
+- **Vercel (recommended for the portfolio + admin dashboard):** set `MONGODB_URI`,
+  `MONGODB_DB`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` (or provision `admin_users`), and
+  `NEXT_PUBLIC_SITE_URL`; optionally set `RESEND_API_KEY` / `CONTACT_*`. Contact
+  submissions and admin data persist in MongoDB across deploys. See
+  [Vercel deployment](#vercel-deployment) for the full checklist. The JSON content
+  stores in `data/` remain readable, but runtime content writes (`/api/projects`, media
+  uploads, etc.) need a writable filesystem and answer honestly rather than pretending.
+- **Writable Node host** (Railway, Fly.io, Render, a VPS/Docker, `next start`): all JSON
+  content writes and media uploads work at runtime, in addition to the MongoDB-backed
+  contact form and admin dashboard. Set the same environment variables (at minimum
+  `NEXT_PUBLIC_SITE_URL`; add `MONGODB_URI`, `ADMIN_PASSWORD_HASH`, optional
+  `RESEND_API_KEY`/`CONTACT_*` and `ADMIN_API_TOKEN`).
+- Without `ADMIN_API_TOKEN` the content API is read-only (503 on writes).
+- Admin pages and APIs always send `no-store`; never put secrets in `NEXT_PUBLIC_*`
+  variables or commit `.env.local`.
 - Keep `data/` (content stores) in version control — it is the content source of truth.

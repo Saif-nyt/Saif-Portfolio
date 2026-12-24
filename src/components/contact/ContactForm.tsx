@@ -3,7 +3,7 @@
 import { ChevronDown, Send } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { submitInquiry } from "@/app/contact/actions";
 import type { ContactFormState } from "@/lib/contact";
 import { SITE } from "@/lib/site";
@@ -148,9 +148,15 @@ interface ContactFormPanelProps {
   autoFocus: boolean;
   onSendAnother: () => void;
   presetService?: string;
+  sourcePage: string;
 }
 
-function ContactFormPanel({ autoFocus, onSendAnother, presetService }: ContactFormPanelProps) {
+function ContactFormPanel({
+  autoFocus,
+  onSendAnother,
+  presetService,
+  sourcePage,
+}: ContactFormPanelProps) {
   const [state, formAction, pending] = useActionState(submitInquiry, initialState);
   const startedAtRef = useRef<HTMLInputElement>(null);
 
@@ -348,6 +354,7 @@ function ContactFormPanel({ autoFocus, onSendAnother, presetService }: ContactFo
           </div>
 
           <input ref={startedAtRef} type="hidden" name="startedAt" defaultValue="" />
+          <input type="hidden" name="sourcePath" value={sourcePage} />
 
           <div className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
             <button
@@ -371,6 +378,7 @@ function ContactFormPanel({ autoFocus, onSendAnother, presetService }: ContactFo
 }
 
 export function ContactForm() {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const presetSlug = searchParams.get("service");
   const presetService = presetSlug
@@ -383,6 +391,7 @@ export function ContactForm() {
       key={generation}
       autoFocus={generation > 0}
       presetService={presetService}
+      sourcePage={pathname || "/contact"}
       onSendAnother={() => setGeneration((current) => current + 1)}
     />
   );

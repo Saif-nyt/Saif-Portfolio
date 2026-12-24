@@ -19,7 +19,8 @@ import { EcosystemScene } from "./EcosystemScene";
 export function QuickEcosystem() {
   const [mode] = useGameMode();
   const pathname = usePathname();
-  const active = mode === "quick";
+  const isAdmin = pathname.startsWith("/admin");
+  const active = mode === "quick" && !isAdmin;
   const onJourney = active && pathname === "/";
 
   useEffect(() => {

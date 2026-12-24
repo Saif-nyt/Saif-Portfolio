@@ -1,19 +1,20 @@
 import "server-only";
-import { MongoClient } from "mongodb";
-import type { ContactValues } from "@/lib/contact";
+import { MongoClient, type Db } from "mongodb";
 
-interface ContactInquiry extends ContactValues {
-  createdAt: Date;
-  source: "portfolio-contact-form";
-  status: "new";
-}
-
+/**
+ * Shared MongoDB connection for the private admin dashboard and contact form.
+ * Server-side only: the URI never reaches the browser (no NEXT_PUBLIC_ prefix).
+ */
 const globalForMongo = globalThis as typeof globalThis & {
   mongoClientPromise?: Promise<MongoClient>;
 };
 
 export function isMongoConfigured(): boolean {
   return Boolean(process.env.MONGODB_URI?.trim());
+}
+
+export function mongoDatabaseName(): string {
+  return process.env.MONGODB_DB?.trim() || "portfolio";
 }
 
 function getMongoClient(): Promise<MongoClient> {
@@ -23,7 +24,14 @@ function getMongoClient(): Promise<MongoClient> {
   }
 
   if (!globalForMongo.mongoClientPromise) {
-    const connection = new MongoClient(uri).connect();
+    const client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 6000,
+      connectTimeoutMS: 6000,
+      maxPoolSize: 10,
+      retryWrites: true,
+      appName: "saif-portfolio",
+    });
+    const connection = client.connect();
     globalForMongo.mongoClientPromise = connection;
     void connection.catch(() => {
       if (globalForMongo.mongoClientPromise === connection) {
@@ -34,17 +42,20 @@ function getMongoClient(): Promise<MongoClient> {
   return globalForMongo.mongoClientPromise;
 }
 
-export async function storeContactInquiry(values: ContactValues): Promise<void> {
+/** Returns the configured database, or throws when MONGODB_URI is missing. */
+export async function getMongoDb(): Promise<Db> {
   const client = await getMongoClient();
-  const databaseName = process.env.MONGODB_DB?.trim() || "portfolio";
+  return client.db(mongoDatabaseName());
+}
 
-  await client
-    .db(databaseName)
-    .collection<ContactInquiry>("contact_inquiries")
-    .insertOne({
-      ...values,
-      createdAt: new Date(),
-      source: "portfolio-contact-form",
-      status: "new",
-    });
+/** Lightweight connectivity check used by admin settings. */
+export async function pingMongo(): Promise<{ configured: boolean; ok: boolean }> {
+  if (!isMongoConfigured()) return { configured: false, ok: false };
+  try {
+    const db = await getMongoDb();
+    await db.command({ ping: 1 });
+    return { configured: true, ok: true };
+  } catch {
+    return { configured: true, ok: false };
+  }
 }
