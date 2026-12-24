@@ -18,6 +18,15 @@ export function WorldBoot() {
         delete root.dataset.worldReady;
       };
     }
+    if (
+      window.location.pathname === "/neon" ||
+      window.location.pathname === "/worlds"
+    ) {
+      root.dataset.worldReady = "true";
+      return () => {
+        delete root.dataset.worldReady;
+      };
+    }
     let mode = root.dataset.mode;
     try {
       const raw = window.localStorage.getItem("nebula:mode");

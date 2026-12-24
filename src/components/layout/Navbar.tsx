@@ -80,6 +80,8 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
   // Close the mobile menu when a compass / map link is activated.
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
+  if (pathname === "/neon" || pathname === "/worlds") return null;
+
   return (
     <header
       className={`fixed inset-x-0 top-0 z-[70] transition-all duration-300 ${
@@ -175,6 +177,17 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
             <ThemeToggle />
             {showSiteNavigation ? (
               <Link
+                href="/worlds"
+                aria-label="Open world selection"
+                title="World selection"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-3 font-mono text-[0.6rem] tracking-[0.14em] text-dim uppercase transition hover:border-linestrong hover:text-accent focus-visible:outline-2"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span>Worlds</span>
+              </Link>
+            ) : null}
+            {showSiteNavigation ? (
+              <Link
                 href="/contact"
                 className="btn-primary hidden whitespace-nowrap !min-h-[2.5rem] !px-5 text-sm xl:inline-flex"
               >
@@ -210,6 +223,16 @@ export function Navbar({ avatar = null }: { avatar?: string | null }) {
             )
           ) : null}
           <ThemeToggle />
+          {showSiteNavigation ? (
+            <Link
+              href="/worlds"
+              aria-label="Open world selection"
+              title="World selection"
+              className="grid h-11 w-11 place-items-center rounded-full border border-line text-dim transition hover:border-linestrong hover:text-accent"
+            >
+              <Compass className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          ) : null}
           {showSiteNavigation ? (
             <button
               ref={toggleRef}

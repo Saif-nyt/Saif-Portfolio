@@ -1,248 +1,189 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type AnimationEvent } from "react";
-import { usePathname } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Compass } from "lucide-react";
-import { setStoredMode, useGameMode, type GameMode } from "@/lib/mode";
-import { variantFromPath } from "@/components/environment/quick/variant";
-import { EcosystemScene } from "@/components/environment/quick/EcosystemScene";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowUpRight, Compass, LockKeyhole } from "lucide-react";
+import { setStoredMode } from "@/lib/mode";
+import {
+  readSelectedWorld,
+  setSelectedWorld,
+  WORLD_SELECTION_CHANGE_EVENT,
+} from "@/lib/world-selection";
+import { WORLD_REGISTRY, type PortfolioWorld, type WorldId } from "@/lib/worlds/registry";
 
-/**
- * First-visit threshold between the two complete portfolio experiences.
- *
- * The server renders the gate; a tiny head script sets data-entry before
- * paint so returning visitors never see it flash. Choosing a mode writes
- * the existing mode key and lets the underlying shell mount the matching
- * experience while the gate performs its exit transition.
- */
-export function EntryExperience() {
-  const [mode] = useGameMode();
-  const pathname = usePathname();
-  const [selected, setSelected] = useState<GameMode | null>(null);
-  const [gone, setGone] = useState(false);
-  const gateRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<number | null>(null);
-  const finishedRef = useRef(false);
+function subscribeWorldSelection(callback: () => void) {
+  window.addEventListener(WORLD_SELECTION_CHANGE_EVENT, callback);
+  return () => window.removeEventListener(WORLD_SELECTION_CHANGE_EVENT, callback);
+}
 
-  const visible = mode === null;
-  const leaving = selected !== null;
-  const render = !gone && (visible || leaving);
+function getPreviewStyle(world: PortfolioWorld) {
+  if (!world.previewImage) return undefined;
+  return { "--world-preview": `url("${world.previewImage}")` } as CSSProperties;
+}
 
-  const finish = useCallback(() => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    const root = document.documentElement;
-    delete root.dataset.entryTransition;
-    root.dataset.entry = "done";
-    setGone(true);
-    const landing = document.querySelector<HTMLElement>("#main-content");
-    if (landing) {
-      landing.tabIndex = -1;
-      landing.focus({ preventScroll: true });
-    }
-  }, []);
+interface WorldSelectionGridProps {
+  standalone?: boolean;
+  onSelected?: (world: PortfolioWorld) => void;
+}
 
-  const choose = useCallback((next: GameMode) => {
-    if (selected) return;
-    const root = document.documentElement;
-    // Keep the gate's own scene as the visible background while the wipe
-    // runs. The destination scene is mounted underneath, but paused so the
-    // two copies cannot shimmer against each other.
-    root.dataset.entered = next;
-    root.dataset.entryTransition = next;
-    setSelected(next);
-    setStoredMode(next);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The wipe must finish, not be cut off by a wall-clock timer: on a slow
-    // device the animation timeline can lag behind. The animation-end event
-    // finishes it; this longer timeout is only a safety net if it never fires.
-    timerRef.current = window.setTimeout(finish, reduced ? 0 : 5000);
-  }, [finish, selected]);
+export function WorldSelectionGrid({
+  standalone = false,
+  onSelected,
+}: WorldSelectionGridProps) {
+  const router = useRouter();
+  const [selected, setSelected] = useState<WorldId | null>(null);
 
-  const onGateAnimationEnd = useCallback(
-    (event: AnimationEvent<HTMLDivElement>) => {
-      if (event.target !== event.currentTarget) return;
-      if (event.animationName !== "entry-gate-out") return;
-      finish();
+  const choose = useCallback(
+    (world: PortfolioWorld) => {
+      if (world.status !== "available" || !world.route || selected) return;
+      setSelected(world.id);
+      setSelectedWorld(world.id);
+      onSelected?.(world);
+
+      if (world.id === "forest") setStoredMode("quick");
+      if (world.id === "three-d") setStoredMode("immersive");
+      if (world.route !== "/") router.push(world.route);
+      else router.push("/");
+
+      if (standalone) window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [finish],
+    [onSelected, router, selected, standalone],
   );
+
+  return (
+    <div className="world-select-grid" role="list" aria-label="Available portfolio worlds">
+      {WORLD_REGISTRY.map((world, index) => {
+        const comingSoon = world.status === "coming-soon";
+        return (
+          <article
+            key={world.id}
+            role="listitem"
+            className={`world-select-card world-select-card--${world.theme}`}
+            style={getPreviewStyle(world)}
+          >
+            <div className="world-select-card-preview" aria-hidden="true">
+              {world.previewImage ? <span className="world-select-card-image" /> : null}
+              <span className="world-select-card-grid" />
+              <span className="world-select-card-orbit" />
+              {comingSoon ? (
+                <span className="world-select-card-lock">
+                  <LockKeyhole aria-hidden="true" />
+                </span>
+              ) : (
+                <span className="world-select-card-index">{String(index + 1).padStart(2, "0")}</span>
+              )}
+            </div>
+            <div className="world-select-card-content">
+              <div>
+                <p className="world-select-card-kicker">
+                  {comingSoon ? "Future experience" : "Available now"}
+                </p>
+                <h3>{world.name}</h3>
+                <p>{world.description}</p>
+              </div>
+              {comingSoon ? (
+                <button type="button" className="world-select-card-button" disabled>
+                  <span>Coming Soon</span>
+                  <LockKeyhole className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="world-select-card-button"
+                  onClick={() => choose(world)}
+                  aria-label={`Explore ${world.name}`}
+                >
+                  <span>Explore</span>
+                  {world.id === "three-d" ? (
+                    <Compass className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+export function EntryExperience() {
+  const pathname = usePathname();
+  const selectedWorld = useSyncExternalStore(
+    subscribeWorldSelection,
+    readSelectedWorld,
+    () => null,
+  );
+  const gateRef = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState(false);
+
+  const visible = pathname === "/" && selectedWorld === null;
 
   useEffect(() => {
     if (!visible) return;
-    const gate = gateRef.current;
-    if (!gate) return;
-
-    const body = document.body;
-    const previousOverflow = body.style.overflow;
-    const previousPadding = body.style.paddingRight;
-    const scrollbar = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-    body.style.overflow = "hidden";
-    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
-
-    const shielded = Array.from(body.children).filter(
-      (node): node is HTMLElement =>
-        node instanceof HTMLElement && node !== gate && !node.dataset.entryKeep,
-    );
-    for (const node of shielded) {
-      if (!node.hasAttribute("inert")) {
-        node.setAttribute("inert", "");
-        node.dataset.entryInert = "true";
-      }
-    }
-
-    const focusTimer = window.setTimeout(() => gate.focus({ preventScroll: true }), 80);
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || !gate) return;
-      const focusable = gate.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (event.shiftKey && (active === first || !gate.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const timer = window.setTimeout(() => gateRef.current?.focus(), 80);
     return () => {
-      window.clearTimeout(focusTimer);
-      document.removeEventListener("keydown", onKeyDown);
-      body.style.overflow = previousOverflow;
-      body.style.paddingRight = previousPadding;
-      for (const node of shielded) {
-        if (node.dataset.entryInert === "true") {
-          node.removeAttribute("inert");
-          delete node.dataset.entryInert;
-        }
-      }
+      window.clearTimeout(timer);
+      document.body.style.overflow = previousOverflow;
     };
   }, [visible]);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  if (!render) return null;
-
-  const variant = variantFromPath(pathname);
-  const isLeaving = leaving || !visible;
+  if (!visible) return null;
 
   return (
-    <>
-      <div
-        ref={gateRef}
-        className={`entry-gate${isLeaving ? " is-leaving" : ""}`}
-      data-choice={selected ?? "none"}
+    <div
+      ref={gateRef}
+      className={`world-select-gate${leaving ? " is-leaving" : ""}`}
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
-      aria-labelledby="entry-title"
-      aria-describedby="entry-description"
-      onAnimationEnd={onGateAnimationEnd}
+      aria-labelledby="world-select-title"
+      aria-describedby="world-select-description"
     >
-      <div className="entry-art">
-        <EcosystemScene variant={variant} className="entry-ecosystem" />
-      </div>
-      <div className="entry-scrim" aria-hidden="true" />
-      <div className="entry-light" aria-hidden="true" />
-
-      <div className="entry-shell">
-        <header className="entry-top">
-          <div className="entry-identity">
-            <span className="entry-seal" aria-hidden="true">SI</span>
-            <span className="entry-identity-text">
-              <strong>T. M. SAIFUL ISLAM</strong>
-              <span>Full-stack developer · growth engineer</span>
-            </span>
+      <div className="world-select-backdrop" aria-hidden="true" />
+      <header className="world-select-header">
+        <div className="world-select-brand">
+          <span>SI</span>
+          <div>
+            <strong>T. M. SAIFUL ISLAM</strong>
+            <p>Digital portfolio</p>
           </div>
-          <span className="entry-coordinate">ARRIVAL / 001</span>
-        </header>
+        </div>
+        <p className="world-select-coordinate">WORLD SELECT / 001</p>
+      </header>
 
-        <main className="entry-main">
-          <section className="entry-copy" aria-label="Choose an experience">
-            <p className="entry-eyebrow">
-              <span className="entry-pulse" aria-hidden="true" />
-              NEBULA · A LIVING PORTFOLIO
-            </p>
-            <h2 id="entry-title" className="entry-title">
-              Two ways to explore <em>my digital world.</em>
-            </h2>
-            <p id="entry-description" className="entry-description">
-              Step into the interactive 3D world — or go straight to the work.
-              Both lead to the same projects, experience and services.
-            </p>
+      <main className="world-select-main">
+        <div className="world-select-intro">
+          <p className="world-select-eyebrow">
+            <span aria-hidden="true" />
+            Choose an experience
+          </p>
+          <h1 id="world-select-title">Enter the world that fits your moment.</h1>
+          <p id="world-select-description">
+            Explore the portfolio through a cinematic, immersive or futuristic experience.
+            Every available world shares the same work, content and contact system.
+          </p>
+        </div>
+        <WorldSelectionGrid
+          onSelected={() => setLeaving(true)}
+        />
+      </main>
 
-            <div className="entry-actions">
-              <button
-                type="button"
-                className="entry-action entry-action-primary"
-                onClick={() => choose("immersive")}
-              >
-                <span className="entry-action-icon" aria-hidden="true">
-                  <Compass className="h-5 w-5" />
-                </span>
-                <span className="entry-action-copy">
-                  <span className="entry-action-kicker">01 · IMMERSIVE</span>
-                  <strong>Enter the World</strong>
-                  <span className="entry-action-note">Explore the interactive 3D world</span>
-                </span>
-                <ArrowUpRight className="entry-action-arrow h-5 w-5" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                className="entry-action entry-action-secondary"
-                onClick={() => choose("quick")}
-              >
-                <span className="entry-action-copy">
-                  <span className="entry-action-kicker">02 · DIRECT</span>
-                  <strong>View my 2D portfolio</strong>
-                  <span className="entry-action-note">
-                    Prefer a simpler experience? Go straight to the projects, services and contact.
-                  </span>
-                </span>
-                <ArrowRight className="entry-action-arrow h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <p className="entry-reassurance">
-              No wrong turns — both are the full portfolio. You can switch at any time.
-            </p>
-          </section>
-
-          <aside className="entry-aside" aria-hidden="true">
-            <span className="entry-aside-line" />
-            <p>
-              THE FOREST IS LISTENING
-              <span>Move your cursor. Watch the world answer.</span>
-            </p>
-          </aside>
-        </main>
-
-        <footer className="entry-foot">
-          <span>EST. 2021 · DHAKA, BD</span>
-          <span className="entry-foot-hint">Choose a path to continue</span>
-          <span>NEBULA / 2.0</span>
-        </footer>
-      </div>
-
-        <span className="entry-exit-wipe" aria-hidden="true" />
-      </div>
-      {isLeaving ? <span className="entry-wipe-seam is-active" aria-hidden="true" /> : null}
-    </>
+      <footer className="world-select-footer">
+        <span>EST. 2021 · DHAKA, BD</span>
+        <span>Select a world to continue</span>
+      </footer>
+    </div>
   );
 }

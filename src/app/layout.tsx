@@ -4,7 +4,10 @@ import "./globals.css";
 import "./living-ecosystem.css";
 import "./entry.css";
 import "./jungle-journey.css";
+import "./world-selection.css";
+import "./neon-world.css";
 import { ScrollProgress } from "@/components/animations/ScrollProgress";
+import { EntryExperience } from "@/components/entry/EntryExperience";
 import { QuickEcosystem } from "@/components/environment/quick/QuickEcosystem";
 import { AchievementToast } from "@/components/game/AchievementToast";
 import { CursorWisp } from "@/components/game/CursorWisp";
@@ -144,6 +147,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <EntryExperience />
         <div id="world-boot" className="world-boot" role="status" aria-live="polite">
           <div className="world-boot-inner">
             <span className="world-boot-mark" aria-hidden="true" />

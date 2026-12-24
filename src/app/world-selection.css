@@ -1,0 +1,445 @@
+.world-select-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #edfaff;
+  background: #05070c;
+  outline: none;
+}
+
+.world-select-gate.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 360ms ease, visibility 360ms;
+}
+
+.world-select-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 16% 18%, rgba(39, 229, 255, 0.15), transparent 28rem),
+    radial-gradient(circle at 82% 76%, rgba(255, 131, 73, 0.09), transparent 26rem),
+    linear-gradient(rgba(119, 211, 230, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(119, 211, 230, 0.035) 1px, transparent 1px),
+    #05070c;
+  background-size: auto, auto, 44px 44px, 44px 44px, auto;
+  mask-image: linear-gradient(to bottom, black 82%, transparent);
+}
+
+.world-select-header,
+.world-select-footer,
+.world-select-main {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 92rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 4rem);
+}
+
+.world-select-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 5.5rem;
+  border-bottom: 1px solid rgba(164, 231, 242, 0.12);
+}
+
+.world-select-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.world-select-brand > span {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid rgba(94, 236, 255, 0.38);
+  border-radius: 50%;
+  color: #74efff;
+  font: 600 0.62rem var(--font-sora);
+  letter-spacing: 0.08em;
+  box-shadow: inset 0 0 18px rgba(94, 236, 255, 0.1);
+}
+
+.world-select-brand strong {
+  display: block;
+  font: 600 0.68rem var(--font-sora);
+  letter-spacing: 0.12em;
+}
+
+.world-select-brand p,
+.world-select-coordinate {
+  margin: 0.2rem 0 0;
+  color: #7f9aa1;
+  font: 0.48rem var(--font-michroma);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.world-select-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(13rem, 0.55fr) minmax(0, 2.45fr);
+  gap: clamp(1.25rem, 3vw, 3.5rem);
+  align-items: center;
+  min-height: 0;
+  padding-block: clamp(1rem, 3vh, 2.25rem);
+}
+
+.world-select-page {
+  min-height: 100dvh;
+  color: #edfaff;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(39, 229, 255, 0.12), transparent 28rem),
+    #05070c;
+}
+
+.world-select-header--standalone {
+  max-width: 92rem;
+  margin-inline: auto;
+}
+
+.world-select-page-main {
+  width: min(100%, 92rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 5vh, 4.5rem) clamp(1rem, 4vw, 4rem);
+}
+
+.world-select-intro {
+  max-width: 22rem;
+}
+
+.world-select-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  color: #75efff;
+  font: 0.52rem var(--font-michroma);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.world-select-eyebrow span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: #75efff;
+  box-shadow: 0 0 12px #75efff;
+}
+
+.world-select-intro h1 {
+  max-width: 12ch;
+  margin: 0;
+  font: 500 clamp(2.1rem, 4vw, 4.6rem) / 0.98 var(--font-sora);
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.world-select-intro > p:last-child {
+  max-width: 31rem;
+  margin: 1.25rem 0 0;
+  color: #9ab0b7;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.world-select-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(12rem, 1fr);
+  gap: 0.72rem;
+  min-width: 0;
+  height: min(69vh, 38rem);
+}
+
+.world-select-card {
+  --world-preview: none;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  flex-direction: column;
+  grid-column: span 2;
+  border: 1px solid rgba(170, 224, 235, 0.13);
+  border-radius: 1.15rem;
+  background: rgba(10, 14, 20, 0.86);
+  transition: transform 280ms cubic-bezier(0.22, 0.75, 0.2, 1), border-color 280ms ease, box-shadow 280ms ease;
+}
+
+.world-select-card:nth-child(1),
+.world-select-card:nth-child(2) {
+  grid-column: span 3;
+  grid-row: span 1;
+}
+
+.world-select-card:nth-child(n+3) {
+  grid-column: span 2;
+  grid-row: span 1;
+}
+
+.world-select-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(127, 231, 247, 0.38);
+  box-shadow: 0 24px 65px -35px rgba(74, 221, 255, 0.4);
+}
+
+.world-select-card-preview {
+  position: relative;
+  height: 42%;
+  min-height: 7.25rem;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06), transparent 36%),
+    #0b1118;
+}
+
+.world-select-card-image {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(180deg, rgba(5, 7, 12, 0.05), rgba(5, 7, 12, 0.82)), var(--world-preview);
+  background-size: cover;
+  background-position: center;
+  transition: transform 700ms cubic-bezier(0.22, 0.75, 0.2, 1);
+}
+
+.world-select-card:hover .world-select-card-image {
+  transform: scale(1.035);
+}
+
+.world-select-card--neon .world-select-card-preview {
+  background:
+    linear-gradient(rgba(0, 245, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 245, 255, 0.07) 1px, transparent 1px),
+    radial-gradient(circle at 68% 38%, rgba(255, 0, 204, 0.5), transparent 5rem),
+    linear-gradient(135deg, #07131a 20%, #17091d 58%, #02040a);
+  background-size: 24px 24px, 24px 24px, auto, auto;
+}
+
+.world-select-card--halloween .world-select-card-preview {
+  background:
+    radial-gradient(circle at 68% 35%, #ff8a28 0 4%, transparent 5%),
+    radial-gradient(circle at 68% 35%, rgba(255, 99, 29, 0.24) 0 15%, transparent 32%),
+    linear-gradient(145deg, #17100b, #09090d 72%);
+}
+
+.world-select-card--professional .world-select-card-preview {
+  background:
+    linear-gradient(145deg, rgba(191, 220, 255, 0.1), transparent 48%),
+    linear-gradient(135deg, #151b24, #090b10);
+}
+
+.world-select-card-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image:
+    linear-gradient(rgba(180, 235, 245, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180, 235, 245, 0.1) 1px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(135deg, transparent 15%, black);
+}
+
+.world-select-card-orbit {
+  position: absolute;
+  right: 12%;
+  top: 22%;
+  width: 32%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(166, 231, 244, 0.22);
+  border-radius: 50%;
+  box-shadow: 0 0 24px rgba(94, 236, 255, 0.08);
+}
+
+.world-select-card-index,
+.world-select-card-lock {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.65rem;
+  color: rgba(219, 247, 251, 0.74);
+  font: 0.48rem var(--font-michroma);
+  letter-spacing: 0.12em;
+}
+
+.world-select-card-lock {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid rgba(219, 247, 251, 0.16);
+  border-radius: 50%;
+  background: rgba(5, 7, 12, 0.5);
+}
+
+.world-select-card-lock svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.world-select-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: clamp(0.75rem, 1.4vw, 1.15rem);
+}
+
+.world-select-card-kicker {
+  margin: 0 0 0.35rem;
+  color: #78a8b2;
+  font: 0.45rem var(--font-michroma);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.world-select-card h3 {
+  margin: 0;
+  font: 500 clamp(1.05rem, 1.5vw, 1.5rem) var(--font-sora);
+  letter-spacing: -0.035em;
+}
+
+.world-select-card-content > div > p:last-child {
+  max-width: 28rem;
+  margin: 0.42rem 0 0;
+  color: #98adb4;
+  font-size: clamp(0.72rem, 0.8vw, 0.84rem);
+  line-height: 1.45;
+}
+
+.world-select-card-button {
+  display: flex;
+  width: 100%;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid rgba(135, 227, 244, 0.18);
+  border-radius: 999px;
+  padding-inline: 0.85rem;
+  color: #c7faff;
+  background: rgba(96, 222, 244, 0.06);
+  font: 0.56rem var(--font-michroma);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.world-select-card-button:not(:disabled):hover,
+.world-select-card-button:not(:disabled):focus-visible {
+  border-color: rgba(135, 227, 244, 0.5);
+  background: rgba(96, 222, 244, 0.12);
+  outline: none;
+}
+
+.world-select-card-button:disabled {
+  color: #72878d;
+  cursor: not-allowed;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.world-select-footer {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(164, 231, 242, 0.12);
+  color: #71878d;
+  font: 0.46rem var(--font-michroma);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+body:has(.world-select-page) > footer,
+body:has(.world-select-page) #whatsapp-widget,
+body:has(.world-select-page) > .group.fixed.bottom-5 {
+  display: none !important;
+}
+
+@media (max-width: 980px) {
+  .world-select-main {
+    grid-template-columns: 1fr;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .world-select-intro {
+    max-width: 34rem;
+  }
+
+  .world-select-intro h1 {
+    max-width: 16ch;
+  }
+
+  .world-select-grid {
+    height: auto;
+  }
+}
+
+@media (max-width: 680px) {
+  .world-select-gate {
+    overflow-y: auto;
+  }
+
+  .world-select-header {
+    min-height: 4.25rem;
+  }
+
+  .world-select-coordinate {
+    display: none;
+  }
+
+  .world-select-main {
+    display: block;
+    overflow: visible;
+  }
+
+  .world-select-intro h1 {
+    font-size: clamp(2.15rem, 11vw, 3.2rem);
+  }
+
+  .world-select-intro > p:last-child {
+    margin-bottom: 1.25rem;
+  }
+
+  .world-select-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+  }
+
+  .world-select-card,
+  .world-select-card:nth-child(1),
+  .world-select-card:nth-child(2),
+  .world-select-card:nth-child(n+3) {
+    grid-column: span 1;
+  }
+
+  .world-select-card-preview {
+    height: 8.5rem;
+  }
+
+  .world-select-footer {
+    margin-top: 1rem;
+  }
+
+  .world-select-footer span:last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-select-card,
+  .world-select-gate.is-leaving {
+    transition: none;
+  }
+
+  .world-select-card:hover,
+  .world-select-card:hover .world-select-card-image {
+    transform: none;
+  }
+}

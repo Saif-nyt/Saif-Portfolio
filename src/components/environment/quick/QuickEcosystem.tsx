@@ -8,10 +8,10 @@ import { variantFromPath } from "./variant";
 import { EcosystemScene } from "./EcosystemScene";
 
 /**
- * Quick (2D) mode environment.
+ * Forest World quick environment.
  *
  * The shared environment only mounts after the visitor explicitly chooses
- * the 2D portfolio, so Explore mode keeps its client-only Three.js world
+ * Forest World, so Explore mode keeps its client-only 3D World
  * untouched. The home page runs the scroll-driven, multi-layer jungle
  * journey; every other quick route keeps the single photographic backdrop.
  * No WebGL, no layout shift.
@@ -20,7 +20,11 @@ export function QuickEcosystem() {
   const [mode] = useGameMode();
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
-  const active = mode === "quick" && !isAdmin;
+  const active =
+    mode === "quick" &&
+    !isAdmin &&
+    pathname !== "/neon" &&
+    pathname !== "/worlds";
   const onJourney = active && pathname === "/";
 
   useEffect(() => {

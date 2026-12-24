@@ -9,6 +9,22 @@ services, skills, process steps, settings (avatar/capabilities) and images. The 
 plain HTTP (curl-able) and the same codebase is meant to be deployed so it is available
 online.
 
+## Official portfolio worlds
+
+The portfolio architecture recognizes these official worlds:
+
+1. **Forest World** — existing cinematic portfolio environment.
+2. **Neon World** — existing futuristic neon-themed experience.
+3. **Halloween World** — planned Halloween-themed experience.
+4. **Professional World** — planned career-focused experience for recruiters, employers,
+   and freelance clients.
+5. **3D World** — existing immersive Three.js experience.
+
+World implementations and styles must remain isolated. Shared content, APIs, authentication,
+contact handling, project data, and navigation infrastructure remain reusable. Professional
+World implementation is documentation-only for now and must not invent experience, achievements,
+credentials, metrics, or resume details.
+
 ## Stack
 
 - **Next.js 16.4** (App Router) with `cacheComponents` + Partial Prefetching + React Compiler
@@ -127,7 +143,7 @@ completely separate from the public content APIs and the demo `/dashboard` page.
   Overview recent activity links directly to `/admin/inbox?open=<id>`.
 - Visual tokens live in `src/app/admin/admin.css` (`#0B1110` background, `#101A17` sidebar,
   `#17231F` cards, `#36C9A0` accent, `#F2F5F3` text, `#9BAAA3` secondary text,
-  `rgba(255,255,255,0.08)` borders). Public portfolio chrome and the 2D/3D worlds are not
+  `rgba(255,255,255,0.08)` borders). Public portfolio chrome and the Forest World/3D World environments are not
   mounted or shown on admin routes.
 
 ### Database configuration
@@ -250,10 +266,10 @@ registration and no signup route.
     preservation, deep-link drawer, archived search, and mobile `390×844` drawer/cards/
     status action with no horizontal overflow. Desktop `1440×900` and mobile console
     showed zero console/page errors.
-  - Public portfolio regression **13/13**: 2D quick home Living Forest journey reload,
+  - Public portfolio regression **13/13**: Forest World quick home Living Forest journey reload,
     quick routes (`/about`, `/services`, `/work`, `/insights`, `/contact`), contact
     `sourcePath`, existing `/dashboard`, first-visit 3D Explore world and `/contact`,
-    and admin routes staying free of the 2D/3D worlds.
+    and admin routes staying free of the Forest World/3D World environments.
   - Provisioning script: `--hash-only`, DB upsert/rotation with bcrypt, short-password
     rejection, and login with a DB-provisioned account against a clean database.
   - Failure paths: with an invalid Resend key the submission still saved and the visitor
@@ -370,7 +386,7 @@ broken image.
 
 **Project screenshots:** optimised 16:10 hero crops live in `public/projects/` and are
 referenced as `/projects/<slug>.png` (the full-page captures in `projectsphoto/` are the
-source material). Set `liveUrl` — and optionally `githubUrl` — on the project; the 2D
+source material). Set `liveUrl` — and optionally `githubUrl` — on the project; the Forest World
 cards/case study and the 3D Vault exhibit all read the same `data/projects.json` entry.
 
 **CV:** no PDF is hosted yet. `src/components/contact/DownloadCv.tsx` shows an honest
@@ -496,7 +512,7 @@ generated at request time and return a real **404** status with the themed
     the Forest Guardian — a licensed photographic stag cut-out integrated as a
     lit 2.5D billboard with breathing, pointer head-tracking, a slow bow,
     acknowledgement rim pulse, ground contact shadow and tap/cue acknowledgement.
-  - **Audio (2D world only):** the bottom-left dock has a sound toggle (on by
+  - **Audio (Forest World only):** the bottom-left dock has a sound toggle (on by
     default; one click mutes/unmutes) and volume slider, session-persisted.
     It plays *Forest Sounds | Woodland Ambience, Bird Song* by **The Guild of
     Ambience** (`xNN7iTA57jM`) through the **official YouTube IFrame player**
@@ -507,7 +523,7 @@ generated at request time and return a real **404** status with the themed
     existing 100 % Web Audio synthesiser (wind, leaves, forest bed, waterfall,
     lantern fire, quiet original pad, birds, splashes, chimes — scene-mixed for
     the seven chapters) fades in automatically as the fallback. The player and
-    its host are paused/removed when the 2D world unmounts, the light theme is
+    its host are paused/removed when Forest World unmounts, the light theme is
     active, or the visitor switches to the 3D Explore world — Explore keeps its
     own separate soundscape.
   - **Performance/accessibility:** one render loop (rAF, paused for hidden tabs
