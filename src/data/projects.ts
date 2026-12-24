@@ -13,4 +13,5 @@ export const PROJECT_KIND_LABELS = {
   actual: "Actual Work",
   concept: "Concept Project",
   demo: "Demo",
+  personal: "Personal Project",
 } as const;

@@ -20,10 +20,10 @@ export interface ProjectSection {
 }
 
 /** How honest framing of a project: real client work, concept, or demo. */
-export type ProjectKind = "actual" | "concept" | "demo";
+export type ProjectKind = "actual" | "concept" | "demo" | "personal";
 
 /** Runtime list mirroring ProjectKind — used by API validation. */
-export const PROJECT_KIND_IDS = ["actual", "concept", "demo"] as const satisfies readonly ProjectKind[];
+export const PROJECT_KIND_IDS = ["actual", "concept", "demo", "personal"] as const satisfies readonly ProjectKind[];
 
 export interface Project {
   slug: string;
