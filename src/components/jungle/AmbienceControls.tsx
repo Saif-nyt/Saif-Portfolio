@@ -41,11 +41,8 @@ export function AmbienceControls() {
     if (document.documentElement.dataset.theme !== "light") {
       ambientAudio.prepareFilm();
     }
-    // No background YouTube load on page load: the paused player is warmed
-    // only when the visitor shows intent (hover/focus/touch on the sound
-    // button) or on their first gesture through startEngine(). This keeps
-    // Forest World's own asset load and hero animation free of third-party
-    // network/main-thread work.
+    // The player remains paused while warming. Additional intent handlers
+    // ensure the iframe is ready before a dock interaction or first gesture.
     const prepared = () => {
       if (document.documentElement.dataset.theme === "light") return;
       if (!ambientAudio.getSnapshot().enabled) return;
