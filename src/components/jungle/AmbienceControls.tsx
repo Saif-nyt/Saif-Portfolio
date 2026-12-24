@@ -21,7 +21,7 @@ const SERVER_SNAPSHOT: AmbientAudioSnapshot = {
  * playback, so the first pointerdown / key press anywhere outside the dock
  * starts the forest film audio automatically. Clicking the sound button before
  * that mutes instead. The dock keeps the player paused until a gesture and
- * suspends all sound when the 2D world unmounts or the light theme is active.
+ * suspends all sound when Forest World unmounts or the light theme is active.
  */
 export function AmbienceControls() {
   const snap = useSyncExternalStore(
@@ -36,10 +36,15 @@ export function AmbienceControls() {
   /* Restore session choice, warm on dock intent, suspend in light. */
   useEffect(() => {
     ambientAudio.restoreSession();
+    // Warm Forest World audio without starting it. Browsers will start the
+    // armed default-on ambience on the visitor's first interaction.
+    if (document.documentElement.dataset.theme !== "light") {
+      ambientAudio.prepareFilm();
+    }
     // No background YouTube load on page load: the paused player is warmed
     // only when the visitor shows intent (hover/focus/touch on the sound
     // button) or on their first gesture through startEngine(). This keeps
-    // the 2D world's own asset load and hero animation free of third-party
+    // Forest World's own asset load and hero animation free of third-party
     // network/main-thread work.
     const prepared = () => {
       if (document.documentElement.dataset.theme === "light") return;
@@ -54,14 +59,14 @@ export function AmbienceControls() {
       btn?.removeEventListener("pointerenter", prepared);
       btn?.removeEventListener("focus", prepared);
       btn?.removeEventListener("touchstart", prepared);
-      // Leaving the 2D world (3D Explore / another route): stop and remove the
-      // player completely so the 2D ambience never sounds in the 3D world.
+      // Leaving Forest World (3D World / another route): stop and remove the
+      // player completely so Forest World ambience never sounds in 3D World.
       ambientAudio.suspend();
       ambientAudio.teardownFilm();
     };
   }, []);
 
-  /* Light theme has no dock: silence the 2D ambience and remove the player. */
+  /* Light theme has no dock: silence Forest World ambience and remove the player. */
   const wasLightRef = useRef(light);
   useEffect(() => {
     if (light) {

@@ -4,9 +4,9 @@ import type { JourneySceneId } from "./forestScenes";
 import { forestWorld, type WorldEvent } from "./world";
 
 /**
- * Optional nature soundscape for the 2D Living Forest.
+ * Optional nature soundscape for the Forest World Living Forest journey.
  *
- * Primary source (2D world only): the official YouTube embed of The Guild of
+ * Primary source (Forest World only): the official YouTube embed of The Guild of
  * Ambience's "Forest Sounds | Woodland Ambience, Bird Song" (video
  * `xNN7iTA57jM`). We never download or re-host the copyrighted recording — a
  * clipped, off-screen YouTube IFrame player streams it after the visitor's
@@ -80,7 +80,6 @@ const SCENE_MIX: Record<JourneySceneId, Mix> = {
   sanctuary: { forest: 0.68, water: 0.12, temple: 0.5, pad: 0.42, birds: 0.7 },
 };
 
-const SESSION_ON = "lf:audio-on";
 const SESSION_VOL = "lf:audio-vol";
 
 export interface AmbientAudioSnapshot {
@@ -171,15 +170,10 @@ export class AmbientAudioEngine {
       const volRaw = window.sessionStorage.getItem(SESSION_VOL);
       const vol = volRaw !== null ? Number.parseFloat(volRaw) : 0.65;
       if (Number.isFinite(vol)) this.publish({ volume: Math.min(1, Math.max(0, vol)) });
-      // Sound is on by default; only an explicit mute ("0") persists as off.
-      const storedOff = window.sessionStorage.getItem(SESSION_ON) === "0";
-      if (storedOff) {
-        this.publish({ enabled: false, armed: false, source: "idle" });
-      } else {
-        // Enabled but waiting for the first user gesture (browsers require an
-        // interaction before audible playback can begin).
-        this.publish({ enabled: true, armed: true, source: "idle" });
-      }
+      // Forest World is on by default on every website entry. Browsers require
+      // a user gesture before audible playback, so keep it armed until the
+      // visitor's first interaction.
+      this.publish({ enabled: true, armed: true, source: "idle" });
     } catch {
       /* storage blocked — default sound-on intent remains armed */
     }
@@ -189,7 +183,6 @@ export class AmbientAudioEngine {
   setEnabled(on: boolean): void {
     this.restoreSession();
     try {
-      window.sessionStorage.setItem(SESSION_ON, on ? "1" : "0");
       if (on) window.sessionStorage.setItem(SESSION_VOL, String(this.snapshot.volume));
     } catch {
       /* ignore */
@@ -475,9 +468,9 @@ export class AmbientAudioEngine {
 
   /**
    * Pause every sound source without changing the visitor's on/off choice.
-   * Used when the 2D world unmounts (navigating to another route) or when the
+   * Used when Forest World unmounts (navigating to another route) or when the
    * light theme hides the controls, so audio is never left playing without a
-   * visible mute button. Returning to the dark 2D world re-arms the default.
+   * visible mute button. Returning to dark Forest World re-arms the default.
    */
   suspend(): void {
     this.filmWanted = false;
@@ -513,8 +506,8 @@ export class AmbientAudioEngine {
 
   /**
    * Destroy the YouTube player and remove its host entirely. Called when the
-   * 2D world unmounts (switching to the 3D Explore world or another route) or
-   * when the light theme hides the 2D dock — so the 2D ambience never lingers
+   * Forest World unmounts (switching to 3D World or another route) or
+   * when the light theme hides the Forest World dock — so the ambience never lingers
    * in the 3D world, which keeps its own separate soundscape.
    */
   teardownFilm(): void {
