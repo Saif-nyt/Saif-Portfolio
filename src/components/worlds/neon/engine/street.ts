@@ -12,11 +12,13 @@ import {
   createSignTexture,
   type NeonFonts,
 } from "./textures";
+import type { NeonColliderKind, NeonColliderSpec } from "./navigation";
 
 const WET_LIGHT_COUNT = 16;
 
 export interface NeonStreetHandles {
   group: THREE.Group;
+  colliders: NeonColliderSpec[];
   update: (
     time: number,
     cameraPosition: THREE.Vector3,
@@ -242,6 +244,33 @@ export function buildNeonStreet(options: {
   group.name = "neon-street";
   const rng = createNeonRng(55102);
   const glowTexture = createRadialGlowTexture();
+  const colliders: NeonColliderSpec[] = [];
+  let colliderSeq = 0;
+  const addCollider = (
+    kind: NeonColliderKind,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    rotY = 0,
+    label = "",
+  ) => {
+    colliderSeq += 1;
+    colliders.push({
+      id: `street-${kind}-${colliderSeq}`,
+      kind,
+      x,
+      y,
+      z,
+      w,
+      h,
+      d,
+      rotY,
+      label,
+    });
+  };
 
   /* --------------------------------------------------------- wet ground */
 
@@ -301,7 +330,7 @@ export function buildNeonStreet(options: {
   const rampGeo = makeSlopedPlane(
     NEON_ROUTE.deckStartZ,
     NEON_ROUTE.deckFullZ,
-    31,
+    34,
     18,
     deckHeightAt,
   );
@@ -318,23 +347,38 @@ export function buildNeonStreet(options: {
   const deck = new THREE.Mesh(deckGeo, wetMaterial);
   deck.name = "neon-observation-deck";
   group.add(deck);
-  // Dark structural slab beneath the deck.
+  // Dark structural slab beneath the raised deck only: its top sits just
+  // below the walking surface and it never overhangs the ground approach or
+  // protrudes through the ramp/deck floor.
   const deckBodyMat = new THREE.MeshStandardMaterial({
     color: 0x060b14,
     roughness: 0.6,
     metalness: 0.5,
   });
+  const deckSlabThickness = 0.72;
+  const deckSlabLength = NEON_ROUTE.deckFullZ - NEON_ROUTE.deckEndZ;
   const deckBody = new THREE.Mesh(
-    new THREE.BoxGeometry(34, NEON_ROUTE.deckHeight, 220),
+    new THREE.BoxGeometry(34, deckSlabThickness, deckSlabLength),
     deckBodyMat,
   );
   deckBody.position.set(
     0,
-    NEON_ROUTE.deckHeight - 0.12,
+    NEON_ROUTE.deckHeight - 0.045 - deckSlabThickness / 2,
     (NEON_ROUTE.deckFullZ + NEON_ROUTE.deckEndZ) / 2,
   );
+  deckBody.name = "neon-deck-slab";
   group.add(deckBody);
-
+  addCollider(
+    "structure",
+    0,
+    deckBody.position.y,
+    deckBody.position.z,
+    34,
+    deckSlabThickness,
+    deckSlabLength,
+    0,
+    "raised deck structural slab",
+  );
   /* --------------------------------------------------------- curbs/rails */
 
   const trimGeos: THREE.BufferGeometry[] = [];
@@ -370,6 +414,7 @@ export function buildNeonStreet(options: {
   // Curbs along the street up to the deck ramp.
   for (const side of [-1, 1] as const) {
     addTrimBox(side * 9.1, 0.08, -244, 0.32, 0.17, 600);
+    addCollider("curb", side * 9.1, 0.08, -244, 0.32, 0.17, 600, 0, "street curb");
     // Curb accent seams.
     for (let z = 40; z > -545; z -= 34) {
       const accent = Math.round((z + 600) / 34) % 3;
@@ -382,20 +427,25 @@ export function buildNeonStreet(options: {
     for (let z = NEON_ROUTE.deckStartZ; z >= NEON_ROUTE.deckEndZ - 2; z -= 5.2) {
       const baseY = deckHeightAt(z);
       addTrimBox(side * 16.2, baseY + 0.62, z, 0.18, 1.24, 0.18);
+      addCollider("railing", side * 16.2, baseY + 0.62, z, 0.18, 1.24, 0.18, 0, "deck/ramp railing post");
     }
     // Ramp handrail follows the slope in short segments.
     for (let z = NEON_ROUTE.deckStartZ; z > NEON_ROUTE.deckFullZ; z -= 4) {
       const y = deckHeightAt(z);
       addTrimBox(side * 16.2, y + 1.05, z - 2, 0.14, 0.14, 4.1);
       addStripBox(stripCyan, side * 16.2, y + 0.88, z - 2, 0.1, 0.08, 3.8);
+      addCollider("railing", side * 16.2, y + 1.0, z - 2, 0.18, 0.52, 4.15, 0, "ramp handrail");
     }
     addStripBox(stripCyan, side * 16.2, NEON_ROUTE.deckHeight + 1.08, -640, 0.12, 0.12, 96);
+    addCollider("railing", side * 16.2, NEON_ROUTE.deckHeight + 0.98, -640, 0.18, 0.42, 96, 0, "observation deck side rail");
   }
   // Rear rail across the overlook.
   addTrimBox(0, NEON_ROUTE.deckHeight + 0.9, NEON_ROUTE.deckEndZ - 2, 32.4, 0.14, 0.14);
   addStripBox(stripCyan, 0, NEON_ROUTE.deckHeight + 0.75, NEON_ROUTE.deckEndZ - 2, 32, 0.08, 0.1);
+  addCollider("railing", 0, NEON_ROUTE.deckHeight + 0.86, NEON_ROUTE.deckEndZ - 2, 32.4, 0.44, 0.18, 0, "overlook rear rail");
   for (let x = -16; x <= 16; x += 4) {
     addTrimBox(x, NEON_ROUTE.deckHeight + 0.45, NEON_ROUTE.deckEndZ - 2, 0.16, 1.2, 0.16);
+    addCollider("railing", x, NEON_ROUTE.deckHeight + 0.45, NEON_ROUTE.deckEndZ - 2, 0.16, 1.2, 0.16, 0, "overlook rear rail post");
   }
 
   /* -------------------------------------------------------- streetlights */
@@ -436,6 +486,7 @@ export function buildNeonStreet(options: {
       // Poles / arms are dark silhouettes, more visible in foreground.
       addTrimBox(lamp.x, height / 2, lamp.z, 0.18, height, 0.18);
       addTrimBox(lamp.x - side * 0.75, height - 0.18, lamp.z, 1.5, 0.12, 0.14);
+      addCollider("street-furniture", lamp.x, height / 2, lamp.z, 0.2, height, 0.2, 0, "streetlight pole");
     }
     // Emissive lamp head.
     const list = lamp.accent === NEON_HEX.magenta ? stripMagenta : lamp.accent === NEON_HEX.blue ? stripBlue : stripCyan;
@@ -463,6 +514,7 @@ export function buildNeonStreet(options: {
     const z = kiosk.z;
     addTrimBox(kiosk.x, 1.25, z, 1.9, 2.5, 1.1);
     addTrimBox(kiosk.x, 2.55, z, 2.15, 0.16, 1.3);
+    addCollider("street-furniture", kiosk.x, 1.3, z, 2.15, 2.6, 1.3, 0, "street kiosk");
     const signTex = createSignTexture(kiosk.text, kiosk.accent, {
       sub: kiosk.sub,
       width: 512,
@@ -505,6 +557,7 @@ export function buildNeonStreet(options: {
       const x = side * 9.55;
       addTrimBox(x, 0.48, z, 0.16, 0.96, 0.16);
       addStripBox(stripCyan, x, 0.98, z, 0.13, 0.08, 0.13);
+      addCollider("street-furniture", x, 0.48, z, 0.16, 0.96, 0.16, 0, "sidewalk bollard");
     }
   }
 
@@ -555,6 +608,7 @@ export function buildNeonStreet(options: {
 
   return {
     group,
+    colliders,
     update: (time, cameraPosition, fogColor, fogDensity) => {
       wetMaterial.uniforms.uTime.value = time;
       wetMaterial.uniforms.uFogColor.value.copy(fogColor);

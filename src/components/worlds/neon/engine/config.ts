@@ -3,7 +3,18 @@
  *
  * All geometry, textures and lighting for Neon World are procedural; the
  * world is isolated under `src/components/worlds/neon/` and `neon-world.css`.
+ * Route geometry, walkable surfaces and collision math live in navigation.ts.
  */
+
+import { progressFromRouteZ } from "./navigation";
+
+export {
+  NEON_ROUTE,
+  smoothstep,
+  deckHeightAt,
+  routeZFromProgress,
+  progressFromRouteZ,
+} from "./navigation";
 
 export const NEON_PALETTE = {
   bg: "#050711",
@@ -96,31 +107,8 @@ export const NEON_DISTRICTS: readonly NeonDistrictConfig[] = [
 
 export const DISTRICT_COUNT = NEON_DISTRICTS.length;
 
-export const NEON_ROUTE = {
-  startZ: 10,
-  endZ: -638,
-  eyeHeight: 1.72,
-  deckStartZ: -548,
-  deckFullZ: -592,
-  deckHeight: 3.2,
-  deckEndZ: -684,
-  streetHalfWidth: 9,
-  sidewalkWidth: 3.4,
-} as const;
-
 /** Equal scroll slices per district along the single continuous route. */
 export const DISTRICT_PROGRESS = 1 / DISTRICT_COUNT;
-
-export function routeZFromProgress(progress: number): number {
-  const p = Math.max(0, Math.min(1, progress));
-  return NEON_ROUTE.startZ + (NEON_ROUTE.endZ - NEON_ROUTE.startZ) * p;
-}
-
-export function progressFromRouteZ(z: number): number {
-  return (
-    (z - NEON_ROUTE.startZ) / (NEON_ROUTE.endZ - NEON_ROUTE.startZ)
-  );
-}
 
 export function districtIndexFromProgress(progress: number): number {
   const p = Math.max(0, Math.min(0.999999, progress));
@@ -129,21 +117,6 @@ export function districtIndexFromProgress(progress: number): number {
 
 export function districtFromProgress(progress: number): NeonDistrictId {
   return NEON_DISTRICTS[districtIndexFromProgress(progress)].id;
-}
-
-export function smoothstep(a: number, b: number, x: number): number {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
-
-/** Raised observation deck height at a given world Z (0 before the ramp). */
-export function deckHeightAt(z: number): number {
-  if (z >= NEON_ROUTE.deckStartZ) return 0;
-  if (z <= NEON_ROUTE.deckFullZ) return NEON_ROUTE.deckHeight;
-  return (
-    NEON_ROUTE.deckHeight *
-    smoothstep(NEON_ROUTE.deckFullZ, NEON_ROUTE.deckStartZ, z)
-  );
 }
 
 export function districtForZ(z: number): NeonDistrictId {

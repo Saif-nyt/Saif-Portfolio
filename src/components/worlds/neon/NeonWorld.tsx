@@ -185,6 +185,9 @@ export function NeonWorld({
         }
         handle = created;
         engineRef.current = created;
+        // Read-only QA hook for inspecting the validated walk pose/colliders.
+        (canvas as HTMLCanvasElement & { __neonDebug?: () => unknown }).__neonDebug =
+          () => created.getDebugState();
         created.setProgress(progressRef.current, true);
         created.setReducedMotion(reducedRef.current);
       })
@@ -196,6 +199,7 @@ export function NeonWorld({
       cancelled = true;
       handle?.dispose();
       engineRef.current = null;
+      delete (canvas as HTMLCanvasElement & { __neonDebug?: () => unknown }).__neonDebug;
       delete document.documentElement.dataset.neonReady;
     };
   }, [projects, activateProject]);

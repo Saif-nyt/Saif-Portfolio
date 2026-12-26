@@ -20,6 +20,7 @@ import {
   type FacadeMaterials,
   type NeonFonts,
 } from "./textures";
+import type { NeonColliderKind, NeonColliderSpec } from "./navigation";
 
 const WINDOW_TILE = 24; // metres represented by one facade texture repeat
 
@@ -42,9 +43,22 @@ interface ScreenEntry {
 export interface NeonCityHandles {
   group: THREE.Group;
   projectScreens: THREE.Mesh[];
+  colliders: NeonColliderSpec[];
   update: (time: number, camera: THREE.Camera) => void;
   setActiveProject?: (slug: string | null) => void;
 }
+
+type AddCityCollider = (
+  kind: NeonColliderKind,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  rotY?: number,
+  label?: string,
+) => void;
 
 function tileBoxUV(geometry: THREE.BoxGeometry, offsetU: number, offsetV: number): void {
   const pos = geometry.attributes.position as THREE.BufferAttribute;
@@ -214,6 +228,8 @@ function addBillboard(
   accent: number,
   glowTexture: THREE.Texture,
   scanTexture?: THREE.Texture,
+  addCollider?: AddCityCollider,
+  colliderLabel?: string,
 ): { mesh: THREE.Mesh; overlay?: THREE.Mesh; glow: THREE.Sprite } {
   const housing = new THREE.Mesh(
     makePlainBox(0, 0, -0.3, width + 0.9, height + 0.9, 0.55),
@@ -226,6 +242,18 @@ function addBillboard(
   housing.position.set(x, y, z);
   housing.rotation.y = rotationY;
   group.add(housing);
+  // Housing is solid; the translucent scanline overlay is decorative.
+  addCollider?.(
+    "structure",
+    x - 0.3 * Math.sin(rotationY),
+    y,
+    z - 0.3 * Math.cos(rotationY),
+    width + 0.9,
+    height + 0.9,
+    0.55,
+    rotationY,
+    colliderLabel ?? "billboard housing",
+  );
 
   const rim = new THREE.Mesh(
     new THREE.PlaneGeometry(width + 1.15, height + 1.15),
@@ -372,6 +400,25 @@ export function buildNeonCity(options: {
   const group = new THREE.Group();
   group.name = "neon-city";
   const rng = createNeonRng(88021);
+  const colliders: NeonColliderSpec[] = [];
+  let colliderSeq = 0;
+  const addCollider: AddCityCollider = (
+    kind, x, y, z, w, h, d, rotY = 0, label = "",
+  ) => {
+    colliderSeq += 1;
+    colliders.push({
+      id: `city-${kind}-${colliderSeq}`,
+      kind,
+      x,
+      y,
+      z,
+      w,
+      h,
+      d,
+      rotY,
+      label,
+    });
+  };
   const strips = createStripMaterials();
   const glowTexture = createRadialGlowTexture();
   const scanTexture = createScanlineTexture();
@@ -433,6 +480,7 @@ export function buildNeonCity(options: {
         style,
         makeTiledBox(centerX, height / 2, centerZ, width, height, depth, offsetU, offsetV),
       );
+      addCollider("building", centerX, height / 2, centerZ, width, height, depth, 0, "street frontage tower");
 
       // Podium / storefront base that meets the pavement.
       const podiumH = 4.2 + rng() * 3.2;
@@ -450,6 +498,17 @@ export function buildNeonCity(options: {
           rng() * 10,
           rng() * 10,
         ),
+      );
+      addCollider(
+        "building",
+        side * (frontage + 1.1),
+        podiumH / 2,
+        centerZ,
+        2.4,
+        podiumH,
+        podiumDepth,
+        0,
+        "street podium",
       );
       mergeInto(
         trimGeos,
@@ -594,6 +653,7 @@ export function buildNeonCity(options: {
         rng() < 0.58 ? "glass" : rng() < 0.8 ? "office" : "grid",
         makeTiledBox(x, h / 2, z - d / 2, w, h, d, rng() * 12, rng() * 12),
       );
+      addCollider("building", x, h / 2, z - d / 2, w, h, d, 0, "second-row tower");
       if (rng() < 0.38) {
         mergeInto(
           trimGeos,
@@ -628,6 +688,7 @@ export function buildNeonCity(options: {
       "far",
       makeTiledBox(x, h / 2, z, w, h, d, rng() * 12, rng() * 12),
     );
+    addCollider("building", x, h / 2, z, w, h, d, 0, "distant skyline tower");
     if (rng() < 0.24) {
       mergeInto(
         trimGeos,
@@ -647,6 +708,7 @@ export function buildNeonCity(options: {
       "far",
       makeTiledBox(sx, sh / 2, sz, sw, sh, sw, 2.3, 1.1),
     );
+    addCollider("building", sx, sh / 2, sz, sw, sh, sw, 0, "supertall anchor");
     mergeInto(trimGeos, "trim", makePlainBox(sx, sh + 26, sz, 0.5, 52, 0.5));
   }
   // Side horizons beyond the immediate blocks.
@@ -662,6 +724,7 @@ export function buildNeonCity(options: {
         "far",
         makeTiledBox(x, h / 2, z, w, h, d, rng() * 12, rng() * 12),
       );
+      addCollider("building", x, h / 2, z, w, h, d, 0, "side horizon tower");
     }
   }
 
@@ -692,18 +755,23 @@ export function buildNeonCity(options: {
     NEON_HEX.cyan,
     glowTexture,
     scanTexture,
+    addCollider,
+    "SAIFUL ISLAM hero billboard",
   );
   hero.mesh.name = "neon-hero-billboard";
   // Steel supports tying the billboard into the right-hand tower.
   for (const supportY of [11.0, 16.6]) {
     const support = new THREE.Mesh(
-      makePlainBox(12.6, supportY, -29.6, 7.2, 0.26, 0.4),
+      new THREE.BoxGeometry(7.2, 0.26, 0.4),
       darkTrim,
     );
+    support.position.set(12.6, supportY, -29.6);
     support.rotation.y = -0.2;
     group.add(support);
+    addCollider("structure", 12.6, supportY, -29.6, 7.2, 0.26, 0.4, -0.2, "hero billboard support");
   }
-  // Entrance vertical blade signs + street-level signs.
+  // Entrance vertical blade signs + street-level signs. These translucent
+  // projected signs are intentionally decorative (non-solid).
   const signSpecs: Array<{
     text: string;
     vertical?: boolean;
@@ -846,6 +914,7 @@ export function buildNeonCity(options: {
   ];
   totemPositions.forEach(([x, y, z, color]) => {
     mergeInto(trimGeos, "trim", makePlainBox(x, y, z, 1.5, 5.4, 0.6));
+    addCollider("pillar", x, y, z, 1.5, 5.4, 0.6, 0, "public data totem");
     addEmissiveBox(x, y + 0.3, z + 0.32, 1.05, 3.8, 0.06);
     void color;
   });
@@ -872,6 +941,8 @@ export function buildNeonCity(options: {
     NEON_HEX.blue,
     glowTexture,
     scanTexture,
+    addCollider,
+    "Digital District info display",
   );
   const infoTexture2 = createInfoScreenTexture(
     "Open Network",
@@ -896,6 +967,8 @@ export function buildNeonCity(options: {
     NEON_HEX.cyan,
     glowTexture,
     scanTexture,
+    addCollider,
+    "Open Network info display",
   );
 
   // Elevated pedestrian skybridge across the plaza.
@@ -903,8 +976,10 @@ export function buildNeonCity(options: {
   const bridgeMat = deepGlass;
   const bridge = new THREE.Mesh(makePlainBox(0, 12.9, bridgeZ, 48, 2.2, 4.4), bridgeMat);
   group.add(bridge);
+  addCollider("structure", 0, 12.9, bridgeZ, 48, 2.2, 4.4, 0, "Digital skybridge");
   const bridgeDeck = new THREE.Mesh(makePlainBox(0, 11.7, bridgeZ, 48, 0.35, 4.8), darkTrim);
   group.add(bridgeDeck);
+  addCollider("structure", 0, 11.7, bridgeZ, 48, 0.35, 4.8, 0, "Digital skybridge deck");
   for (const side of [-1, 1] as const) {
     addEmissiveBox(side * 10.6, 12.9, bridgeZ, 0.55, 1.5, 4.2);
     addEmissiveBox(0, 12.95, bridgeZ - 2.23, 46, 0.16, 0.08);
@@ -912,6 +987,7 @@ export function buildNeonCity(options: {
   for (const px of [-11.8, 11.8]) {
     const pillar = new THREE.Mesh(makePlainBox(px, 5.85, bridgeZ, 1.1, 11.7, 1.1), darkTrim);
     group.add(pillar);
+    addCollider("pillar", px, 5.85, bridgeZ, 1.1, 11.7, 1.1, 0, "skybridge pillar");
   }
   const bridgeGlow = new THREE.Mesh(
     new THREE.PlaneGeometry(46, 2.4),
@@ -954,6 +1030,7 @@ export function buildNeonCity(options: {
           rng() * 10,
         ),
       );
+      addCollider("structure", side * 11.1, 4.7, z, 2.3, 9.4, 3.7, 0, "server rack wall");
       mergeInto(
         trimGeos,
         "trim",
@@ -969,11 +1046,25 @@ export function buildNeonCity(options: {
       pipe.rotateX(Math.PI / 2);
       pipe.translate(side * (9.4 + (pipeY - 8.6) * 0.4), pipeY, -318);
       mergeInto(trimGeos, "trim", pipe);
+      addCollider(
+        "structure",
+        side * (9.4 + (pipeY - 8.6) * 0.4),
+        pipeY,
+        -318,
+        0.46,
+        0.46,
+        118,
+        0,
+        "coolant conduit",
+      );
     }
     // Overhead crossbeams every 16 metres.
     for (let z = -270; z > -370; z -= 16) {
       mergeInto(trimGeos, "trim", makePlainBox(0, 12.2, z, 22, 0.55, 0.7));
       addEmissiveBox(0, 11.86, z, 18, 0.12, 0.18);
+      if (side === -1) {
+        addCollider("structure", 0, 12.2, z, 22, 0.55, 0.7, 0, "tech corridor crossbeam");
+      }
     }
   }
   // Core gateway arch at the end of the technology corridor.
@@ -984,10 +1075,13 @@ export function buildNeonCity(options: {
       deepGlass,
     );
     group.add(pylon);
+    addCollider("pillar", side * 7.6, 9.2, archZ, 2.2, 18.4, 2.4, 0, "Core gateway pylon");
     addEmissiveBox(side * 7.6, 9.3, archZ + 1.22, 0.32, 15.6, 0.1);
   }
   const archBeam = new THREE.Mesh(makePlainBox(0, 18.4, archZ, 17.4, 1.8, 2.6), deepGlass);
   group.add(archBeam);
+  addCollider("structure", 0, 18.4, archZ, 17.4, 1.8, 2.6, 0, "Core gateway lintel");
+  // The core rings are animated light projections (decorative, non-solid).
   addEmissiveBox(0, 17.48, archZ + 1.32, 14.5, 0.18, 0.12);
   const coreRing = new THREE.Mesh(
     new THREE.TorusGeometry(5.4, 0.14, 8, 64),
@@ -1025,8 +1119,10 @@ export function buildNeonCity(options: {
   const innBridgeZ = -454;
   const innBridge = new THREE.Mesh(makePlainBox(0, 14.8, innBridgeZ, 38, 1.8, 4), deepGlass);
   group.add(innBridge);
+  addCollider("structure", 0, 14.8, innBridgeZ, 38, 1.8, 4, 0, "Innovation skybridge");
   const innBridgeDeck = new THREE.Mesh(makePlainBox(0, 13.8, innBridgeZ, 38, 0.32, 4.3), darkTrim);
   group.add(innBridgeDeck);
+  addCollider("structure", 0, 13.8, innBridgeZ, 38, 0.32, 4.3, 0, "Innovation skybridge deck");
   for (const side of [-1, 1] as const) {
     addEmissiveBox(side * 10.2, 14.8, innBridgeZ, 0.45, 1.15, 3.8);
     addEmissiveBox(0, 14.86, innBridgeZ - 2.03, 36, 0.14, 0.08);
@@ -1034,6 +1130,7 @@ export function buildNeonCity(options: {
   for (const px of [-11.4, 11.4]) {
     const pillar = new THREE.Mesh(makePlainBox(px, 6.9, innBridgeZ, 1, 13.8, 1), darkTrim);
     group.add(pillar);
+    addCollider("pillar", px, 6.9, innBridgeZ, 1, 13.8, 1, 0, "Innovation skybridge pillar");
   }
 
   // Project screens — each displays real project data and screenshot.
@@ -1073,6 +1170,8 @@ export function buildNeonCity(options: {
       slide.hex,
       glowTexture,
       scanTexture,
+      addCollider,
+      `project display ${project.slug}`,
     );
     billboard.mesh.name = `neon-project-screen-${project.slug}`;
     billboard.mesh.userData.projectSlug = project.slug;
@@ -1092,9 +1191,21 @@ export function buildNeonCity(options: {
       darkTrim,
     );
     group.add(arm);
+    addCollider("structure", (armStart + armEnd) / 2, slide.y, slide.z - 0.3, Math.abs(armEnd - armStart), 0.36, 0.5, 0, "project display arm");
     const lowerArm = arm.clone();
     lowerArm.position.y = slide.y - slide.h * 0.33;
     group.add(lowerArm);
+    addCollider(
+      "structure",
+      (armStart + armEnd) / 2,
+      slide.y - slide.h * 0.33,
+      slide.z - 0.3,
+      Math.abs(armEnd - armStart),
+      0.36,
+      0.5,
+      0,
+      "project display lower arm",
+    );
   });
 
   // Load real project screenshots asynchronously and redraw the displays.
@@ -1126,11 +1237,13 @@ export function buildNeonCity(options: {
   const towerH = NEON_COMM_TOWER.height;
   // Communications spire tower and satellite dish.
   addTower(trimGeos, rng, towerX, towerZ, deckY, 3.3, 3.3, towerH);
+  addCollider("structure", towerX, deckY + towerH / 2, towerZ, 3.4, towerH, 3.4, 0, "communications spire");
   const towerBase = new THREE.Mesh(
     makePlainBox(towerX, deckY + 1.5, towerZ, 9.5, 3, 9.5),
     deepGlass,
   );
   group.add(towerBase);
+  addCollider("structure", towerX, deckY + 1.5, towerZ, 9.5, 3, 9.5, 0, "communications tower base");
   addEmissiveBox(towerX, deckY + 3.2, towerZ + 4.76, 6.8, 0.26, 0.2);
   for (const ringY of [14, 25, 37, 49]) {
     const ring = new THREE.Mesh(
@@ -1175,10 +1288,13 @@ export function buildNeonCity(options: {
   for (const side of [-1, 1] as const) {
     for (const z of [-604, -624]) {
       mergeInto(trimGeos, "trim", makePlainBox(side * 15.2, deckY + 3.6, z, 0.36, 7.2, 0.36));
+      addCollider("pillar", side * 15.2, deckY + 3.6, z, 0.36, 7.2, 0.36, 0, "station cable stay mast");
     }
   }
   addEmissiveBox(0, deckY + 7.25, -604, 30.2, 0.2, 0.2);
   addEmissiveBox(0, deckY + 7.25, -624, 30.2, 0.2, 0.2);
+  addCollider("structure", 0, deckY + 7.25, -604, 30.2, 0.2, 0.2, 0, "station overhead tie");
+  addCollider("structure", 0, deckY + 7.25, -624, 30.2, 0.2, 0.2, 0, "station overhead tie");
 
   /* ------------------------------------------------ merged static meshes */
 
@@ -1233,6 +1349,7 @@ export function buildNeonCity(options: {
   return {
     group,
     projectScreens,
+    colliders,
     update: (time: number) => {
       if (scanTexture) {
         scanTexture.offset.y = (time * 0.08) % 1;

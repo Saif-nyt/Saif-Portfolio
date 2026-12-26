@@ -250,7 +250,8 @@ registration and no signup route.
 
 ### Verification performed
 
-- `npm run typecheck`, `npm run lint`, `npm run build` and `npm run test:game` pass.
+- `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:game` and
+  `npm run test:neon` pass.
 - Production `next start` + local MongoDB + headless Chromium Playwright checks:
   - Core admin/security workflow **50/50**: unauthenticated redirects and `401` APIs,
     login rate-limit lockout persistence, correct login and cookie flags (`HttpOnly`,
@@ -292,6 +293,19 @@ only this world; Forest World and 3D World are never mounted alongside it.
   District, 03 Technology Core, 04 Innovation District and 05 Communication
   Station — along a single street, a raised observation deck and a communications
   spire. Scroll position maps to one camera route; scrolling up reverses the walk.
+- **Walkable route and collision:** one continuous route is defined through seven
+  adjoining surfaces (entrance roadway, Digital plaza, Technology corridor,
+  Innovation walkway, station approach, access ramp and raised observation deck)
+  with continuous floor elevation. The camera is placed by a deterministic,
+  route-validated pose resolver, clamped to the walkable corridor, and swept in
+  `0.3 m` substeps against solid geometry, so fast scrolling and reverse scrolling
+  cannot tunnel or leave the route. Solid colliders are emitted from the actual
+  placed geometry (buildings, billboard housings, pillars, bridge decks, server
+  racks, conduits, curbs, railings, street furniture, vehicles and service robots);
+  sky, rain, motes, steam, glow sprites, light rings and translucent signs stay
+  decorative. Ground traffic and robots move on fixed lanes outside the corridor,
+  checked for every wrap cycle before the scene becomes ready. If preflight fails,
+  Neon World shows its fallback instead of an unsafe scene.
 - **Walking camera:** critically damped progress follow with bounded acceleration,
   subtle walking bob, slight lane drift, pointer parallax and a raised overlook.
   Reduced motion snaps the camera to the same route, removes bob/parallax/rain
@@ -323,12 +337,13 @@ only this world; Forest World and 3D World are never mounted alongside it.
 | `src/components/worlds/neon/NeonNavigation.tsx` | Fixed minimal topbar, location indicator and five-district navigation |
 | `src/components/worlds/neon/NeonContactForm.tsx` | Accessible form wired to the shared contact action |
 | `src/components/worlds/neon/NeonLoadingOverlay.tsx` | Honest staged loading status (no fake percentages) |
-| `src/components/worlds/neon/engine/config.ts` | Palette, districts, route geometry, deck elevation, tower constants |
-| `src/components/worlds/neon/engine/createNeonCity.ts` | Three.js renderer, camera route, lighting, fog, raycasting, adaptive DPR, disposal |
+| `src/components/worlds/neon/engine/navigation.ts` | Dependency-free walkable route segments, collider primitives, spatial collision world, swept pose resolution and route/traffic preflight |
+| `src/components/worlds/neon/engine/config.ts` | Palette, districts, tower constants; re-exports route geometry and elevation helpers from `navigation.ts` |
+| `src/components/worlds/neon/engine/createNeonCity.ts` | Three.js renderer, route/collision validation and camera sweep, lighting, fog, raycasting, adaptive DPR, disposal |
 | `src/components/worlds/neon/engine/textures.ts` | Procedural facade, signage, billboard, project-display and fx canvas textures |
-| `src/components/worlds/neon/engine/city.ts` | Megacity blocks, skyline, landmark structures and project screens |
-| `src/components/worlds/neon/engine/street.ts` | Wet-road shader/reflections, curbs, streetlights, kiosks, deck/ramp |
-| `src/components/worlds/neon/engine/effects.ts` | Sky, rain, motes, vehicles, robots, steam, beacons |
+| `src/components/worlds/neon/engine/city.ts` | Megacity blocks, skyline, landmark structures, project screens and their solid colliders |
+| `src/components/worlds/neon/engine/street.ts` | Wet-road shader/reflections, curbs, streetlights, kiosks, raised ramp/deck and their solid colliders |
+| `src/components/worlds/neon/engine/effects.ts` | Sky, rain, motes, vehicles, robots, steam, beacons and dynamic vehicle/robot colliders |
 | `src/app/neon-world.css` | Scoped palette, terminals, HUD, loading, responsive and reduced-motion styles |
 
 ### Neon World verification
@@ -342,6 +357,34 @@ deep-link/refresh restoration, clickable 3D project display opening the live
 project, shared contact form validation + MongoDB persistence in the admin inbox,
 world-selection back/forward and cleanup, Forest World quick-home regression,
 reduced-motion rendering, no-WebGL fallback, no-JS content and clean console.
+
+Walkable-route and collision verification:
+
+- `npm run test:neon` (**18/18**): route endpoints and continuous ramp elevation
+  across 4,000 samples, seven adjoining segments, deterministic forward/reverse
+  mapping, circle-vs-oriented-box intersection and push-out (axis-aligned and
+  rotated), vertical body slices ignoring overhead/decorative geometry, corridor
+  clamp, empty-scene preflight, blocking solid detection, narrow-obstacle
+  resolution and traffic clearance at every surface.
+- Real generated scene preflight: **2,593** route samples across all seven segments,
+  **595** static colliders (`building` 304, `structure` 96, `pillar` 13, `curb` 2,
+  `railing` 88, `street-furniture` 92) and **22** dynamic colliders (13 flying
+  vehicles, 6 ground vehicles, 3 service robots). Full-wrap dynamic scan of
+  **2,401** simulation times reported zero corridor violations.
+- Collision browser QA (**16/16**): 15 route stages including exact ramp/deck
+  transitions (floor `0 → 3.2 m`), 12 fast forward/reverse jumps, 83 continuous
+  slow-wheel samples, deterministic route pose on revisit, zero collision
+  corrections/blocking, `60 fps` idle/mid/deck and clean console. Visual review
+  of UI-hidden captures at entrance, plaza, Technology Core, core gateway,
+  Innovation walkway, station approach, ramp start/mid and deck start/end; the
+  raised-deck structural slab no longer overhangs the approach or clips eye height.
+- Motion browser QA (**15/15**): reduced-motion desktop and mobile at 12 stages
+  with fixed `1.72 m` eye height; `~15 fps` rAF-throttled rapid forward/reverse
+  wheel bursts and jump sweeps; mobile `390×844` and tablet `820×1100` route poses
+  across 10 stages; clean console throughout.
+- Mobile/tablet regression (**17/17**): districts, project screenshots, nav links,
+  terminal fit, `60 fps` pacing and the Neon contact form saving through the shared
+  backend still pass on the collision-resolved build.
 
 ## Backend API
 

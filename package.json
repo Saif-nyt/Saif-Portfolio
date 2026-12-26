@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:game": "node --no-warnings scripts/game-check.mjs",
+    "test:neon": "node --no-warnings scripts/neon-route-check.mjs",
     "admin:provision": "node scripts/admin/provision.mjs"
   },
   "dependencies": {

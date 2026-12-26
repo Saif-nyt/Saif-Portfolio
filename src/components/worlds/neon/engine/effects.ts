@@ -6,6 +6,7 @@ import {
   createRadialGlowTexture,
   createSteamSprite,
 } from "./textures";
+import type { NeonColliderSpec } from "./navigation";
 
 export interface NeonEffectsHandles {
   group: THREE.Group;
@@ -16,6 +17,8 @@ export interface NeonEffectsHandles {
     reduced: boolean,
     pixelRatio?: number,
   ) => void;
+  /** Solid moving bodies for the exact render time, in world space. */
+  getDynamicColliders: (time: number) => NeonColliderSpec[];
 }
 
 const SKY_VERTEX = /* glsl */ `
@@ -498,6 +501,71 @@ export function buildNeonEffects(options: {
     return { robot, spec };
   });
 
+  /* ------------------------------------------------------- solid movers */
+  // Only vehicles and robots are solid movers. Rain, motes, steam, beacons
+  // and sky effects stay decorative and never enter collision queries.
+  const dynamicColliders: NeonColliderSpec[] = [
+    ...vehicles.map((v, index): NeonColliderSpec => ({
+      id: `dynamic-vehicle-${index}`,
+      kind: "vehicle",
+      x: v.x,
+      y: v.y,
+      z: 0,
+      w: 1.96 * v.scale,
+      h: 0.7 * v.scale,
+      d: 5.72 * v.scale,
+      rotY: v.dir > 0 ? Math.PI : 0,
+      label: v.kind === "flying" ? "flying vehicle" : "ground vehicle",
+    })),
+    ...robots.map((_, index): NeonColliderSpec => ({
+      id: `dynamic-robot-${index}`,
+      kind: "robot",
+      x: 0,
+      y: 0,
+      z: 0,
+      w: 0.64,
+      h: 1.06,
+      d: 0.9,
+      rotY: 0,
+      label: "service robot",
+    })),
+  ];
+
+  const getDynamicColliders = (time: number): NeonColliderSpec[] => {
+    let cursor = 0;
+    for (let i = 0; i < vehicles.length; i += 1) {
+      const v = vehicles[i];
+      const min = v.kind === "flying" ? -1060 : -534;
+      const max = v.kind === "flying" ? 96 : 38;
+      const z = wrap(v.z0 + v.dir * v.speed * time, min, max);
+      const bob =
+        v.kind === "flying"
+          ? Math.sin(time * 0.55 + v.seed * 2.1) * 0.35
+          : Math.sin(time * 5.0 + v.seed) * 0.012;
+      const sway =
+        v.kind === "flying"
+          ? Math.sin(time * 0.23 + v.seed * 1.7) * 0.6
+          : 0;
+      const collider = dynamicColliders[cursor];
+      collider.x = v.x + sway;
+      collider.y = v.y + bob + 0.49 * v.scale;
+      collider.z = z + (v.dir > 0 ? 0.14 : -0.14) * v.scale;
+      collider.rotY = v.dir > 0 ? Math.PI : 0;
+      cursor += 1;
+    }
+    for (let i = 0; i < robots.length; i += 1) {
+      const { spec } = robots[i];
+      const z = wrap(spec.z0 + spec.dir * spec.speed * time, -530, -10);
+      const collider = dynamicColliders[cursor];
+      collider.x = spec.x;
+      collider.y = 0.02 + Math.sin(time * 2.2 + i) * 0.015 + 0.53;
+      collider.z = z + (spec.dir > 0 ? 0.0175 : -0.0175);
+      collider.rotY = spec.dir > 0 ? Math.PI : 0;
+      cursor += 1;
+    }
+    return dynamicColliders;
+  };
+
   /* --------------------------------------------------------------- steam */
 
   const steamTexture = createSteamSprite(11);
@@ -575,6 +643,7 @@ export function buildNeonEffects(options: {
 
   return {
     group,
+    getDynamicColliders,
     update: (time, dt, camera, reduced, pixelRatio) => {
       skyUniforms.uTime.value = time;
       camera.getWorldPosition(cameraPosition);

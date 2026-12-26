@@ -93,12 +93,18 @@ Naming rules:
 
 ### Neon World
 
-- Upcoming independent environment. Create a dedicated directory such as
-  `src/components/worlds/neon/` and a scoped stylesheet such as `src/app/worlds/neon.css`.
+- Independent procedural Three.js megacity experience, implemented under
+  `src/components/worlds/neon/` with scoped `src/app/neon-world.css` and route `/neon`.
 - Do not reuse Forest World CSS as a global base or mutate Forest World data attributes.
 - Add only the assets and components required for Neon World.
 - It may reuse shared content and shared business components, but not the visual implementation
   of another world.
+- The scroll journey maps to a single validated walkable route owned by
+  `src/components/worlds/neon/engine/navigation.ts`. Builders emit colliders for the geometry
+  they place; decorative effects (rain, motes, steam, glows, light rings, translucent signs)
+  stay non-solid. Keep camera movement on the route, preserve swept collision resolution for
+  fast/reverse scrolling, keep moving vehicles/robots out of the walkable corridor, and run
+  `npm run test:neon` after route, geometry, or camera changes.
 
 ### Halloween World
 
@@ -195,7 +201,8 @@ technical reason.
 - `npm run build` && `npm run start` — production (build also type-checks).
 - `npm run lint` — ESLint; keep it clean.
 - `npm run typecheck` — `tsc --noEmit` (README's `npx tsc --noEmit` is the same thing).
-- `npm run test:game` — the only automated test: `node --no-warnings scripts/game-check.mjs`, asserting pure logic in `src/lib/world/{xp,artifacts}.ts`. Node strips TS types on import, so there is **no build step and no test framework**, and no way to run a single case.
+- `npm run test:game` — pure world XP/artifact checks: `node --no-warnings scripts/game-check.mjs` over `src/lib/world/{xp,artifacts}.ts`.
+- `npm run test:neon` — pure Neon route/collision checks: `node --no-warnings scripts/neon-route-check.mjs` over `src/components/worlds/neon/engine/navigation.ts`. Node strips TS types on import, so there is **no build step and no test framework**, and no way to run a single case.
 
 ## Dual-render rule
 
@@ -259,6 +266,8 @@ technical reason.
 
 - Run the smallest relevant command first, then lint/typecheck/build as required.
 - `npm run test:game` covers pure world XP and artifact logic.
+- `npm run test:neon` covers Neon World route continuity, collision resolution,
+  corridor bounds and moving-traffic clearance.
 - Add focused tests for behavior changed by a world implementation where an existing test
   harness supports it.
 - Verify each public route in:

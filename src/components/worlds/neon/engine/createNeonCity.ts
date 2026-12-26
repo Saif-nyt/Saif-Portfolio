@@ -1,13 +1,21 @@
 import * as THREE from "three";
 import type { Project } from "@/types";
-import {
-  NEON_ROUTE,
-  deckHeightAt,
-  routeZFromProgress,
-} from "./config";
+import { NEON_ROUTE } from "./config";
 import { buildNeonCity } from "./city";
 import { buildNeonEffects } from "./effects";
 import { buildNeonStreet } from "./street";
+import {
+  NEON_PLAYER_RADIUS,
+  NEON_SWEEP_STEP,
+  NeonCollisionWorld,
+  dynamicColliderViolatesWalkRoute,
+  resolveNeonWalkPose,
+  routeX,
+  routeZFromProgress,
+  validateNeonWalkRoute,
+  type NeonRouteValidation,
+  type NeonWalkPose,
+} from "./navigation";
 import {
   createFacadeMaterials,
   readNeonFonts,
@@ -23,10 +31,84 @@ export interface NeonCityOptions {
   onProjectActivate?: (slug: string) => void;
 }
 
+export interface NeonCityDebugState {
+  progress: number;
+  targetProgress: number;
+  appliedProgress: number;
+  camera: { x: number; y: number; z: number };
+  eyeAboveFloor: number;
+  route: {
+    segmentId: string;
+    district: string;
+    surface: string;
+    label: string;
+    floorY: number;
+    halfWidth: number;
+    allowedHalf: number;
+    centerX: number;
+    lateralOffset: number;
+  };
+  safe: boolean;
+  solidOverlap: string | null;
+  collision: {
+    events: number;
+    correctedFrames: number;
+    blockedFrames: number;
+    lastBlockedBy: string | null;
+  };
+  validation: NeonRouteValidation;
+  dynamicValidation: {
+    valid: boolean;
+    samples: number;
+    violations: number;
+  };
+  colliders: {
+    static: number;
+    dynamic: number;
+    byKind: Record<string, number>;
+  };
+  reduced: boolean;
+}
+
 export interface NeonCityHandle {
   dispose: () => void;
   setProgress: (progress: number, immediate?: boolean) => void;
   setReducedMotion: (reduced: boolean) => void;
+  getDebugState: () => NeonCityDebugState;
+}
+
+function emptyDebugState(reduced: boolean): NeonCityDebugState {
+  const validation: NeonRouteValidation = {
+    valid: false,
+    samples: 0,
+    violations: [],
+    segments: [],
+  };
+  return {
+    progress: 0,
+    targetProgress: 0,
+    appliedProgress: 0,
+    camera: { x: 0, y: 0, z: 0 },
+    eyeAboveFloor: 0,
+    route: {
+      segmentId: "unavailable",
+      district: "entrance",
+      surface: "roadway",
+      label: "3D city unavailable",
+      floorY: 0,
+      halfWidth: 0,
+      allowedHalf: 0,
+      centerX: 0,
+      lateralOffset: 0,
+    },
+    safe: false,
+    solidOverlap: null,
+    collision: { events: 0, correctedFrames: 0, blockedFrames: 0, lastBlockedBy: null },
+    validation,
+    dynamicValidation: { valid: false, samples: 0, violations: 0 },
+    colliders: { static: 0, dynamic: 0, byKind: {} },
+    reduced,
+  };
 }
 
 const FOG_COLOR = new THREE.Color("#071021");
@@ -51,10 +133,6 @@ function dampScalar(
   }
   const nextValue = current + nextVelocity * dt;
   return { value: nextValue, velocity: nextVelocity };
-}
-
-function routeX(z: number): number {
-  return Math.sin(z * 0.017) * 0.34 + Math.sin(z * 0.041 + 0.8) * 0.12;
 }
 
 export async function createNeonCity(
@@ -85,6 +163,7 @@ export async function createNeonCity(
       dispose: () => undefined,
       setProgress: () => undefined,
       setReducedMotion: () => undefined,
+      getDebugState: () => emptyDebugState(options.reducedMotion),
     };
   }
 
@@ -138,6 +217,78 @@ export async function createNeonCity(
   });
   scene.add(effects.group);
 
+  /* ------------------------------------------------ route & collisions */
+
+  const collisionWorld = new NeonCollisionWorld([
+    ...city.colliders,
+    ...street.colliders,
+  ]);
+  const routeValidation = validateNeonWalkRoute(collisionWorld);
+
+  // Sample moving traffic across full wrap cycles and verify no vehicle or
+  // robot ever enters the walkable corridor.
+  let dynamicRouteValid = true;
+  let dynamicRouteViolations = 0;
+  let dynamicRouteSamples = 0;
+  let firstDynamicViolation = "";
+  const scanTimes = [0];
+  for (let t = 0.2; t <= 480; t += 0.2) scanTimes.push(t);
+  for (const t of scanTimes) {
+    dynamicRouteSamples += 1;
+    for (const mover of effects.getDynamicColliders(t)) {
+      if (dynamicColliderViolatesWalkRoute(mover)) {
+        dynamicRouteValid = false;
+        dynamicRouteViolations += 1;
+        if (!firstDynamicViolation) firstDynamicViolation = `${mover.id}@${t.toFixed(1)}s`;
+      }
+    }
+  }
+  collisionWorld.setDynamic(effects.getDynamicColliders(0));
+
+  const disposeBuiltScene = () => {
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.geometry && typeof mesh.geometry.dispose === "function") {
+        mesh.geometry.dispose();
+      }
+      const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(material)) material.forEach(disposeMaterial);
+      else if (material) disposeMaterial(material);
+    });
+    scene.clear();
+    renderer.dispose();
+  };
+
+  if (!routeValidation.valid || !dynamicRouteValid) {
+    // Never render a city whose walk route is blocked. The page falls back to
+    // the accessible static portfolio while keeping every link/form usable.
+    options.onError?.(
+      new Error(
+        `Neon walk route preflight failed (${routeValidation.violations[0]?.detail ?? firstDynamicViolation})`,
+      ),
+    );
+    disposeBuiltScene();
+    return {
+      dispose: () => undefined,
+      setProgress: () => undefined,
+      setReducedMotion: () => undefined,
+      getDebugState: () => ({
+        ...emptyDebugState(options.reducedMotion),
+        validation: routeValidation,
+        dynamicValidation: {
+          valid: dynamicRouteValid,
+          samples: dynamicRouteSamples,
+          violations: dynamicRouteViolations,
+        },
+        colliders: {
+          static: collisionWorld.staticCount,
+          dynamic: collisionWorld.dynamicCount,
+          byKind: collisionWorld.countsByKind,
+        },
+      }),
+    };
+  }
+
   /* ------------------------------------------------------------- state */
 
   let progressTarget = 0;
@@ -156,11 +307,58 @@ export async function createNeonCity(
   const lookTarget = new THREE.Vector3();
   const parallax = { x: 0, y: 0 };
   let activeProjectSlug: string | null = null;
+  let appliedProgress = 0;
+  let safePose: NeonWalkPose = resolveNeonWalkPose(
+    collisionWorld,
+    0,
+    0,
+    NEON_PLAYER_RADIUS,
+  );
+  let collisionEvents = 0;
+  let collisionCorrectedFrames = 0;
+  let collisionBlockedFrames = 0;
+  let lastBlockedBy: string | null = null;
+
+  const advanceWalk = (targetProgress: number, sway: number) => {
+    const target = Math.max(0, Math.min(1, targetProgress));
+    const from = appliedProgress;
+    const zFrom = routeZFromProgress(from);
+    const zTo = routeZFromProgress(target);
+    const steps = Math.max(1, Math.ceil(Math.abs(zTo - zFrom) / NEON_SWEEP_STEP));
+    let allowed = from;
+    let pose = safePose;
+    let collision = false;
+    let corrected = false;
+    let blocked = false;
+    let blockedBy: string | null = null;
+
+    // Sweep the full travelled segment before applying it: a single fast
+    // scroll frame can cross many metres, so endpoint-only tests could tunnel.
+    for (let i = 1; i <= steps; i += 1) {
+      const p = from + ((target - from) * i) / steps;
+      const candidate = resolveNeonWalkPose(
+        collisionWorld,
+        p,
+        sway,
+        NEON_PLAYER_RADIUS,
+      );
+      if (!candidate.safe) {
+        blocked = true;
+        blockedBy = candidate.blockedBy;
+        break;
+      }
+      allowed = p;
+      pose = candidate;
+      collision = collision || candidate.collision;
+      corrected = corrected || candidate.corrected;
+    }
+
+    appliedProgress = allowed;
+    safePose = pose;
+    return { pose, allowed, collision, corrected, blocked, blockedBy };
+  };
 
   const applyCamera = (dt: number) => {
-    const z = routeZFromProgress(progress);
-    const deck = deckHeightAt(z);
-    const baseY = NEON_ROUTE.eyeHeight + deck;
     const speedFactor = Math.min(1, Math.abs(progressVelocity) * 10);
     if (!reduced) {
       bobPhase += dt * (0.95 + speedFactor * 2.4);
@@ -176,8 +374,24 @@ export async function createNeonCity(
         : Math.sin(bobPhase) * 0.014 * (0.55 + speedFactor) +
           Math.sin(bobPhase * 0.5) * 0.008;
     const sway = reduced ? 0 : Math.sin(bobPhase * 0.5) * 0.014 * speedFactor;
-    const x = routeX(z) + sway;
-    const y = baseY + bob;
+    const motion = advanceWalk(progress, sway);
+    if (motion.blocked) {
+      // A solid blocks the corridor ahead: stop at the last validated pose.
+      progress = motion.allowed;
+      progressVelocity = 0;
+    }
+    if (motion.collision || motion.corrected || motion.blocked) {
+      collisionEvents += 1;
+      if (motion.corrected) collisionCorrectedFrames += 1;
+      if (motion.blocked) {
+        collisionBlockedFrames += 1;
+        lastBlockedBy = motion.blockedBy;
+      }
+    }
+    const pose = motion.pose;
+    const z = pose.z;
+    const x = pose.x;
+    const y = pose.floorY + NEON_ROUTE.eyeHeight + bob;
     camera.position.set(x, y, z);
 
     const ahead = z - 22;
@@ -271,6 +485,11 @@ export async function createNeonCity(
     lastMs = nowMs;
     if (!reduced) {
       time += dt;
+    }
+    // Movers are sampled at the same simulation time as the rendered frame,
+    // so dynamic colliders match what the visitor actually sees.
+    collisionWorld.setDynamic(effects.getDynamicColliders(reduced ? 0 : time));
+    if (!reduced) {
       const stepped = dampScalar(
         progress,
         progressVelocity,
@@ -431,23 +650,66 @@ export async function createNeonCity(
     canvas.removeEventListener("click", onCanvasClick);
     canvas.removeEventListener("webglcontextlost", onContextLost);
     canvas.style.cursor = "";
-    scene.traverse((object) => {
-      const mesh = object as THREE.Mesh;
-      if (mesh.geometry && typeof mesh.geometry.dispose === "function") {
-        mesh.geometry.dispose();
-      }
-      const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(material)) material.forEach(disposeMaterial);
-      else if (material) disposeMaterial(material);
-    });
-    scene.clear();
-    renderer.dispose();
+    disposeBuiltScene();
+  };
+
+  const getDebugState = (): NeonCityDebugState => {
+    const pose = safePose;
+    const overlap = collisionWorld.collidesAt(
+      camera.position.x,
+      camera.position.z,
+      pose.floorY,
+      NEON_PLAYER_RADIUS,
+    );
+    return {
+      progress,
+      targetProgress: progressTarget,
+      appliedProgress,
+      camera: {
+        x: camera.position.x,
+        y: camera.position.y,
+        z: camera.position.z,
+      },
+      eyeAboveFloor: camera.position.y - pose.floorY,
+      route: {
+        segmentId: pose.segmentId,
+        district: pose.district,
+        surface: pose.surface,
+        label: pose.label,
+        floorY: pose.floorY,
+        halfWidth: pose.halfWidth,
+        allowedHalf: pose.allowedHalf,
+        centerX: pose.centerX,
+        lateralOffset: pose.lateralOffset,
+      },
+      safe: pose.safe && overlap === null,
+      solidOverlap: overlap ? `${overlap.kind}:${overlap.id}` : null,
+      collision: {
+        events: collisionEvents,
+        correctedFrames: collisionCorrectedFrames,
+        blockedFrames: collisionBlockedFrames,
+        lastBlockedBy,
+      },
+      validation: routeValidation,
+      dynamicValidation: {
+        valid: dynamicRouteValid,
+        samples: dynamicRouteSamples,
+        violations: dynamicRouteViolations,
+      },
+      colliders: {
+        static: collisionWorld.staticCount,
+        dynamic: collisionWorld.dynamicCount,
+        byKind: collisionWorld.countsByKind,
+      },
+      reduced,
+    };
   };
 
   return {
     dispose,
     setProgress,
     setReducedMotion,
+    getDebugState,
   };
 }
 
