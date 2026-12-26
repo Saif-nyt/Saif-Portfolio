@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef, type MouseEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Compass } from "lucide-react";
 import type { ForestScene, JourneySceneId } from "./forestScenes";
@@ -7,6 +8,11 @@ import type { ForestScene, JourneySceneId } from "./forestScenes";
 interface JourneyHudProps {
   scenes: ForestScene[];
   activeId: JourneySceneId;
+}
+
+interface ActiveScrollWalk {
+  raf: number;
+  abort: AbortController;
 }
 
 /**
@@ -19,6 +25,89 @@ export function JourneyHud({ scenes, activeId }: JourneyHudProps) {
   const reduce = useReducedMotion();
   const active = scenes.find((scene) => scene.id === activeId) ?? scenes[0];
   const activeIndex = scenes.findIndex((scene) => scene.id === active.id);
+  const scrollWalkRef = useRef<ActiveScrollWalk | null>(null);
+
+  const cancelScrollWalk = useCallback(() => {
+    const walk = scrollWalkRef.current;
+    if (!walk) return;
+    scrollWalkRef.current = null;
+    cancelAnimationFrame(walk.raf);
+    walk.abort.abort();
+  }, []);
+
+  useEffect(() => {
+    return () => cancelScrollWalk();
+  }, [cancelScrollWalk]);
+
+  /* Walk the page to a landmark instead of teleporting: the scroll and the
+     trail camera both glide, and any wheel/touch/key input hands control back
+     immediately. Reduced motion keeps the native instant anchor jump. */
+  const onLandmarkClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (
+      reduce ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const target = document.querySelector<HTMLElement>(href);
+    if (!target) return;
+    event.preventDefault();
+    cancelScrollWalk();
+
+    const navOffset = 72; // matches the 4.5rem scroll-margin-top on chapters
+    const startY = window.scrollY;
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const destY = Math.min(
+      maxY,
+      Math.max(0, target.getBoundingClientRect().top + startY - navOffset),
+    );
+    const delta = destY - startY;
+    const commitHash = () => {
+      try {
+        window.history.replaceState(null, "", href);
+      } catch {
+        /* hash update is optional */
+      }
+    };
+    if (Math.abs(delta) < 2) {
+      commitHash();
+      return;
+    }
+
+    const duration = Math.min(2600, Math.max(650, 560 + Math.abs(delta) * 0.76));
+    const abort = new AbortController();
+    const stopOnInput = () => cancelScrollWalk();
+    for (const type of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
+      window.addEventListener(type, stopOnInput, { passive: true, signal: abort.signal });
+    }
+    // Sine ease has a gentle peak velocity (1.57× average vs 3× for cubic),
+    // so a long walk through several chapters never lunges.
+    const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+    const walk: ActiveScrollWalk = { raf: 0, abort };
+    scrollWalkRef.current = walk;
+    let start = -1;
+
+    const step = (now: number) => {
+      if (scrollWalkRef.current !== walk) return;
+      if (start < 0) start = now;
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      // "instant" bypasses the global CSS scroll-behavior: smooth, so this
+      // rAF timeline is the only easing driving the walk.
+      window.scrollTo({ top: startY + delta * easeInOutSine(t), left: 0, behavior: "instant" });
+      if (t < 1) {
+        walk.raf = requestAnimationFrame(step);
+      } else {
+        commitHash();
+        cancelScrollWalk();
+      }
+    };
+    walk.raf = requestAnimationFrame(step);
+  };
 
   return (
     <nav className="jj-hud" aria-label="Living forest landmarks" data-jj-active={active.id}>
@@ -56,6 +145,7 @@ export function JourneyHud({ scenes, activeId }: JourneyHudProps) {
                 data-jj-hud={scene.id}
                 aria-label={`Landmark ${scene.number}: ${scene.label}`}
                 aria-current={isActive ? "location" : undefined}
+                onClick={(event) => onLandmarkClick(event, scene.href)}
                 whileHover={reduce ? undefined : { x: -4 }}
                 whileTap={reduce ? undefined : { scale: 0.96 }}
                 transition={{ type: "spring", stiffness: 420, damping: 30 }}

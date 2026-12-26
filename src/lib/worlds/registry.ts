@@ -33,7 +33,7 @@ export const WORLD_REGISTRY: readonly PortfolioWorld[] = [
     id: "three-d",
     name: "3D World",
     description: "An interactive spatial portfolio with procedural rooms and world navigation.",
-    previewImage: "/assets/forest/canopy-settlement-desktop-land.webp",
+    previewImage: "/world-3d-cover.png",
     route: "/",
     status: "available",
     accent: "#82aaff",

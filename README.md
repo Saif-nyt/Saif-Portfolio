@@ -278,6 +278,71 @@ registration and no signup route.
   - Redirect handling: `next` preserved after login (`/admin/inbox`), and external/
     protocol-relative `next` values sanitised to `/admin`.
 
+## Neon World (`/neon`)
+
+An independent, scroll-driven first-person megacity experience. It lives entirely
+under `src/components/worlds/neon/` and `src/app/neon-world.css`, and shares only
+portfolio content, project screenshots, the contact Server Action and the world
+registry. Selecting Neon World in `/worlds` (or visiting `/neon` directly) mounts
+only this world; Forest World and 3D World are never mounted alongside it.
+
+### Experience
+
+- **One continuous city route:** five districts — 01 Neon City Entrance, 02 Digital
+  District, 03 Technology Core, 04 Innovation District and 05 Communication
+  Station — along a single street, a raised observation deck and a communications
+  spire. Scroll position maps to one camera route; scrolling up reverses the walk.
+- **Walking camera:** critically damped progress follow with bounded acceleration,
+  subtle walking bob, slight lane drift, pointer parallax and a raised overlook.
+  Reduced motion snaps the camera to the same route, removes bob/parallax/rain
+  motion and renders on demand.
+- **Environment:** merged procedural skyscraper canyon + deep skyline, corridor
+  server racks, core gateway ring, pedestrian skybridges, six real project
+  display screens, wet-asphalt planar reflections, GPU rain, flying and street
+  vehicles, service robots, steam vents, beacons, procedural sky dome with haze
+  and stars, exponential fog. No external 3D assets are downloaded; every city
+  asset is generated at runtime from code, canvas textures and existing project
+  screenshots.
+- **Real portfolio content:** shared projects, skill clusters and settings are
+  passed from the server page. Projects show their real screenshots, live links
+  and case-study links; project displays in the 3D Innovation District are also
+  clickable. Skill categories use only existing portfolio skills/tools. LinkedIn
+  is not present in the repository's site data and is therefore not fabricated.
+- **Contact:** the existing `submitInquiry` Server Action backs the Neon form
+  (Name / Email / Subject / Message, mapped to the canonical
+  `contact_inquiries` fields), preserving validation, honeypot, timing,
+  rate-limiting, MongoDB storage and admin inbox integration.
+
+### Files
+
+| Path | Role |
+| --- | --- |
+| `src/app/neon/page.tsx` | Server page loading cached projects, skills and settings |
+| `src/components/worlds/neon/NeonWorld.tsx` | ScrollTrigger route orchestration, engine lifecycle, loading/fallback states |
+| `src/components/worlds/neon/NeonDistricts.tsx` | Semantic five-district HTML terminals and project/skill/about content |
+| `src/components/worlds/neon/NeonNavigation.tsx` | Fixed minimal topbar, location indicator and five-district navigation |
+| `src/components/worlds/neon/NeonContactForm.tsx` | Accessible form wired to the shared contact action |
+| `src/components/worlds/neon/NeonLoadingOverlay.tsx` | Honest staged loading status (no fake percentages) |
+| `src/components/worlds/neon/engine/config.ts` | Palette, districts, route geometry, deck elevation, tower constants |
+| `src/components/worlds/neon/engine/createNeonCity.ts` | Three.js renderer, camera route, lighting, fog, raycasting, adaptive DPR, disposal |
+| `src/components/worlds/neon/engine/textures.ts` | Procedural facade, signage, billboard, project-display and fx canvas textures |
+| `src/components/worlds/neon/engine/city.ts` | Megacity blocks, skyline, landmark structures and project screens |
+| `src/components/worlds/neon/engine/street.ts` | Wet-road shader/reflections, curbs, streetlights, kiosks, deck/ramp |
+| `src/components/worlds/neon/engine/effects.ts` | Sky, rain, motes, vehicles, robots, steam, beacons |
+| `src/app/neon-world.css` | Scoped palette, terminals, HUD, loading, responsive and reduced-motion styles |
+
+### Neon World verification
+
+Verified against a production `next start` build in headless Chromium with ANGLE
+Metal GPU acceleration: desktop `1440×900`, tablet `820×1100`, mobile `390×844`
+(DPR 2), reduced-motion context, no-WebGL context and JavaScript-disabled HTML.
+Results covered: all five districts activating, terminal panels fitting desktop
+and mobile viewports, `60 fps` idle and continuous-scroll pacing on desktop,
+deep-link/refresh restoration, clickable 3D project display opening the live
+project, shared contact form validation + MongoDB persistence in the admin inbox,
+world-selection back/forward and cleanup, Forest World quick-home regression,
+reduced-motion rendering, no-WebGL fallback, no-JS content and clean console.
+
 ## Backend API
 
 One backend serves the whole site: route handlers over JSON file stores, with zod
@@ -404,6 +469,8 @@ cards/case study and the 3D Vault exhibit all read the same `data/projects.json`
 /insights             Article index (from API)
 /insights/[slug]      Article pages with table of contents
 /contact              Contact form + direct channels + WhatsApp
+/worlds               World selection screen (Forest / 3D / Neon available)
+/neon                 Neon World — scroll-driven megacity journey (Forest/3D not mounted)
 /admin                Private admin overview (session required)
 /admin/login          Admin sign-in (public, noindex)
 /admin/inbox          Admin submissions inbox (search/filter/sort/pagination/detail drawer)

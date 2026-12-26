@@ -31,9 +31,65 @@ export interface JungleWorldHandle {
 }
 
 const SCENE_ORDER: JourneySceneId[] = STATIONS.map((s) => s.id);
-const HOLD_END = 0.6;
+
+interface WalkLeg {
+  /** Catmull-Rom control points in XZ: previous/current station + walkVia. */
+  control: Array<[number, number]>;
+}
+
+/** Precomputed curved XZ walks for legs that must round scenery. */
+const WALK_LEGS: Array<WalkLeg | null> = STATIONS.map((station, index) => {
+  const next = STATIONS[index + 1];
+  if (!next || !station.walkVia?.length) return null;
+  return {
+    control: [
+      [station.cam[0], station.cam[2]],
+      ...station.walkVia,
+      [next.cam[0], next.cam[2]],
+    ],
+  };
+});
+const _walkPoint = { x: 0, z: 0 };
+
+/** Uniform Catmull-Rom evaluation through the leg's control points. */
+function sampleWalkLeg(leg: WalkLeg, g: number): { x: number; z: number } {
+  const n = leg.control.length;
+  const t = Math.max(0, Math.min(1, g)) * (n - 1);
+  const seg = Math.min(n - 2, Math.floor(t));
+  const u = t - seg;
+  const p0 = leg.control[Math.max(0, seg - 1)];
+  const p1 = leg.control[seg];
+  const p2 = leg.control[seg + 1];
+  const p3 = leg.control[Math.min(n - 1, seg + 2)];
+  const u2 = u * u;
+  const u3 = u2 * u;
+  _walkPoint.x =
+    0.5 *
+    (2 * p1[0] +
+      (-p0[0] + p2[0]) * u +
+      (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 +
+      (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3);
+  _walkPoint.z =
+    0.5 *
+    (2 * p1[1] +
+      (-p0[1] + p2[1]) * u +
+      (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 +
+      (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3);
+  return _walkPoint;
+}
+// Hold the station through the chapter's reading zone (40 %), then walk the
+// remaining 60 % of the chapter's scroll range — a longer, steadier stride
+// than a late dash.
+const HOLD_END = 0.4;
 const GLIDE_END = 1;
-const CAM_TAU = 0.34;
+// Critically-damped camera follow: carries velocity through scroll changes so
+// the walk accelerates and settles without abrupt speed jumps. Acceleration
+// and speed are bounded so normal scrolling stays fluid and long scrollbar /
+// landmark jumps ramp in and out like a walk instead of snapping.
+const CAM_SMOOTH_TIME = 0.3;
+const LOOK_SMOOTH_TIME = 0.36;
+const CAM_MAX_SPEED = 46;
+const CAM_MAX_ACCEL = 80;
 const ENV_TAU = 0.42;
 const FOG_COLORS = STATIONS.map((s) => new THREE.Color(s.fog));
 const _targetCam = new THREE.Vector3();
@@ -51,10 +107,43 @@ function smooth(t: number): number {
   return k * k * (3 - 2 * k);
 }
 
-/** Quintic ease with zero velocity and acceleration at both ends. */
-function smoother(t: number): number {
-  const k = Math.max(0, Math.min(1, t));
-  return k * k * k * (k * (k * 6 - 15) + 10);
+/**
+ * Critically-damped spring step for a vector, integrated semi-implicitly with
+ * bounded acceleration and speed. Unlike a first-order lerp, velocity is
+ * continuous through target changes; the limits keep a long jump from
+ * snapping the camera even when the scroll position teleports.
+ */
+function dampVec3(
+  current: THREE.Vector3,
+  velocity: THREE.Vector3,
+  target: THREE.Vector3,
+  smoothTime: number,
+  dt: number,
+  maxSpeed: number,
+  maxAccel: number,
+): void {
+  const omega = 2 / smoothTime;
+  const omegaSq = omega * omega;
+  let ax = omegaSq * (target.x - current.x) - 2 * omega * velocity.x;
+  let ay = omegaSq * (target.y - current.y) - 2 * omega * velocity.y;
+  let az = omegaSq * (target.z - current.z) - 2 * omega * velocity.z;
+  const accelSq = ax * ax + ay * ay + az * az;
+  if (accelSq > maxAccel * maxAccel) {
+    const k = maxAccel / Math.sqrt(accelSq);
+    ax *= k;
+    ay *= k;
+    az *= k;
+  }
+  velocity.x += ax * dt;
+  velocity.y += ay * dt;
+  velocity.z += az * dt;
+  const speedSq = velocity.lengthSq();
+  if (speedSq > maxSpeed * maxSpeed) {
+    velocity.multiplyScalar(maxSpeed / Math.sqrt(speedSq));
+  }
+  current.x += velocity.x * dt;
+  current.y += velocity.y * dt;
+  current.z += velocity.z * dt;
 }
 
 export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandle {
@@ -186,7 +275,9 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
   let wantInstant = true;
 
   const camPos = new THREE.Vector3(...STATIONS[0].cam);
+  const camVel = new THREE.Vector3();
   const lookCur = new THREE.Vector3(...STATIONS[0].look);
+  const lookVel = new THREE.Vector3();
   let fogDensityCur = STATIONS[0].fogDensity;
   let exposureCur = STATIONS[0].exposure;
   let sunCur = STATIONS[0].sun;
@@ -237,12 +328,14 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     const i = sceneIndex;
     const j = Math.min(STATIONS.length - 1, i + 1);
     const holdP = smooth(Math.min(1, progress / HOLD_END));
-    const g = smoother((progress - HOLD_END) / (GLIDE_END - HOLD_END));
+    const g = smooth((progress - HOLD_END) / (GLIDE_END - HOLD_END));
     const a = STATIONS[i];
     const b = STATIONS[j];
 
-    // Camera target: a slow push-in while the visitor reads, then a long
-    // quintic-eased glide to the next station (zero velocity at both ends).
+    // Camera target: a slow push-in while the visitor reads, then an eased
+    // walk to the next station across the back 60 % of the chapter. Any leg
+    // with `walkVia` follows a curved XZ path instead of a straight line.
+    // The critically-damped follow below smooths start, stop and scroll.
     const lookA = isPortrait ? a.lookMobile : a.look;
     const lookB = isPortrait ? b.lookMobile : b.look;
 
@@ -252,11 +345,21 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     _dir.z /= flatLen;
 
     const pushM = 0.7 * holdP * (1 - g);
-    _targetCam.set(
-      a.cam[0] + (b.cam[0] - a.cam[0]) * g + _dir.x * pushM,
-      a.cam[1] + (b.cam[1] - a.cam[1]) * g,
-      a.cam[2] + (b.cam[2] - a.cam[2]) * g + _dir.z * pushM,
-    );
+    const walkLeg = WALK_LEGS[i];
+    if (walkLeg && j !== i) {
+      const p = sampleWalkLeg(walkLeg, g);
+      _targetCam.set(
+        p.x + _dir.x * pushM,
+        a.cam[1] + (b.cam[1] - a.cam[1]) * g,
+        p.z + _dir.z * pushM,
+      );
+    } else {
+      _targetCam.set(
+        a.cam[0] + (b.cam[0] - a.cam[0]) * g + _dir.x * pushM,
+        a.cam[1] + (b.cam[1] - a.cam[1]) * g,
+        a.cam[2] + (b.cam[2] - a.cam[2]) * g + _dir.z * pushM,
+      );
+    }
     _targetLook.set(
       lookA[0] + (lookB[0] - lookA[0]) * g,
       lookA[1] + (lookB[1] - lookA[1]) * g,
@@ -279,7 +382,9 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     const first = wantInstant || dtTau === null;
     if (first) {
       camPos.copy(_targetCam);
+      camVel.set(0, 0, 0);
       lookCur.copy(_targetLook);
+      lookVel.set(0, 0, 0);
       _fogCur.copy(_fogTarget);
       fogDensityCur = fogTarget;
       exposureCur = expTarget;
@@ -288,20 +393,24 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
       focusCur.copy(_tmpA);
       wantInstant = false;
     } else {
-      const kc = 1 - Math.exp(-dtTau / CAM_TAU);
-      // Limit teleport-speed flying when jumping several chapters at once.
-      _tmpB.copy(_targetCam).sub(camPos);
-      const dist = _tmpB.length();
-      const maxStep = 70 * dtTau;
-      if (dist > maxStep && dist > 6) _tmpB.multiplyScalar(maxStep / dist);
-      else _tmpB.set(0, 0, 0);
-      if (dist > 6) {
-        camPos.add(_tmpB);
-      } else {
-        camPos.lerp(_targetCam, kc);
-      }
-      const kl = 1 - Math.exp(-dtTau / 0.38);
-      lookCur.lerp(_targetLook, kl);
+      dampVec3(
+        camPos,
+        camVel,
+        _targetCam,
+        CAM_SMOOTH_TIME,
+        dtTau,
+        CAM_MAX_SPEED,
+        CAM_MAX_ACCEL,
+      );
+      dampVec3(
+        lookCur,
+        lookVel,
+        _targetLook,
+        LOOK_SMOOTH_TIME,
+        dtTau,
+        CAM_MAX_SPEED,
+        CAM_MAX_ACCEL,
+      );
 
       const ke = 1 - Math.exp(-dtTau / ENV_TAU);
       _fogCur.lerp(_fogTarget, ke);
@@ -679,7 +788,6 @@ export function createJungleWorld(options: JungleWorldOptions): JungleWorldHandl
     scene.clear();
     renderer.dispose();
   };
-
 
   return {
     dispose,

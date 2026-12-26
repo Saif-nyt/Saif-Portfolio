@@ -1932,7 +1932,7 @@ body.in-world > footer {
    Quick mode ecosystem
    A single fixed, hand-authored SVG landscape. It sits behind every
    server-rendered section and is lit/animated entirely in CSS, so no
-   WebGL context is created for the 2D portfolio.
+   WebGL context is created for the Forest World fallback.
 ------------------------------------------------------------------- */
 .quick-ecosystem {
   position: fixed;
@@ -2233,7 +2233,7 @@ html[data-quick-ecosystem="on"] body::before {
 }
 
 /* The route veil belongs to the 3D transition; a viewport-wide fade over
-   the fixed 2D scene looked like a flash on every navigation. */
+   the fixed Forest World scene looked like a flash on every navigation. */
 html[data-quick-ecosystem="on"] .world-transition-veil {
   display: none;
 }

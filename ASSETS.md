@@ -9,6 +9,29 @@ uses a small, locally stored photographic environment instead.
 | Asset | Source | License | Notes |
 | --- | --- | --- | --- |
 | _(none)_ | — | — | All scenes use in-code primitives: boxes, cylinders, spheres, tori, cones, octahedra and planes, tinted and emissive-shaded at runtime. |
+| `public/world-3d-cover.png` | Captured from the live 3D World in this repository | Portfolio artwork | 1280×577 cover used by the World Selection card for 3D World. |
+
+## Neon World assets
+
+Neon World (`/neon`, implemented under `src/components/worlds/neon/`) loads **no
+external 3D models, HDRIs or image plates**. Everything in the city is authored
+procedurally in code:
+
+- Buildings, skyline, server corridors, skybridges, observation deck, spire and
+  vehicles are Three.js box/wedge/cylinder/torus geometry merged or instanced at
+  runtime.
+- Facade window maps, street signage, hero billboard, public information
+  screens and project displays are drawn onto canvas textures at runtime with
+  the project's existing Google fonts (`Sora`, `Plus Jakarta Sans`, `Michroma`).
+- Rain, wet-road planar reflections, steam, motes, sky dome and beacons are
+  shader/GPU or sprite effects.
+- Project display screenshots reuse the existing real assets in
+  `public/projects/` (`patenteguru.png`, `lifevault.png`, `salonbook.png`,
+  `fitlog.png`, `studio-space-spot.png`, `bazar-dor.png`) — no new artwork was
+  invented or downloaded.
+
+No third-party Neon assets were added; if external models/textures are
+introduced later, record their source, author, license and local path here.
 
 ## Quick environment assets
 

@@ -64,7 +64,7 @@ function subscribeModeChange(callback: () => void) {
 
 /**
  * Fresh visitors land in the gamified world. Quick is an explicit saved
- * choice, so a returning visitor who picked 2D stays there until they choose
+ * choice, so a returning visitor who picked Forest World stays there until they choose
  * the 3D world again. The server snapshot still renders the fallback first;
  * the boot veil covers that frame until the scene exists.
  */
@@ -178,7 +178,7 @@ class WorldSceneErrorBoundary extends Component<
 /**
  * Persistent chrome for every world location: top HUD (location title, map,
  * quick-mode switch), transition veil between locations, holographic panel host,
- * and a 2D content fallback for SEO / no-WebGL / quick mode.
+ * and a Forest World fallback for SEO / no-WebGL / quick mode.
  */
 export function WorldShell({
   locationId,

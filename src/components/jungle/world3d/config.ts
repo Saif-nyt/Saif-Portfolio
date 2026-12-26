@@ -25,6 +25,12 @@ export interface Station {
   /** Sun / hemisphere multipliers relative to the global rig. */
   sun: number;
   hemi: number;
+  /**
+   * Optional XZ waypoints for the walk to the next station, in world units.
+   * The camera follows a smooth Catmull-Rom curve through them so a leg can
+   * round scenery (e.g. the waterfall cliff) instead of cutting through it.
+   */
+  walkVia?: Array<[number, number]>;
 }
 
 export const STATIONS: Station[] = [
@@ -87,6 +93,21 @@ export const STATIONS: Station[] = [
     focus: [4.6, 4, -86],
     sun: 1.12,
     hemi: 1.08,
+    // Walk left around the pool-side boulders and the waterfall cliff's left
+    // edge, then slip in behind the cliff face to the journal grove.
+    walkVia: [
+      [-0.8, -68.0],
+      [-2.6, -72.0],
+      [-4.1, -75.4],
+      [-6.7, -79.4],
+      [-7.2, -82.8],
+      [-7.1, -86.2],
+      [-6.2, -89.2],
+      [-5.1, -91.5],
+      [-4.9, -93.4],
+      [-3.2, -93.6],
+      [-1.8, -93.1],
+    ],
   },
   {
     id: "journal",
